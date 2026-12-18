@@ -557,13 +557,15 @@ def test_response_delay_and_escalation_forms(web_client) -> None:
     ).status_code == 422
 
 
-def test_unknown_pages_show_html_errors_but_api_keeps_json(web_client) -> None:
+def test_unknown_pages_show_html_errors_but_api_keeps_json(web_client, api_client) -> None:
     missing_incident_page = web_client.get(f"/incidents/{uuid4()}")
     missing_route_page = web_client.get("/page-inexistante")
-    missing_incident_api = web_client.get(f"/api/incidents/{uuid4()}")
+    unavailable_frontend_api = web_client.get(f"/api/incidents/{uuid4()}")
+    missing_incident_api = api_client.get(f"/incidents/{uuid4()}")
 
     assert missing_incident_page.status_code == 404 and "text/html" in missing_incident_page.headers["content-type"]
     assert missing_route_page.status_code == 404 and "text/html" in missing_route_page.headers["content-type"]
+    assert unavailable_frontend_api.status_code == 404 and "error_code" not in unavailable_frontend_api.json()
     assert missing_incident_api.status_code == 404 and missing_incident_api.json()["error_code"] == "resource_not_found"
     assert web_client.get("/incidents?vue=inconnue").status_code == 422
 

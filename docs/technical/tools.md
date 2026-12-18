@@ -134,9 +134,27 @@ FastAPI → interface web (`web_interface/`, à la racine) et API JSON (`/api`).
   docker compose up --build            # base + backend
   docker compose up -d database        # base seule (pour les tests PostgreSQL)
   ```
-- **Sur ce poste, Docker est installé dans WSL** : préfixer par `wsl --cd /mnt/f/shared_folder/Intelligentsia_SOC`.
-  WSL arrête sa machine virtuelle (et les conteneurs) dès qu'aucune commande `wsl` n'est active : garder un terminal
-  ouvert avec `docker compose up database`.
+- **Sur ce poste, Docker est installé dans WSL** (distribution `Ubuntu-SOC`, par défaut, Docker et Compose des
+  dépôts Ubuntu) : préfixer par `wsl --cd /mnt/c/Users/saoul/folder/Intelligentsia_SOC`. Le projet est sur `C:` ;
+  l'ancienne distribution `Ubuntu-F` est inutilisable (son disque virtuel est sur un disque `F:` aux secteurs
+  défectueux). WSL arrête sa machine virtuelle (et les conteneurs) dès qu'aucune session `wsl` n'est active ; le
+  proxy d'accès ci-dessous en garde toujours une ouverte.
+
+### Proxy d'accès Windows (`scripts/windows_access_proxy.py`)
+- **Problème** (mesuré le 2026-12-18, WSL `networkingMode=mirrored`) : depuis Windows, une connexion TCP vers un port
+  publié par WSL met 1, 3, 7 s ou plus à s'ouvrir (retransmissions : les paquets d'ouverture sont perdus) ou échoue.
+  Chrome et Edge renvoient `ERR_CONNECTION_TIMED_OUT` ; depuis WSL, la même adresse répond en 3 ms. Ni proxy système,
+  ni bac à sable réseau de Chrome en cause (vérifiés). Un relais TCP côté Windows ne suffit pas : il emprunte le même
+  chemin réseau.
+- **Contournement** : le proxy (bibliothèque standard, Python Windows) écoute sur `127.0.0.1:8090` et relaie chaque
+  connexion dans un `nc 127.0.0.1 8001` lancé dans WSL par `wsl.exe` (canal interne, fiable). Comme `wsl.exe` prend
+  environ 1 s à démarrer, une réserve de 8 canaux est ouverte à l'avance et renouvelée au bout de 50 s (le serveur
+  garde une connexion inactive au moins 60 s, mesuré). Mesures : environ 0,1 s par page, 20 requêtes parallèles réussies.
+- **Pièges** : uvicorn abandonne sa réponse si le client ferme seulement son envoi : `nc` est donc lancé sans `-N` et
+  arrêté entièrement en fin de connexion ; quand le serveur ferme, le proxy ferme aussi côté navigateur.
+- **Lancement** : `scripts/start_windows_access_proxy.ps1` (arrière-plan, sans fenêtre). Le port 8081 est pris par un
+  `netsh interface portproxy` existant (8081 → 8080), laissé intact.
+- **Tests** : `tests/scripts/test_windows_access_proxy.py` (faux canal, sans `wsl.exe` ni réseau).
 - **Statut** : base validée en conteneur ; lancement du conteneur `backend` par `docker compose up --build`
   **non revérifié** après les derniers ajouts.
 

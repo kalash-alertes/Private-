@@ -2,18 +2,22 @@
 
 ## Décision
 
-L'interface des analystes n'est **pas** OpenSearch Dashboards ni un frontend React séparé : elle est rendue **en
-Python** par le backend (FastAPI + Jinja2), sans JavaScript métier. Le visuel initial reprend la maquette React de l'équipe
+L'interface des analystes n'est **pas** OpenSearch Dashboards ni un frontend React : elle est rendue **en
+Python** (FastAPI + Jinja2), sans JavaScript métier, dans un conteneur Docker `frontend` séparé du backend. Le visuel initial reprend la maquette React de l'équipe
 (`dashboard/` sur la branche `main`, thème sombre « FAnalyzer IR ») : couleurs, typographie (DM Sans / Manrope),
 menu latéral, cartes, pastilles et tableaux. Le CSS de la maquette a été découpé dans `static/css/`, les icônes
 lucide extraites de son build (`icon_shapes.py`, généré), le graphique recharts remplacé par un SVG produit en Python
 (`activity_chart_svg.py`).
 
 Conséquences :
-- un seul service à déployer (le backend sert pages, CSS et API) ; pas de CORS pour l'interface ;
-- l'API JSON est déplacée sous **`/api`** (la racine est aux pages) ; elle reste utilisable par un autre client ;
-- Les pages appellent directement les `service.py` publics des fonctionnalités (pas d'appel HTTP interne). Le thème
-global est sauge clair ; les graphiques de synthèse sont des SVG produits en Python, sans JavaScript.
+- le frontend sert pages et CSS sur `http://localhost:8001` ; le backend sert l'API sur `http://localhost:8002/api` ;
+- le frontend ne démarre ni réception syslog ni collecte périodique : ces données de processus restent dans le backend ;
+- `web_interface/backend_gateway.py` appelle l'API backend pour `/collecte/configuration`, `/collecte` et `/logs-bruts` ;
+- les autres pages exécutent les services publics Python avec leur propre connexion PostgreSQL ;
+- l'API JSON reste sous **`/api`** sur le backend ; la racine `/` appartient au frontend ;
+- les pages accèdent aux données PostgreSQL par les `service.py` publics, sans HTTP interne ; seules les données
+  propres au processus backend passent par `backend_gateway.py`. Le thème global est sauge clair et les graphiques de
+  synthèse sont des SVG produits en Python, sans JavaScript.
 
 ## Routes des pages
 
@@ -22,7 +26,7 @@ global est sauge clair ; les graphiques de synthèse sont des SVG produits en Py
 | Tableau de bord | `/` | — ; les cartes ouvrent Alertes, Incidents ouverts ou Incidents traités |
 | Incidents | `/incidents?vue=en_cours\|traites&recherche=&criticite=&statut=&offset=` | `/incidents` (création depuis une alerte) |
 | Fiche incident | `/incidents/{id}` | `/incidents/{id}/statut`, `/criticite`, `/assignation`, `/titre-categorie`, `/faux-positif`, `/playbook`, `/playbook/etapes/{etape_id}`, `/checklist/{item_id}` |
-| Alertes | `/alertes?criticite=&groupe=&offset=` | — (bouton « Créer l'incident » → `POST /incidents`) ; rubriques dépliables par type, indicateurs par sévérité et graphiques |
+| Alertes | `/alertes?criticite=&groupe=&offset=&page=` | — (bouton « Créer l'incident » → `POST /incidents`) ; rubriques dépliables par type, indicateurs par sévérité et graphiques |
 | Log original d'une alerte | `/alertes/{source_log_id}` | — ; copie des champs conservés et lien vers l'incident éventuel |
 | Journaux | `/journaux?statut=&offset=` (historique des imports, pertes système UDP) | — |
 | Logs bruts | `/logs-bruts?criticite=&enregistrement=&recherche=` ; fragment `/logs-bruts/nouveaux?apres=N` | — (voir [raw_syslog_feed.md](raw_syslog_feed.md)) |
@@ -83,7 +87,12 @@ habituel ; pages ⇒ `templates/pages/error.html` (404, 409, 422). La page d'err
 - `source_logs.count_source_logs_by_type` calcule les effectifs en SQL sur tous les logs conservés, après filtre
   de criticité. Les types ne sont pas déduits d'une seule page de 25 logs : même un type ancien reste accessible.
   Chaque rubrique charge au plus 25 métadonnées, triées par date d'événement puis UUID décroissants, avec les mêmes
-  liens vers le log original et les incidents qu'avant. Les données brutes ne sont pas chargées dans la liste.
+  liens vers le log original et les incidents qu'avant. Chaque ligne a pour titre l'événement du log, suivi de ses
+  précisions (`source_logs.describe_source_log_events`, règles dans [source_logs.md](./source_logs.md)).
+- Accès direct à une page : sur Alertes, Incidents, Journaux et Journal d'audit, `pagination_footer` affiche un champ
+  numérique (formulaire GET sans JavaScript, filtres repris en champs cachés). `page` (1 à 1 000 000) est converti en
+  décalage par `page_number_navigation.py` et prime sur `offset` ; une valeur invalide donne 422. Le navigateur
+  refuse un numéro au-delà de la dernière page ; saisi dans l'URL, il donne une liste vide.
 - `groupe` désigne le type exact (1 à 255 caractères) auquel appliquer `offset` ; les autres rubriques restent
   sur leur première page. Les liens conservent le type et la criticité, et la rubrique paginée est automatiquement
   ouverte après navigation. Un filtre soumis remet les pages à zéro. Les caractères des types sont échappés dans

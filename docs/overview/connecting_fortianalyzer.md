@@ -38,7 +38,7 @@ messages arrivent bien sur le poste (il utilise le même port).
 
 ## 2. Remplir le fichier `.env`
 
-Ouvrir `F:\shared_folder\Intelligentsia_SOC\.env` (jamais envoyé sur GitHub) :
+Ouvrir `C:\Users\saoul\folder\Intelligentsia_SOC\.env` (jamais envoyé sur GitHub) :
 
 ```ini
 APP_IS_IN_DEMO=false
@@ -107,7 +107,7 @@ Points d'attention :
 wsl docker compose up -d
 ```
 
-Puis ouvrir **http://localhost:8000/journaux** :
+Puis ouvrir **http://localhost:8001/journaux** :
 
 - l'encadré du haut doit afficher **Réception syslog FortiAnalyzer**, **À l'écoute**, et le badge « Données réelles » ;
 - les compteurs « log(s) reçu(s) » et « en attente » augmentent quand FortiAnalyzer envoie ;
@@ -116,7 +116,7 @@ Puis ouvrir **http://localhost:8000/journaux** :
 - **« Lancer une collecte maintenant »** force une collecte (inscrite même si rien n'est arrivé).
 
 Pour voir les logs arriver un par un (et vérifier qu'aucun n'est perdu) : page **Logs bruts**
-(http://localhost:8000/logs-bruts).
+(http://localhost:8001/logs-bruts).
 
 **Attention, Docker sous WSL** : l'application voit tous les logs venir de la passerelle Docker (ex. `172.20.0.1`),
 pas de FortiAnalyzer. Mettre l'IP de FortiAnalyzer dans `SYSLOG_ALLOWED_SENDER_ADDRESSES` ferait refuser TOUS les

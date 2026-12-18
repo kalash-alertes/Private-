@@ -1,7 +1,7 @@
 """Branchement de l'interface web sur l'application FastAPI : pages, fichiers statiques, pages d'erreur HTML.
 
-Appelé par `backend/main.py`. Les erreurs des pages (adresses hors /api) sont affichées en HTML ; celles de l'API
-gardent leur format JSON (`{"detail", "error_code"}`).
+Appelé par `web_interface/main.py`. Les erreurs des pages sont affichées en HTML ; les réponses `/api` gardent leur
+format JSON, utile pour signaler qu'aucune route API n'est servie par le frontend.
 """
 
 from pathlib import Path
@@ -45,7 +45,12 @@ PAGE_ROUTERS = [
     settings_placeholder_pages_router,
 ]
 
-ERROR_TITLES_BY_STATUS_CODE = {404: "Page introuvable", 409: "Action impossible", 422: "Demande invalide"}
+ERROR_TITLES_BY_STATUS_CODE = {
+    404: "Page introuvable",
+    409: "Action impossible",
+    422: "Demande invalide",
+    502: "Service temporairement indisponible",
+}
 
 
 def register_web_interface(application: FastAPI, api_path_prefix: str) -> None:
@@ -70,7 +75,12 @@ def register_web_interface(application: FastAPI, api_path_prefix: str) -> None:
     async def handle_http_error(request: Request, http_error: StarletteHTTPException):
         if is_api_request(request) or http_error.status_code not in ERROR_TITLES_BY_STATUS_CODE:
             return await http_exception_handler(request, http_error)
-        return _render_error_page(request, http_error.status_code, "Cette page n'existe pas.")
+        error_message = (
+            str(http_error.detail)
+            if http_error.status_code == 502
+            else "Cette page n'existe pas."
+        )
+        return _render_error_page(request, http_error.status_code, error_message)
 
     application.add_exception_handler(DomainError, handle_domain_error)
     application.add_exception_handler(RequestValidationError, handle_request_validation_error)

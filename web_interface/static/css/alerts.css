@@ -30,6 +30,7 @@
 .alert-donut-caption { fill: #806d77; font: 11px 'DM Sans', sans-serif; }
 .alert-chart-empty { position: absolute; bottom: 1px; margin: 0; color: var(--muted); font-size: 10px; }
 .alert-severity-cell { min-width: 140px; }
+.alert-event-details { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; margin: 4px 0; padding: 0; font-size: 12px; overflow-wrap: anywhere; }
 .severity-source-level { display: block; margin: 4px 0 0 2px; color: var(--muted); font-size: 9px; }
 
 .alert-type-group {

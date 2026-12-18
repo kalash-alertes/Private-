@@ -15,14 +15,13 @@ from sqlalchemy.orm import Session
 
 from backend.core.criticality import CriticalityLevel
 from backend.core.database import get_database_session
-from backend.core.settings import get_application_settings
-from backend.features.raw_syslog_feed import service as raw_syslog_feed_service
 from backend.features.raw_syslog_feed.schemas import (
     MAXIMUM_SEARCH_TEXT_LENGTH,
     CollectionOutcomeFilter,
     RawSyslogFeedFilters,
 )
 from web_interface.application_layout import build_application_layout_context
+from web_interface import backend_gateway
 from web_interface.template_rendering import page_templates, render_page
 
 raw_syslog_feed_page_router = APIRouter()
@@ -70,7 +69,7 @@ def show_raw_syslog_feed_page(
 ) -> HTMLResponse:
     """Derniers messages reçus (plus récents d'abord) et répartition par niveau depuis le démarrage."""
     filters = _build_filters(criticite, enregistrement, recherche, apres=0)
-    feed = raw_syslog_feed_service.read_raw_syslog_feed(get_application_settings(), filters)
+    feed = backend_gateway.read_raw_syslog_feed(filters)
     return render_page(
         request,
         "raw_syslog_feed.html",
@@ -99,7 +98,7 @@ def show_new_raw_syslog_messages(
 ) -> HTMLResponse:
     """Fragment pour le rafraîchissement automatique : messages arrivés après `apres` et bilan à jour."""
     filters = _build_filters(criticite, enregistrement, recherche, apres=apres)
-    feed = raw_syslog_feed_service.read_raw_syslog_feed(get_application_settings(), filters)
+    feed = backend_gateway.read_raw_syslog_feed(filters)
     return page_templates.TemplateResponse(
         request=request, name="partials/raw_syslog_feed_update.html", context={"feed": feed}
     )

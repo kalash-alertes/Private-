@@ -17,6 +17,7 @@ from backend.features.audit_journal.models import AuditEventType
 from backend.features.audit_journal.schemas import AuditEventListFilters
 from web_interface.application_layout import build_application_layout_context
 from web_interface.display_formatting import AUDIT_EVENT_TYPE_LABELS
+from web_interface.page_number_navigation import RequestedPageNumber, compute_page_offset
 from web_interface.template_rendering import render_page
 
 settings_audit_journal_page_router = APIRouter()
@@ -33,12 +34,13 @@ def show_audit_journal_page(
     database_session: Annotated[Session, Depends(get_database_session)],
     type_evenement: AuditEventType | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
+    page: RequestedPageNumber = None,
 ) -> HTMLResponse:
     """Journal paginé, filtrable par type d'événement."""
     audit_events_page = audit_journal_service.list_audit_events(
         database_session,
         AuditEventListFilters(type_evenement=type_evenement),
-        PaginationParameters(limit=AUDIT_EVENTS_PER_PAGE, offset=offset),
+        PaginationParameters(limit=AUDIT_EVENTS_PER_PAGE, offset=compute_page_offset(page, offset, AUDIT_EVENTS_PER_PAGE)),
     )
     return render_page(
         request,

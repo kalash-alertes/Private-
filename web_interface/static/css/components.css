@@ -99,6 +99,9 @@ tbody tr:hover { background: #142135; }
 .pagination a, .pagination-disabled { width: 27px; height: 27px; border-radius: 5px; border: 1px solid #29364a; background: #141f30; color: #a8b5c7; display: grid; place-items: center; }
 .pagination-disabled { opacity: .4; }
 .pagination .page-current { padding: 0 8px; height: 27px; display: grid; place-items: center; border-radius: 5px; background: #27477a; border: 1px solid #4168a8; color: #dce8ff; }
+.page-number-form { display: flex; align-items: center; gap: 6px; margin: 0 4px; }
+.page-number-input { width: 72px; min-height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--text); font: inherit; text-align: center; }
+.page-number-input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* --- Onglets (En cours / Traités, sous-sections) --- */
 .view-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }

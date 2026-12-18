@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 
 from web_interface import display_formatting
 from web_interface.icons import render_icon
+from web_interface.page_number_navigation import split_query_into_fields
 
 TEMPLATES_DIRECTORY = Path(__file__).resolve().parent / "templates"
 
@@ -34,6 +35,7 @@ page_templates.env.filters.update(
         "duration": display_formatting.format_duration_in_minutes,
         "initials": display_formatting.build_person_initials,
         "number": display_formatting.format_number,
+        "query_fields": split_query_into_fields,
     }
 )
 

@@ -1,6 +1,7 @@
 # Environnement de développement. Les ports sont liés à localhost uniquement (pas d'exposition réseau), SAUF le port
 # syslog du backend, qui doit être joignable par FortiAnalyzer.
-# L'interface analyste est servie par le backend (http://localhost:8001) ; l'API JSON est sous /api.
+# L'interface analyste est servie par le frontend (http://localhost:8001) ; l'API JSON par le backend
+# (http://localhost:8002/api).
 # OpenSearch et Data Prepper (optionnel) seront ajoutés ici avec la collecte. OpenSearch Dashboards n'est plus prévu
 # comme interface : l'interface est web_interface/.
 services:
@@ -30,6 +31,7 @@ services:
       context: .
       # Réseau de l'hôte pendant la construction : plus fiable que le réseau Docker sous WSL pour télécharger les paquets.
       network: host
+    image: intelligentsia_soc-application
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-soc}:${POSTGRES_PASSWORD:-change_me_locally}@database:5432/${POSTGRES_DB:-soc_incidents}
       APPLICATION_ENVIRONMENT: ${APPLICATION_ENVIRONMENT:-development}
@@ -53,15 +55,53 @@ services:
     command: sh scripts/start_backend.sh
     volumes:
       - ./backend:/application/backend
-      - ./web_interface:/application/web_interface
       - ./db:/application/db
     ports:
-      - "8001:8000"
+      - "127.0.0.1:${BACKEND_API_PORT:-8002}:8000"
       # Réception des logs FortiAnalyzer (syslog, UDP et TCP), sur toutes les interfaces : FortiAnalyzer est une autre
       # machine du réseau. Ouvert même en démonstration, mais rien n'y écoute alors. Restreindre les émetteurs avec
       # SYSLOG_ALLOWED_SENDER_ADDRESSES (et le pare-feu du poste).
       - "${SYSLOG_LISTEN_PORT:-5140}:${SYSLOG_LISTEN_PORT:-5140}/udp"
       - "${SYSLOG_LISTEN_PORT:-5140}:${SYSLOG_LISTEN_PORT:-5140}/tcp"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    env_file:
+      - path: .env
+        required: false
+    build:
+      context: .
+      network: host
+    image: intelligentsia_soc-application
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-soc}:${POSTGRES_PASSWORD:-change_me_locally}@database:5432/${POSTGRES_DB:-soc_incidents}
+      BACKEND_API_URL: http://backend:8000/api
+      APPLICATION_ENVIRONMENT: ${APPLICATION_ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    group_add:
+      - "${DOCKER_SHARED_GROUP_ID:-968}"
+    depends_on:
+      database:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    user: ${BACKEND_CONTAINER_USER:-backend_runner}
+    command: uvicorn web_interface.main:application --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/application/backend
+      - ./web_interface:/application/web_interface
+      - ./db:/application/db
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   postgres_data:

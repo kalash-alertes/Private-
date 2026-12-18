@@ -56,6 +56,20 @@ class SourceLogDetailRead(SourceLogMetadataRead):
     donnees_brutes: dict[str, Any] | None
 
 
+class SourceLogEventDetail(BaseModel):
+    """Précision affichable sur l'événement d'un log, ex. « Raison » : « peer SA proposal not match local policy »."""
+
+    libelle: str
+    valeur: str
+
+
+class SourceLogEventDescription(BaseModel):
+    """Ce que raconte un log, lu dans ses champs d'origine. `titre` vaut None si aucun champ ne nomme l'événement."""
+
+    titre: str | None
+    precisions: list[SourceLogEventDetail]
+
+
 class SourceLogTypeCountRead(BaseModel):
     """Nombre de logs conservés pour un type exact, après filtrage par criticité."""
 

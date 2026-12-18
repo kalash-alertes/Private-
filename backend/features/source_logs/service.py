@@ -4,6 +4,7 @@ Fonctions publiques utilisables par les autres fonctionnalités :
 - `store_source_log_if_new` : réservée au futur collecteur ; aucune route HTTP ne l'expose ;
 - `fetch_source_log_metadata` : utilisée par `incidents` pour lire la criticité source d'un log ;
 - `fetch_source_logs_metadata_by_ids` : utilisée par `incidents` pour afficher les alertes d'une page d'incidents ;
+- `describe_source_log_events` : utilisée par la page Alertes pour dire de quoi parle chaque log ;
 - `count_all_source_logs`, `count_source_logs_per_event_day` : utilisées par `dashboard` (tableau de bord).
 """
 
@@ -25,11 +26,13 @@ from backend.features.source_logs.models import SourceLog
 from backend.features.source_logs.schemas import (
     NewSourceLogData,
     SourceLogDetailRead,
+    SourceLogEventDescription,
     SourceLogListFilters,
     SourceLogMetadataRead,
     SourceLogStorageResult,
     SourceLogTypeCountRead,
 )
+from backend.features.source_logs.source_log_event_description import describe_source_log_event
 
 
 def store_source_log_if_new(database_session: Session, new_source_log: NewSourceLogData) -> SourceLogStorageResult:
@@ -76,6 +79,16 @@ def fetch_source_logs_metadata_by_ids(
     """Retourne les métadonnées des logs demandés, indexées par id (les id inexistants sont absents du résultat)."""
     return {
         source_log.id: SourceLogMetadataRead.model_validate(source_log)
+        for source_log in repository.fetch_source_logs_by_ids(database_session, set(source_log_ids))
+    }
+
+
+def describe_source_log_events(
+    database_session: Session, source_log_ids: Iterable[UUID]
+) -> dict[UUID, SourceLogEventDescription]:
+    """Retourne la description de l'événement de chaque log, indexée par id (les id inexistants sont absents)."""
+    return {
+        source_log.id: describe_source_log_event(source_log.donnees_brutes)
         for source_log in repository.fetch_source_logs_by_ids(database_session, set(source_log_ids))
     }
 

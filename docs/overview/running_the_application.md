@@ -1,8 +1,8 @@
 # Comment exécuter l'application
 
-Tout tourne dans **deux conteneurs Docker** : la base de données (PostgreSQL) et l'application (le « backend », qui
-sert aussi l'interface). Sur ce poste, Docker fonctionne dans **WSL** : chaque commande `docker` est donc précédée
-de `wsl`.
+Tout tourne dans **trois conteneurs Docker** : PostgreSQL, le backend (API, collecte et réception syslog) et le frontend
+(interface web). Sur ce poste, Docker fonctionne dans **WSL** (distribution `Ubuntu-SOC`, celle par défaut) : chaque
+commande `docker` est donc précédée de `wsl`.
 
 > **Sur une machine virtuelle Kali (VirtualBox)** : mêmes conteneurs, mais commandes sans `wsl` et quelques pièges
 > propres aux VM (dossier partagé, `.env` partagé, réseau). Voir [running_on_kali_virtualbox.md](./running_on_kali_virtualbox.md).
@@ -10,7 +10,7 @@ de `wsl`.
 Toutes les commandes se tapent dans **PowerShell**, depuis le dossier du projet :
 
 ```powershell
-cd F:\shared_folder\Intelligentsia_SOC
+cd C:\Users\saoul\folder\Intelligentsia_SOC
 ```
 
 ---
@@ -24,7 +24,7 @@ Copy-Item .env.example .env
 # 2. Télécharger les paquets Python pour Docker (depuis Windows, voir « Pourquoi » plus bas)
 powershell -File scripts\download_docker_wheels.ps1
 
-# 3. Construire l'image et démarrer les deux conteneurs
+# 3. Construire l'image et démarrer les trois conteneurs
 wsl docker compose up --build -d
 ```
 
@@ -63,11 +63,23 @@ wsl docker compose up --build -d
 
 ## 3. Ouvrir l'application
 
+Sur ce poste, **le navigateur Windows n'atteint pas directement les ports de WSL** (Chrome et Edge affichent
+`ERR_CONNECTION_TIMED_OUT`, alors que la même adresse répond depuis WSL). On passe donc par un petit relais, à lancer
+une fois après chaque redémarrage du PC :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start_windows_access_proxy.ps1
+```
+
+Puis ouvrir **http://127.0.0.1:8090**. Le relais garde aussi WSL éveillé : les conteneurs ne s'arrêtent plus quand
+on ne tape plus de commande `wsl`. Il n'écoute que sur ce PC (pas d'accès depuis le réseau).
+
 | Quoi | Adresse |
 |---|---|
-| **Interface des analystes** | http://localhost:8000 |
-| Documentation interactive de l'API (tester les routes) | http://localhost:8000/docs |
-| API JSON | http://localhost:8000/api/... (ex. http://localhost:8000/api/health) |
+| **Interface des analystes, depuis Windows (via le relais)** | http://127.0.0.1:8090 |
+| Interface des analystes, accès direct (si le navigateur y arrive) | http://localhost:8001 |
+| Documentation interactive de l'API (backend) | http://localhost:8002/docs |
+| API JSON (backend) | http://localhost:8002/api/... (ex. http://localhost:8002/api/health) |
 | Base PostgreSQL (outil comme DBeaver, pgAdmin) | `localhost:5432`, base `soc_incidents`, utilisateur et mot de passe dans `.env` |
 
 ---
@@ -90,7 +102,7 @@ wsl docker compose exec backend python -m scripts.load_synthetic_demo_data
 > redémarrer (`wsl docker compose up -d`), puis relancer la commande. Après `docker compose down -v` (volume
 > supprimé), la base repart vide : il faut relancer la commande.
 
-Puis rafraîchir http://localhost:8000. Le script crée :
+Puis rafraîchir http://localhost:8001. Le script crée :
 
 | Élément | Contenu |
 |---|---|
@@ -143,14 +155,15 @@ dédié, voir [docs/technical/testing.md](../technical/testing.md)).
 
 | Symptôme | Cause probable | Solution |
 |---|---|---|
-| La page ne répond plus après une pause | WSL s'est arrêté (inactivité) et a coupé les conteneurs | `wsl docker compose up -d` |
+| Le navigateur affiche `ERR_CONNECTION_TIMED_OUT` sur `localhost:8001` | Connexions Windows → WSL perdues sur ce poste | Passer par le relais : `scripts\start_windows_access_proxy.ps1`, puis http://127.0.0.1:8090 |
+| La page ne répond plus après une pause | WSL s'est arrêté (inactivité) et a coupé les conteneurs | `wsl docker compose up -d` ; le relais évite ce cas |
 | La page ne répond pas juste après le démarrage | L'application démarre encore (quelques secondes) | Attendre puis rafraîchir ; vérifier `wsl docker compose logs backend` |
 | Construction : `Read timed out` ou `from versions: none` | Téléchargement PyPI coupé dans Docker | `powershell -File scripts\download_docker_wheels.ps1` puis `wsl docker compose up --build -d` |
 | Construction : un paquet manque (ex. `uvloop`) | Paquet réservé à Linux, ignoré par pip sous Windows | L'ajouter dans `scripts/download_docker_wheels.ps1` (comme `uvloop`) et relancer le script |
 | `pip install` sous Windows : version introuvable | Version qui n'existe pas pour Python 3.14 | Choisir une version disponible pour 3.12 **et** 3.14 dans `requirements.txt` |
 | `No 'script_location' key found in configuration`, ou « fichier … illisible dans le conteneur » | Projet dans un **dossier partagé VirtualBox** (`/media/sf_...`) : ses fichiers sont réservés au groupe `vboxsf`, illisibles pour le compte du conteneur | **Recommandé** : cloner le projet sur le disque de la machine virtuelle (`git clone` dans le dossier personnel), puis `docker compose up --build -d`. Sinon : `BACKEND_CONTAINER_USER=root` dans le `.env` |
 | Rien ne correspond, ou `alembic.ini` absent | Mauvaise branche : `main` contient l'ancienne version | `git checkout feature/fortianalyzer-collector` |
-| `port is already allocated` (5432 ou 8000) | Un autre programme utilise le port | Arrêter ce programme, ou changer `POSTGRES_PORT` dans `.env` |
+| `port is already allocated` sur un port PostgreSQL ou web | Un autre programme utilise le port | Changer `POSTGRES_PORT`, `FRONTEND_PORT` ou `BACKEND_API_PORT` dans `.env` |
 | Erreur de base après avoir changé le code des tables | Une migration manque | Voir [docs/technical/database.md](../technical/database.md) (« Modifier le schéma ») |
 
 ---

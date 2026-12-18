@@ -3,12 +3,12 @@
 ## À quoi elle sert
 
 C'est l'écran de travail de l'équipe SOC : voir les alertes, ouvrir et suivre les incidents, suivre les procédures
-(playbooks) et régler l'application. Elle s'ouvre dans un navigateur à l'adresse du backend
-(`http://localhost:8000` en développement).
+(playbooks) et régler l'application. Elle s'ouvre dans un navigateur à l'adresse du conteneur frontend
+(`http://localhost:8001` en développement).
 
-Son apparence utilise un thème sauge clair et reposant, avec des couleurs de sévérité distinctes pour rester facile à lire. Elle est fabriquée en Python
-par le serveur : il n'y a pas de programme séparé à installer ou à lancer, et aucun outil externe comme
-OpenSearch Dashboards n'est nécessaire pour traiter les incidents.
+Son apparence utilise un thème sauge clair et reposant, avec des couleurs de sévérité distinctes pour rester facile à lire.
+Le frontend est démarré automatiquement avec Docker, séparément du backend qui collecte les alertes et expose l'API
+sur `http://localhost:8002`. Aucun outil externe comme OpenSearch Dashboards n'est nécessaire pour traiter les incidents.
 
 ## Une présentation plus lisible
 
@@ -65,7 +65,13 @@ Dans **Alertes**, chaque type apparaît une seule fois, avec son nombre d'alerte
 Cliquez sur la rubrique pour afficher ses alertes, puis cliquez à nouveau pour la replier.
 Au clavier, sélectionnez la rubrique avec Tab et ouvrez-la avec Entrée ou Espace.
 
-Chaque rubrique affiche 25 alertes à la fois, les plus récentes en premier ; les flèches donnent accès aux autres.
+Chaque alerte dit de quoi elle parle, avec les mots du FortiGate : par exemple « IPsec phase 1 error », la raison
+(« peer SA proposal not match local policy »), l'utilisateur et les adresses concernées. L'application n'interprète
+pas : plusieurs échecs de connexion VPN à la suite s'affichent comme des échecs, pas comme un « brute force ».
+
+Chaque rubrique affiche 25 alertes à la fois, les plus récentes en premier. Les flèches passent à la page voisine ;
+pour aller directement à une page, tapez son numéro puis Entrée (ou **Aller**). Ce champ existe aussi dans
+Incidents, Journaux et Journal d'audit.
 Après un changement de page, la rubrique consultée reste ouverte. Le filtre de sévérité s'applique à toutes les
 rubriques et à leurs nombres. Les liens vers le log original et les boutons d'incident sont conservés.
 Ce rangement ne regroupe pas les alertes en incidents et ne modifie ni les logs stockés ni les graphiques.

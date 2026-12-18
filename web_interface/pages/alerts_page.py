@@ -26,6 +26,7 @@ from backend.features.raw_syslog_feed import service as raw_syslog_feed_service
 from backend.features.source_logs.schemas import SourceLogListFilters, SourceLogMetadataRead
 from web_interface.alert_charts_svg import AlertSeverityCounts, build_alert_chart_svgs
 from web_interface.application_layout import build_application_layout_context
+from web_interface.page_number_navigation import RequestedPageNumber, compute_page_offset
 from web_interface.template_rendering import render_page
 
 alerts_page_router = APIRouter()
@@ -53,9 +54,11 @@ def show_alerts_page(
     database_session: Annotated[Session, Depends(get_database_session)],
     criticite: CriticalityLevel | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
+    page: RequestedPageNumber = None,
     groupe: Annotated[str | None, Query(min_length=1, max_length=255)] = None,
 ) -> HTMLResponse:
     """Liste des types dépliables, avec pagination indépendante des alertes de chaque type."""
+    requested_offset = compute_page_offset(page, offset, ALERTS_PER_PAGE)
     type_counts = sorted(
         source_logs_service.count_source_logs_by_type(database_session, criticite),
         key=lambda type_count: (-type_count.total, type_count.type),
@@ -66,7 +69,7 @@ def show_alerts_page(
             page=source_logs_service.list_source_logs(
                 database_session,
                 SourceLogListFilters(criticite_source=criticite, type=type_count.type),
-                PaginationParameters(limit=ALERTS_PER_PAGE, offset=offset if groupe == type_count.type else 0),
+                PaginationParameters(limit=ALERTS_PER_PAGE, offset=requested_offset if groupe == type_count.type else 0),
             ),
             query=urlencode(
                 {"groupe": type_count.type, **({"criticite": criticite.value} if criticite else {})}
@@ -74,6 +77,7 @@ def show_alerts_page(
         )
         for type_count in type_counts
     ]
+    displayed_alert_ids = [alert.id for group in alert_groups for alert in group.page.items]
     source_alert_counts = {
         criticality: source_logs_service.list_source_logs(
             database_session,
@@ -118,8 +122,9 @@ def show_alerts_page(
             "alert_groups": alert_groups,
             "filtered_alert_total": sum(type_count.total for type_count in type_counts),
             "expanded_group": groupe,
-            "incident_id_by_alert_id": incidents_service.fetch_incident_ids_by_log_ids(
-                database_session, [alert.id for group in alert_groups for alert in group.page.items]
+            "incident_id_by_alert_id": incidents_service.fetch_incident_ids_by_log_ids(database_session, displayed_alert_ids),
+            "event_description_by_alert_id": source_logs_service.describe_source_log_events(
+                database_session, displayed_alert_ids
             ),
             "selected_criticality": criticite,
             "severity_counts": chart_counts,

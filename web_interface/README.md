@@ -2,8 +2,8 @@
 
 **Rôle** : les écrans de l'application, rendus **en Python** côté serveur (FastAPI + gabarits Jinja2), sans React ni
 JavaScript métier. Toutes les pages partagent un thème sauge clair, une typographie lisible et des contrôles
-adaptés au clavier et au mobile. Servie à la racine du backend
-(`http://localhost:8000/`) ; l'API JSON reste sous `/api`.
+adaptés au clavier et au mobile. Elle tourne dans le conteneur Docker `frontend`
+(`http://localhost:8001/`). L'API JSON reste dans le conteneur `backend`, sur `http://localhost:8002/api`.
 
 ## Organisation
 
@@ -16,11 +16,14 @@ adaptés au clavier et au mobile. Servie à la racine du backend
 | `static/css/` | styles par zone ; `foundation` définit les jetons et la police, `pink_theme` harmonise toutes les pages en dernier |
 | `application_layout.py` | menu (groupes, liens, compteurs) et contexte commun |
 | `template_rendering.py` | configuration Jinja2 + filtres d'affichage |
+| `page_number_navigation.py` | accès direct à une page de liste par son numéro (`?page=`) |
 | `display_formatting.py` | libellés français, classes des pastilles, dates (Europe/Paris), durées |
 | `icons.py` / `icon_shapes.py` | icônes SVG (lucide) ; `icon_shapes.py` est généré depuis la maquette |
 | `activity_chart_svg.py` | graphique d'activité du tableau de bord en SVG |
 | `alert_charts_svg.py` | graphiques Alertes (barres et cercle), générés côté serveur |
 | `form_values.py`, `page_notices.py` | lecture des formulaires, messages de confirmation |
+| `main.py` | point d'entrée FastAPI du conteneur `frontend` |
+| `backend_gateway.py` | appels HTTP vers le backend pour la collecte, son état et les logs bruts en mémoire |
 | `web_interface_registration.py` | branchement sur l'application, pages d'erreur HTML |
 
 ## Pages
@@ -35,7 +38,9 @@ adaptés au clavier et au mobile. Servie à la racine du backend
 - Les parcours métier restent sans JavaScript : formulaires HTML (POST → redirection → GET), fenêtres via
   `:target`, menu mobile via une case à cocher. JavaScript sert au flux Logs bruts et au choix local clair/sombre ;
   sans lui, le flux reste consultable avec un rechargement manuel et le thème reste clair.
-- Aucune règle métier dans les pages : elles appellent les services du backend, qui valident et tracent tout.
+- Les règles métier restent dans les services Python du backend. Les pages partagent actuellement leur code
+  transactionnel avec le backend pour les données PostgreSQL ; l'état qui vit en mémoire du backend (écoute syslog,
+  statistiques et logs bruts) passe par `backend_gateway.py`.
 - Ajouter une page : un fichier dans `pages/`, un gabarit dans `templates/pages/`, l'ajouter à `PAGE_ROUTERS`
   (`web_interface_registration.py`), et au menu si besoin (`application_layout.py`).
 - Les cartes d'indicateurs du tableau de bord ouvrent la vue correspondante (incidents ouverts, alertes, incidents traités).

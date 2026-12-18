@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.core.settings import get_application_settings
 from backend.features.dashboard import service as dashboard_service
-from backend.features.log_collection import service as log_collection_service
+from web_interface import backend_gateway
 from web_interface.page_notices import find_page_notice_message
 
 APPLICATION_NAME = "FAnalyzer IR"
@@ -90,7 +90,7 @@ def build_application_layout_context(
 
 def build_alert_source_indicator() -> AlertSourceIndicator:
     """Décrit la source des alertes (démonstration, réception active ou inactive). Sans accès à la base."""
-    configuration = log_collection_service.describe_collection_configuration(get_application_settings())
+    configuration = backend_gateway.read_collection_configuration()
     if configuration.est_en_mode_demo:
         return AlertSourceIndicator(
             "demo", "MODE DÉMO", "Alertes inventées (APP_IS_IN_DEMO=true) : rien ne vient de FortiAnalyzer."

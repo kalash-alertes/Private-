@@ -3,8 +3,8 @@
 Pour brancher une nouvelle fonctionnalité : créer son `router.py`, puis l'ajouter avec `application.include_router(...)`
 dans `create_application` ci-dessous.
 
-L'interface analyste (`web_interface/`, pages HTML rendues en Python) est servie à la racine ; l'API JSON est
-sous `/api` (documentation interactive : `/docs`).
+L'API JSON est sous `/api` (documentation interactive : `/docs`). L'interface analyste est exécutée séparément
+par `web_interface.main`.
 """
 
 import asyncio
@@ -31,7 +31,6 @@ from backend.features.raw_syslog_feed.router import raw_syslog_feed_router
 from backend.features.playbooks import service as playbooks_service
 from backend.features.playbooks.router import playbooks_router
 from backend.features.source_logs.router import source_logs_router
-from web_interface.web_interface_registration import register_web_interface
 
 API_PATH_PREFIX = "/api"
 
@@ -93,7 +92,7 @@ def create_application() -> FastAPI:
     )
     register_domain_error_handlers(application)
     # ATTENTION : aucune authentification ni autorisation pour l'instant. Ne pas exposer cette API hors d'un poste local.
-    # L'API JSON vit sous /api ; la racine est réservée à l'interface web (web_interface/).
+    # L'API JSON vit sous /api ; l'interface web est un processus séparé.
     for feature_router in [
         import_runs_router,
         source_logs_router,
@@ -111,9 +110,6 @@ def create_application() -> FastAPI:
     def report_application_health() -> dict[str, str]:
         """Indique que l'API répond (ne teste pas la base)."""
         return {"status": "ok"}
-
-    # Interface web des analystes (pages HTML rendues en Python), après l'API.
-    register_web_interface(application, API_PATH_PREFIX)
 
     return application
 

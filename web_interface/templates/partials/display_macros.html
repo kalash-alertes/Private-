@@ -57,7 +57,8 @@
 {%- endmacro %}
 
 {#
-  Pagination par liens : `base_query` contient les filtres à conserver, `page` est une PaginatedResponse.
+  Pagination : liens précédent / suivant et champ pour taper directement un numéro de page (Entrée ou « Aller »).
+  `base_query` contient les filtres à conserver, `page` est une PaginatedResponse.
 #}
 {% macro pagination_footer(page, base_url, base_query, item_label) -%}
   {% set current_page_number = (page.offset // page.limit) + 1 %}
@@ -70,7 +71,18 @@
       {% else %}
         <span class="pagination-disabled">{{ icon("chevron_left", 15) }}</span>
       {% endif %}
-      <span class="page-current">{{ current_page_number }} / {{ last_page_number }}</span>
+      {% if last_page_number > 1 %}
+        <form class="page-number-form" method="get" action="{{ base_url }}">
+          {% for field_name, field_value in base_query | query_fields %}
+            <input type="hidden" name="{{ field_name }}" value="{{ field_value }}">
+          {% endfor %}
+          <input class="page-number-input" type="number" name="page" min="1" max="{{ last_page_number }}" value="{{ current_page_number }}" required aria-label="Numéro de page, de 1 à {{ last_page_number }}">
+          <span>/ {{ last_page_number }}</span>
+          <button class="button button-secondary button-small" type="submit">Aller</button>
+        </form>
+      {% else %}
+        <span class="page-current">{{ current_page_number }} / {{ last_page_number }}</span>
+      {% endif %}
       {% if current_page_number < last_page_number %}
         <a href="{{ base_url }}?{{ base_query }}&offset={{ page.offset + page.limit }}" aria-label="Page suivante">{{ icon("chevron_right", 15) }}</a>
       {% else %}

@@ -25,6 +25,7 @@ from backend.features.source_logs.schemas import SourceLogListFilters
 from web_interface.application_layout import build_application_layout_context
 from web_interface.display_formatting import INCIDENT_STATUS_LABELS
 from web_interface.form_values import convert_blank_to_none, describe_action_error
+from web_interface.page_number_navigation import RequestedPageNumber, compute_page_offset
 from web_interface.template_rendering import render_page
 
 incidents_page_router = APIRouter()
@@ -45,11 +46,19 @@ def show_incidents_page(
     criticite: CriticalityLevel | None = None,
     statut: IncidentStatus | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
+    page: RequestedPageNumber = None,
     notice: str | None = None,
 ) -> HTMLResponse:
     """Liste paginée des incidents de l'onglet choisi."""
     return render_incidents_page(
-        request, database_session, vue, convert_blank_to_none(recherche), criticite, statut, offset, notice
+        request,
+        database_session,
+        vue,
+        convert_blank_to_none(recherche),
+        criticite,
+        statut,
+        compute_page_offset(page, offset, INCIDENTS_PER_PAGE),
+        notice,
     )
 
 

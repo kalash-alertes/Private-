@@ -1,6 +1,6 @@
 # Lancer l'application dans une VM Kali (VirtualBox)
 
-Même application, mêmes deux conteneurs Docker que sous Windows. Les différences : les commandes se tapent dans un
+Même application, mêmes trois conteneurs Docker que sous Windows. Les différences : les commandes se tapent dans un
 terminal Kali **sans `wsl`**, et une VM apporte trois pièges (dossier partagé, `.env` partagé, réseau) expliqués ici.
 Guide général : [running_the_application.md](./running_the_application.md).
 
@@ -23,7 +23,7 @@ cp .env.example .env               # .env PROPRE à cette VM (APP_IS_IN_DEMO=tru
 docker compose up --build -d
 ```
 
-Puis ouvrir http://localhost:8000 dans Firefox (dans la VM).
+Puis ouvrir http://localhost:8001 dans Firefox (dans la VM).
 
 **Pourquoi ne pas lancer depuis le dossier partagé VirtualBox (`/media/sf_...`) ?**
 - **Le `.env` est partagé** : c'est le même fichier pour l'hôte et toutes les VM qui ouvrent ce dossier. Si l'hôte
@@ -45,7 +45,7 @@ Puis ouvrir http://localhost:8000 dans Firefox (dans la VM).
    docker compose exec backend python -m scripts.load_synthetic_demo_data
    ```
    Le message attendu est « Données de démonstration chargées (8 nouvelle(s) alerte(s)) ».
-3. Rafraîchir http://localhost:8000.
+3. Rafraîchir http://localhost:8001.
 
 Chaque VM a **sa propre base** (volume Docker de la VM) : les données d'un PC n'apparaissent pas sur un autre.
 Après `docker compose down -v` (base supprimée), refaire l'étape 2.

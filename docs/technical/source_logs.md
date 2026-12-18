@@ -15,6 +15,19 @@ Conserver les métadonnées des logs collectés (niveaux au-dessus du seuil de c
 | `fetch_source_log_metadata(session, id)` | métadonnées (utilisée par `incidents`) | `ResourceNotFoundError` |
 | `fetch_source_log_detail`, `list_source_logs` | consultation | `ResourceNotFoundError` |
 | `count_source_logs_by_type(session, source_criticality=None)` | liste de `SourceLogTypeCountRead(type, total)`, types exacts triés alphabétiquement, effectifs sur tous les logs filtrés ; agrégation SQL `GROUP BY` dans le repository, utilisée par la page Alertes | — |
+| `describe_source_log_events(session, ids)` | `SourceLogEventDescription(titre, precisions)` par id, pour la page Alertes ; les id inconnus sont absents | — |
+
+## Description de l'événement (`source_log_event_description.py`)
+
+Calculée à la lecture depuis `donnees_brutes` (aucune colonne, donc valable aussi pour les logs déjà stockés).
+
+- **Titre** : premier champ renseigné parmi `logdesc` (logs `event`), `attack` (IPS), `virus`, `msg`. Les logs `traffic`
+  n'ont aucun de ces champs : le titre vient de `action` (`deny` → « Trafic refusé par la politique (policy violation) »,
+  `ip-conn` → « Échec de connexion IP », autres valeurs affichées telles quelles). Sinon `None` : la page affiche le type.
+- **Précisions** : `status`, `reason`, `action`, `msg`, `user`, `policyname`, `service`, puis source (`srcip` ou `remip`)
+  et destination (`dstip` ou `locip`). Les valeurs vides, « N/A » ou répétant le titre sont omises.
+- **Limite** : aucune corrélation. Un brute force apparaît comme une suite d'échecs de connexion, pas comme
+  « brute force », sauf si FortiGate le nomme lui-même (signature IPS dans `attack`).
 
 ## Validation des données entrantes (`NewSourceLogData`)
 

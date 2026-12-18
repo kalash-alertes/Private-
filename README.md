@@ -23,8 +23,8 @@ Le script télécharge les paquets Python depuis Windows dans `docker_wheels/` :
 accès Internet, car depuis Docker sous WSL les téléchargements PyPI se coupent. Voir `docker_wheels/README.md`.
 Arrêter : `wsl docker compose down` (les données de la base sont conservées).
 
-- **Interface analystes** : http://localhost:8000
-- API JSON : http://localhost:8000/api (santé : `/api/health`, documentation interactive : `/docs`)
+- **Interface analystes (`frontend`)** : http://localhost:8001
+- **API JSON (`backend`)** : http://localhost:8002/api (santé : `/api/health`, documentation interactive : `/docs`)
 - PostgreSQL : `localhost:5432` (accessible uniquement depuis la machine locale)
 - Les migrations sont appliquées automatiquement au démarrage du backend.
 - Données de démonstration (inventées) pour voir les écrans remplis :
@@ -53,7 +53,7 @@ Détail interactif : `/docs`. **Pas prêt pour la production** (ni authentificat
 |---|---|
 | `backend/core/` | Configuration, connexion DB, valeurs communes |
 | `backend/features/` | Une fonctionnalité = un module indépendant (`import_runs`, `source_logs`, `incidents`, `playbooks`, `incident_response_settings`, `audit_journal`, `dashboard`, `log_collection`) |
-| `web_interface/` | Interface analystes en Python : une page = un fichier `pages/*.py` + un gabarit `templates/pages/*.html` ; CSS dans `static/css/` |
+| `web_interface/` | Interface analystes en Python, exécutée dans le conteneur `frontend` : pages, gabarits et CSS |
 | `scripts/` | Outils de développement (données de démonstration synthétiques) |
 | `backend/integrations/` | Adaptateurs externes : `fortianalyzer/` (client réel + démonstration) |
 | `db/migrations/` | Migrations Alembic (schéma PostgreSQL) |

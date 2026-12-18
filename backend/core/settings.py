@@ -18,7 +18,10 @@ class ApplicationSettings(BaseSettings):
     application_environment: str = "development"
     log_level: str = "INFO"
     # Origines autorisées pour un éventuel client externe de l'API, séparées par des virgules.
-    cors_allowed_origins: str = "http://localhost:8080"
+    cors_allowed_origins: str = "http://localhost:8001"
+    # API appelée par le conteneur frontend pour les données conservées uniquement en mémoire du backend
+    # (réception syslog, flux brut et configuration de collecte).
+    backend_api_url: str = "http://backend:8000/api"
     # Intervalle de l'escalade automatique des incidents en retard, en secondes. 0 = boucle désactivée
     # (l'escalade reste déclenchable par POST /api/incidents/escalade-automatique).
     automatic_escalation_interval_seconds: float = 0

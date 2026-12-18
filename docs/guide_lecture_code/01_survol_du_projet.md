@@ -12,13 +12,12 @@ Un analyste SOC ouvre son navigateur, voit les **alertes** venues de FortiAnalyz
 pour chacun un **playbook** (une procédure en étapes), respecte des **délais** selon la sévérité, et tout ce qu'il
 fait est inscrit dans un **journal d'audit**.
 
-Le tout est **un seul programme Python** (le « backend ») relié à **une base PostgreSQL**. Ce programme fait deux
-choses à la fois :
+Le tout utilise **deux processus Python** reliés à **une base PostgreSQL**, déployés dans des conteneurs séparés :
 
 | Il sert… | À l'adresse | Pour qui |
 |---|---|---|
-| les **pages HTML** de l'interface | `http://localhost:8000/` | l'analyste, dans son navigateur |
-| une **API JSON** | `http://localhost:8000/api/...` | un autre programme (futur collecteur, script, autre interface) |
+| les **pages HTML** de l'interface | `http://localhost:8001/` | l'analyste, dans son navigateur |
+| une **API JSON** | `http://localhost:8002/api/...` | un autre programme (script, autre interface) |
 
 Les deux utilisent **exactement les mêmes règles métier** : une règle n'est écrite qu'une seule fois.
 
@@ -40,7 +39,7 @@ Lis ce tableau de haut en bas : c'est aussi l'ordre dans lequel une requête les
 | **PostgreSQL** | La base de données : stocke incidents, alertes, playbooks, paramètres, journal. | `docker-compose.yml` (service `database`) |
 | **Alembic** | Le gestionnaire de versions du schéma de la base : chaque changement de tables est un fichier numéroté. | `db/migrations/versions/0001…0003` |
 | **pydantic-settings** | Lit la configuration dans les variables d'environnement / le fichier `.env`. | `backend/core/settings.py` |
-| **Docker / Docker Compose** | Lance la base et le backend dans des conteneurs identiques sur tous les postes. | `Dockerfile`, `docker-compose.yml` |
+| **Docker / Docker Compose** | Lance la base, le backend et le frontend dans trois conteneurs. | `Dockerfile`, `docker-compose.yml` |
 | **pytest** | Lance les tests automatiques (sur une base SQLite jetable, sans Docker). | `tests/` |
 | **SQLite** | Base de données « fichier » utilisée **uniquement par les tests** rapides. | `tests/conftest.py` |
 | **tzdata** | Les fuseaux horaires, pour afficher les dates à l'heure de Paris. | `web_interface/display_formatting.py` |
@@ -57,8 +56,9 @@ Lis ce tableau de haut en bas : c'est aussi l'ordre dans lequel une requête les
 
 ```mermaid
 flowchart LR
-    nav[Navigateur] -- "requête HTTP" --> uv[Uvicorn]
-    uv --> fa[FastAPI]
+    nav[Navigateur] -- "requête HTTP" --> front[Frontend FastAPI]
+    front -- "état syslog / collecte" --> api[Backend FastAPI]
+    front --> fa[Services publics Python]
     fa -- "valide avec" --> pyd[Pydantic]
     fa --> code["Notre code Python<br/>(pages, services)"]
     code -- "objets Python" --> sqla[SQLAlchemy]
@@ -78,10 +78,10 @@ flowchart LR
 2. Docker démarre le **backend** avec la commande : `alembic upgrade head` puis `uvicorn backend.main:application`.
    - `alembic upgrade head` applique les migrations qui manquent (crée/modifie les tables). C'est sans danger à
      chaque démarrage : une migration déjà appliquée n'est pas rejouée.
-3. Uvicorn charge `backend/main.py`, qui fabrique l'application :
+3. Uvicorn charge `backend/main.py`, qui fabrique l'application API :
    - branche toutes les routes de l'**API** sous `/api` ;
-   - branche toutes les **pages** de l'interface (`web_interface/web_interface_registration.py`) ;
    - si `AUTOMATIC_ESCALATION_INTERVAL_SECONDS` > 0, lance la **boucle d'escalade automatique** en tâche de fond.
+4. Quand le backend est sain, Docker démarre le frontend avec `web_interface.main`, qui sert les pages.
 
 ### 3.2 Les trois couches : la règle d'or du projet
 

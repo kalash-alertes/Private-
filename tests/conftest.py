@@ -16,7 +16,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from backend.core.database import get_database_session
 from backend.core.settings import get_application_settings
+from backend.features.log_collection import service as log_collection_service
+from backend.features.raw_syslog_feed import service as raw_syslog_feed_service
 from backend.main import application
+from web_interface import backend_gateway
+from web_interface.main import application as frontend_application
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -104,7 +108,7 @@ def api_client(database_session_factory) -> Iterator[TestClient]:
 
 
 @pytest.fixture
-def web_client(database_session_factory) -> Iterator[TestClient]:
+def web_client(database_session_factory, monkeypatch) -> Iterator[TestClient]:
     """Client HTTP de l'interface web (pages HTML à la racine), sur la base SQLite de test.
 
     Les redirections ne sont pas suivies automatiquement : les tests vérifient la redirection (303) puis la page.
@@ -114,7 +118,20 @@ def web_client(database_session_factory) -> Iterator[TestClient]:
         with database_session_factory() as session:
             yield session
 
-    application.dependency_overrides[get_database_session] = open_test_database_session
-    with TestClient(application, follow_redirects=False) as client:
+    def read_collection_configuration():
+        return log_collection_service.describe_collection_configuration(get_application_settings())
+
+    def read_raw_syslog_feed(filters):
+        return raw_syslog_feed_service.read_raw_syslog_feed(get_application_settings(), filters)
+
+    def run_log_collection():
+        with database_session_factory() as database_session:
+            return log_collection_service.collect_fortianalyzer_logs_from_configured_source(database_session)
+
+    monkeypatch.setattr(backend_gateway, "read_collection_configuration", read_collection_configuration)
+    monkeypatch.setattr(backend_gateway, "read_raw_syslog_feed", read_raw_syslog_feed)
+    monkeypatch.setattr(backend_gateway, "run_log_collection", run_log_collection)
+    frontend_application.dependency_overrides[get_database_session] = open_test_database_session
+    with TestClient(frontend_application, follow_redirects=False) as client:
         yield client
-    application.dependency_overrides.clear()
+    frontend_application.dependency_overrides.clear()

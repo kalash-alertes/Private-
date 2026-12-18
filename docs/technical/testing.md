@@ -38,11 +38,21 @@ python -m pytest tests/postgresql_integration -rs
 
 (Adapter utilisateur / mot de passe aux valeurs de votre `.env`.)
 
-**Docker installé dans WSL** : préfixer les commandes Docker par `wsl --cd /mnt/f/shared_folder/Intelligentsia_SOC`.
+**Docker installé dans WSL** : préfixer les commandes Docker par `wsl --cd /mnt/c/Users/saoul/folder/Intelligentsia_SOC`.
 WSL arrête sa machine virtuelle (et donc Docker et PostgreSQL) dès qu'aucune commande `wsl` n'est active : garder une
 session ouverte, par exemple en lançant la base au premier plan dans un terminal dédié
-(`wsl --cd /mnt/f/shared_folder/Intelligentsia_SOC docker compose up database`). Le port 5432 est joignable depuis
+(`wsl --cd /mnt/c/Users/saoul/folder/Intelligentsia_SOC docker compose up database`). Le port 5432 est joignable depuis
 Windows via `127.0.0.1`.
+
+**Lancer les tests dans l'image Docker** (sur ce poste, la politique Windows « Application Control » bloque une DLL
+de SQLAlchemy dans le Python Windows). Le code est copié en mémoire dans le conteneur : lire le dossier monté depuis
+`C:` est trop lent depuis WSL (plus de 15 min, contre 26 s ainsi) :
+
+```bash
+tar cf - --exclude=__pycache__ backend web_interface db tests scripts alembic.ini pytest.ini \
+  | wsl docker run -i --rm --tmpfs /work:exec,size=300m intelligentsia_soc-application \
+    sh -c 'cd /work && tar xf - && python -m pytest -q -p no:cacheprovider --basetemp=/work/pt'
+```
 
 ## Dernière validation PostgreSQL
 

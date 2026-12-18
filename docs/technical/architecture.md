@@ -3,7 +3,8 @@
 ## Stack
 
 Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, Pydantic v2, Jinja2 (interface). Déploiement dev : Docker
-Compose (`database` + `backend`). Le backend sert à la fois l'**interface web** (racine `/`) et l'**API JSON** (`/api`).
+Compose (`database` + `backend` + `frontend`). Le frontend sert l'**interface web** à la racine `/`; le backend sert
+l'**API JSON** sous `/api`. En développement, ils sont accessibles en local sur les ports 8001 et 8002.
 OpenSearch et Data Prepper (optionnel) seront ajoutés avec la collecte. **OpenSearch Dashboards n'est plus l'interface
 prévue** : décision du 2026-10-29, l'interface est `web_interface/` (voir [web_interface.md](./web_interface.md)).
 L'image Docker exécute le backend avec un utilisateur non-root ; `alembic.ini` est donc copié avec des permissions de
@@ -26,8 +27,8 @@ backend/
                              pagination.py (limit/offset), utc_datetime_types.py (dates UTC en entrée/sortie)
   features/<feature>/        models.py, schemas.py, repository.py, service.py, router.py, README.md
   integrations/fortianalyzer/ Sources d'alertes : réception syslog réelle + démonstration (APP_IS_IN_DEMO)
-web_interface/               Interface analystes en Python : pages/ (une par page), templates/, static/css/
-scripts/                     Outils de développement (données de démonstration synthétiques)
+web_interface/               Conteneur frontend : main.py, pages/ (une par page), templates/, static/css/
+scripts/                     Outils de développement (données de démonstration, proxy d'accès Windows -> WSL)
 db/migrations/               Alembic : env.py lit DATABASE_URL via backend.core.settings
 tests/                       pytest : SQLite + vraies migrations ; tests/postgresql_integration/ (PostgreSQL réel)
 ```
@@ -55,8 +56,10 @@ tests/                       pytest : SQLite + vraies migrations ; tests/postgre
 | `log_collection` | `POST /api/collecte`, `GET /api/collecte/configuration` | [log_collection.md](./log_collection.md) | `import_runs`, `source_logs`, `integrations/fortianalyzer` |
 | `raw_syslog_feed` | `GET /api/logs-bruts` | [raw_syslog_feed.md](./raw_syslog_feed.md) | `log_collection` (service public), `integrations/fortianalyzer` |
 
-Toutes les routes de l'API sont préfixées par `/api` (y compris `/api/health`). L'interface web (`web_interface/`)
-n'a pas de logique métier : elle appelle les mêmes services publics.
+Toutes les routes de l'API sont préfixées par `/api` (y compris `/api/health`). Le frontend ne démarre aucune tâche
+de réception ou collecte. Pour l'état de l'écoute syslog, les logs bruts conservés en mémoire et la collecte manuelle,
+il appelle l'API interne `BACKEND_API_URL`. Les autres écrans utilisent les services publics avec une session
+PostgreSQL locale au conteneur frontend.
 
 Conventions transverses :
 - **Transactions** : chaque fonction de service qui écrit fait son propre `commit` (une action = une transaction).

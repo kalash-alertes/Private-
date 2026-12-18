@@ -6,7 +6,7 @@
 # échoue avec un message obscur (« No 'script_location' key found in configuration »).
 set -e
 
-for required_file in alembic.ini backend/main.py db/migrations/env.py web_interface/web_interface_registration.py; do
+for required_file in alembic.ini backend/main.py db/migrations/env.py; do
     if [ ! -r "$required_file" ]; then
         echo "ERREUR : le fichier $required_file est illisible dans le conteneur (compte : $(id -un))."
         echo "Cause probable : projet placé dans un dossier partagé VirtualBox (droits du groupe vboxsf)."
