@@ -51,8 +51,9 @@ HEARTBEAT_INTERVAL_SECONDS = 5.0
 SHUTDOWN_GRACE_PERIOD_SECONDS = 30.0
 HEARTBEAT_FILE_PATH = Path("/tmp/ia_worker_heartbeat")
 MISSING_CLAUDE_CODE_TOKEN_ERROR_MESSAGE = (
-    "Claude Code n'est pas connecté : l'administrateur doit générer un jeton avec « claude setup-token », le mettre "
-    "dans CLAUDE_CODE_OAUTH_TOKEN (.env), puis relancer le service (docker compose up -d ia_worker)."
+    "Claude Code n'est pas encore connecté à l'abonnement Claude (aucune clé API n'est utilisée). L'administrateur "
+    "lance « claude setup-token » dans son terminal, colle le jeton d'abonnement obtenu dans CLAUDE_CODE_OAUTH_TOKEN "
+    "(.env), puis relance le service (docker compose up -d ia_worker)."
 )
 
 

@@ -196,8 +196,9 @@ def read_assistant_state(
         )
     elif not is_claude_code_configured:
         message = (
-            "Claude Code n'est pas connecté : l'administrateur doit générer un jeton avec « claude setup-token », "
-            "le mettre dans CLAUDE_CODE_OAUTH_TOKEN (.env) puis relancer ia_worker."
+            "Claude Code n'est pas encore connecté à l'abonnement Claude (aucune clé API n'est utilisée). "
+            "L'administrateur lance « claude setup-token » dans son terminal, colle le jeton d'abonnement obtenu dans "
+            "CLAUDE_CODE_OAUTH_TOKEN (.env), puis relance ia_worker."
         )
     elif remaining_tokens == 0:
         message = "Budget de jetons du jour épuisé (AI_ASSISTANT_DAILY_TOKEN_BUDGET) : réessayer demain."
