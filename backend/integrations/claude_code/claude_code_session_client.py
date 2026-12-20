@@ -1,0 +1,259 @@
+"""Lance une session Claude Code pour rédiger UNE réponse, avec pour seuls outils les recherches de l'application.
+
+Claude Code est l'agent de l'abonnement Claude (Pro / Max). Il est lancé par le SDK Claude Agent, qui embarque la
+commande `claude` : rien à installer à part le paquet Python. Connexion : jeton longue durée de l'abonnement
+(`claude setup-token`, variable CLAUDE_CODE_OAUTH_TOKEN). AUCUNE clé API n'est utilisée.
+
+Périmètre de la session (défense en profondeur) :
+- `tools=[]` : aucun outil intégré de Claude Code (ni Bash, ni lecture/écriture de fichiers, ni web, ni sous-agent) ;
+- `allowed_tools` : uniquement nos outils `mcp__soc__*`, exécutés DANS ce processus (serveur MCP en mémoire) ;
+- `disallowed_tools` : la liste des outils intégrés connus, refusés une seconde fois au cas où ;
+- `can_use_tool` : tout autre outil demandé est refusé ;
+- `setting_sources=[]` : aucun fichier CLAUDE.md, aucun réglage, aucun plugin lu sur le disque ;
+- dossier de travail vide et temporaire ; le conteneur est en lecture seule (docker-compose.yml, ia_worker).
+
+Le texte est transmis au fil de l'eau (événements partiels) ; chaque recherche passe par `run_tool`, fourni par
+l'appelant, qui l'exécute en lecture seule et la trace. La fin de la session (message `result`) est le signal
+« Claude a fini de répondre ».
+"""
+
+import asyncio
+import json
+import logging
+import tempfile
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+logger = logging.getLogger(__name__)
+
+TOOL_SERVER_NAME = "soc"
+# Outils intégrés de Claude Code : tous refusés (en plus de `tools=[]`).
+BUILT_IN_TOOLS_ALWAYS_REFUSED = (
+    "Bash", "BashOutput", "KillShell", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep", "LS",
+    "WebFetch", "WebSearch", "Task", "Agent", "TodoWrite", "ExitPlanMode", "Skill", "SlashCommand",
+    "ListMcpResourcesTool", "ReadMcpResourceTool",
+)
+
+
+class ClaudeCodeUnavailableError(Exception):
+    """Claude Code n'a pas pu rédiger la réponse (connexion, quota de l'abonnement, panne) ; message lisible en français."""
+
+
+@dataclass(frozen=True)
+class ClaudeCodeToolDefinition:
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+
+
+@dataclass
+class ClaudeCodeToolOutcome:
+    """Ce que l'appelant renvoie après avoir exécuté une recherche (texte remis à Claude, erreur ou non)."""
+
+    content_for_claude: str
+    is_error: bool = False
+
+
+@dataclass(frozen=True)
+class ClaudeCodeAnswerRequest:
+    model: str
+    effort: str
+    system_prompt: str
+    prompt: str
+    tools: Sequence[ClaudeCodeToolDefinition]
+    maximum_turns: int
+
+
+@dataclass
+class ClaudeCodeAnswerResult:
+    text: str
+    model: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    session_id: str | None = None
+    turn_count: int = 0
+    stop_reason: str | None = None
+    is_turn_limit_reached: bool = False
+    tool_names_used: list[str] = field(default_factory=list)
+
+
+class ClaudeCodeAnswerClient(Protocol):
+    def generate_answer(
+        self,
+        request: ClaudeCodeAnswerRequest,
+        on_text_received: Callable[[str], None],
+        run_tool: Callable[[str, dict[str, Any]], ClaudeCodeToolOutcome],
+    ) -> ClaudeCodeAnswerResult: ...
+
+
+class ClaudeAgentSdkAnswerClient:
+    """Implémentation réelle (SDK Claude Agent). Une instance sert plusieurs réponses, une par thread."""
+
+    def __init__(self, oauth_token: str) -> None:
+        self._oauth_token = oauth_token
+
+    def generate_answer(
+        self,
+        request: ClaudeCodeAnswerRequest,
+        on_text_received: Callable[[str], None],
+        run_tool: Callable[[str, dict[str, Any]], ClaudeCodeToolOutcome],
+    ) -> ClaudeCodeAnswerResult:
+        """Bloque jusqu'à la fin de la session. Lève ClaudeCodeUnavailableError si elle échoue."""
+        # Chaque réponse tourne dans son propre thread du worker : une boucle asyncio dédiée par réponse.
+        return asyncio.run(self._generate_answer(request, on_text_received, run_tool))
+
+    async def _generate_answer(self, request, on_text_received, run_tool) -> ClaudeCodeAnswerResult:
+        from claude_agent_sdk import (  # import local : le SDK n'est nécessaire que dans le conteneur ia_worker
+            AssistantMessage,
+            ClaudeAgentOptions,
+            CLINotFoundError,
+            PermissionResultDeny,
+            ProcessError,
+            ResultMessage,
+            StreamEvent,
+            create_sdk_mcp_server,
+            query,
+            tool,
+        )
+
+        result = ClaudeCodeAnswerResult(text="")
+        text_parts: list[str] = []
+        allowed_tool_names = {f"mcp__{TOOL_SERVER_NAME}__{definition.name}" for definition in request.tools}
+
+        def build_sdk_tool(definition: ClaudeCodeToolDefinition):
+            @tool(definition.name, definition.description, definition.input_schema)
+            async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
+                result.tool_names_used.append(definition.name)
+                # Requêtes courtes (5 s au plus côté base) : exécutées dans un thread pour ne pas bloquer le flux.
+                outcome = await asyncio.to_thread(run_tool, definition.name, arguments or {})
+                response: dict[str, Any] = {"content": [{"type": "text", "text": outcome.content_for_claude}]}
+                if outcome.is_error:
+                    response["is_error"] = True
+                return response
+
+            return handler
+
+        async def refuse_any_other_tool(tool_name: str, _tool_input: dict[str, Any], _context: Any):
+            # N'est appelé que pour un outil non pré-autorisé : tout ce qui n'est pas une recherche de l'application.
+            logger.warning("Outil refusé à Claude Code : %s", tool_name[:80])
+            return PermissionResultDeny(message="Outil non autorisé : seules les recherches de l'application le sont.")
+
+        tool_server = create_sdk_mcp_server(TOOL_SERVER_NAME, tools=[build_sdk_tool(definition) for definition in request.tools])
+        with tempfile.TemporaryDirectory(prefix="ia_session_") as empty_working_directory:
+            options = ClaudeAgentOptions(
+                tools=[],
+                allowed_tools=sorted(allowed_tool_names),
+                disallowed_tools=list(BUILT_IN_TOOLS_ALWAYS_REFUSED),
+                can_use_tool=refuse_any_other_tool,
+                mcp_servers={TOOL_SERVER_NAME: tool_server},
+                system_prompt=request.system_prompt,
+                model=request.model,
+                effort=request.effort,
+                max_turns=request.maximum_turns,
+                include_partial_messages=True,
+                setting_sources=[],
+                cwd=empty_working_directory,
+                env={
+                    "CLAUDE_CODE_OAUTH_TOKEN": self._oauth_token,
+                    # Une clé API éventuellement présente dans l'environnement primerait sur l'abonnement : retirée.
+                    "ANTHROPIC_API_KEY": "",
+                    "DISABLE_AUTOUPDATER": "1",
+                    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+                    "DISABLE_TELEMETRY": "1",
+                },
+                stderr=lambda line: logger.debug("claude: %s", line[:300]),
+            )
+            # Une erreur annoncée par Claude Code est notée puis levée APRÈS la fin du flux : interrompre la lecture
+            # au milieu laisse le générateur du SDK se fermer plus tard, hors contexte (erreur « aclose() »).
+            reported_error_message: str | None = None
+            try:
+                async for message in query(prompt=_single_user_message(request.prompt), options=options):
+                    if isinstance(message, StreamEvent):
+                        text_delta = _extract_text_delta(message.event)
+                        if text_delta:
+                            text_parts.append(text_delta)
+                            on_text_received(text_delta)
+                    elif isinstance(message, AssistantMessage):
+                        result.model = message.model or result.model
+                        if message.error and reported_error_message is None:
+                            reported_error_message = _describe_assistant_error(message.error)
+                    elif isinstance(message, ResultMessage):
+                        result.session_id = message.session_id
+                        result.turn_count = message.num_turns
+                        result.stop_reason = message.stop_reason
+                        result.input_tokens, result.output_tokens = _read_token_usage(message.usage)
+                        if message.subtype == "error_max_turns":
+                            result.is_turn_limit_reached = True
+                        elif message.is_error and reported_error_message is None:
+                            reported_error_message = _describe_result_error(message.result)
+            except CLINotFoundError as cli_error:
+                raise ClaudeCodeUnavailableError("Claude Code est introuvable dans le conteneur ia_worker (image à reconstruire).") from cli_error
+            except ProcessError as process_error:
+                # Claude Code quitte souvent en erreur APRÈS avoir annoncé la cause : on garde la cause, plus parlante.
+                raise ClaudeCodeUnavailableError(
+                    reported_error_message or
+                    f"Claude Code s'est arrêté en erreur (code {process_error.exit_code}). Vérifier CLAUDE_CODE_OAUTH_TOKEN "
+                    "et les journaux : docker compose logs ia_worker."
+                ) from process_error
+            except Exception as session_error:
+                # Le SDK signale aussi un arrêt de Claude Code par une simple Exception (« Command failed ... »).
+                if reported_error_message is None:
+                    logger.warning("Session Claude Code interrompue : %s", str(session_error)[:200])
+                    raise ClaudeCodeUnavailableError(
+                        f"Échange avec Claude Code impossible ({type(session_error).__name__}). "
+                        "Détail : docker compose logs ia_worker."
+                    ) from session_error
+            if reported_error_message is not None:
+                raise ClaudeCodeUnavailableError(reported_error_message)
+        result.text = "".join(text_parts)
+        return result
+
+
+async def _single_user_message(prompt: str):
+    """La question, en mode flux (exigé par `can_use_tool`) ; le SDK ferme l'entrée après le résultat final."""
+    yield {"type": "user", "message": {"role": "user", "content": prompt}, "parent_tool_use_id": None, "session_id": ""}
+
+
+def _extract_text_delta(event: dict[str, Any]) -> str:
+    if event.get("type") != "content_block_delta":
+        return ""
+    delta = event.get("delta") or {}
+    return delta.get("text", "") if delta.get("type") == "text_delta" else ""
+
+
+def _read_token_usage(usage: dict[str, Any] | None) -> tuple[int, int]:
+    usage = usage or {}
+    input_tokens = sum(
+        int(usage.get(key) or 0)
+        for key in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+    )
+    return input_tokens, int(usage.get("output_tokens") or 0)
+
+
+def _describe_assistant_error(error_code: str) -> str:
+    return {
+        "authentication_failed": (
+            "Connexion de Claude Code refusée : jeton CLAUDE_CODE_OAUTH_TOKEN absent, expiré ou révoqué. "
+            "Le régénérer avec « claude setup-token » puis relancer ia_worker."
+        ),
+        "billing_error": "L'abonnement Claude ne permet pas cette utilisation (vérifier l'abonnement du compte).",
+        "rate_limit": "Limite d'utilisation de l'abonnement Claude atteinte : réessayer après sa remise à zéro.",
+        "server_error": "Service Claude momentanément indisponible : réessayer dans quelques minutes.",
+        "invalid_request": "Requête refusée par le service Claude (modèle ou réglage invalide : voir AI_ASSISTANT_MODEL).",
+    }.get(error_code, "Claude Code n'a pas pu répondre (erreur inconnue).")
+
+
+def _describe_result_error(result_text: str | None) -> str:
+    detail = (result_text or "").strip().replace("\n", " ")[:200]
+    lowered = detail.lower()
+    if "login" in lowered or "auth" in lowered or "token" in lowered or "api key" in lowered:
+        return _describe_assistant_error("authentication_failed")
+    if "limit" in lowered:
+        return _describe_assistant_error("rate_limit")
+    return f"Claude Code n'a pas pu répondre{f' : {detail}' if detail else ''}."
+
+
+def describe_tool_input_for_logs(tool_input: dict[str, Any]) -> str:
+    """Paramètres d'une recherche, abrégés pour un journal (jamais de résultat ni de donnée de log)."""
+    return json.dumps(tool_input, ensure_ascii=False, default=str)[:200]

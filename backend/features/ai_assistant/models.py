@@ -170,5 +170,6 @@ class AiAssistantServiceState(DatabaseModelBase):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     derniere_activite: Mapped[datetime] = mapped_column(TimestampWithTimezoneColumnType)
-    cle_api_configuree: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Jeton de l'abonnement Claude présent dans le worker (CLAUDE_CODE_OAUTH_TOKEN).
+    claude_code_configure: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     modele: Mapped[str | None] = mapped_column(String(64))

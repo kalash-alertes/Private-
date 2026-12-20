@@ -41,8 +41,8 @@ services:
       # au .env : `APP_IS_IN_DEMO=true docker compose up -d`. Utile quand plusieurs VM partagent le même dossier
       # (dossier partagé VirtualBox), donc le même .env. Ordre : variable du shell, puis .env, puis `true`.
       APP_IS_IN_DEMO: ${APP_IS_IN_DEMO:-true}
-      # Seul le worker ia_worker reçoit la clé Anthropic : vidée ici même si elle est dans le .env.
-      ANTHROPIC_API_KEY: ""
+      # Seul le worker ia_worker reçoit le jeton Claude Code : vidé ici même s'il est dans le .env.
+      CLAUDE_CODE_OAUTH_TOKEN: ""
       UVICORN_RELOAD: ${UVICORN_RELOAD:-true}
     # Les dossiers montés depuis le dossier partagé sont accessibles via leur groupe hôte.
     group_add:
@@ -85,7 +85,7 @@ services:
       BACKEND_API_URL: http://backend:8000/api
       APPLICATION_ENVIRONMENT: ${APPLICATION_ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      ANTHROPIC_API_KEY: ""
+      CLAUDE_CODE_OAUTH_TOKEN: ""
     group_add:
       - "${DOCKER_SHARED_GROUP_ID:-968}"
     depends_on:
@@ -107,20 +107,21 @@ services:
       timeout: 5s
       retries: 10
 
-  # Assistant IA : rédige les réponses de l'onglet « Assistant IA » avec Claude (docs/technical/ai_assistant.md).
+  # Assistant IA : à chaque signal PostgreSQL « nouvelle question », lance Claude Code (abonnement Claude, jeton
+  # CLAUDE_CODE_OAUTH_TOKEN, aucune clé API) pour rédiger la réponse (docs/technical/ai_assistant.md).
   # Isolé volontairement : pas de .env (il ne connaît ni le mot de passe principal de la base ni les autres réglages),
   # deux comptes PostgreSQL restreints (lecture des vues ia_lecture ; écriture des seules tables ia_*), système de
-  # fichiers en lecture seule, aucun privilège Linux, aucun port ouvert. Seule sortie réseau utile : l'API Anthropic.
+  # fichiers en lecture seule, aucun privilège Linux, aucun port ouvert. Claude Code n'y a aucun outil intégré
+  # (terminal, fichiers, web) : seulement les recherches de l'application. Sortie réseau utile : les serveurs de Claude.
   ia_worker:
     image: intelligentsia_soc-application
     command: python -m backend.features.ai_assistant.assistant_worker
     environment:
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       AI_READER_DATABASE_URL: postgresql+psycopg://soc_ia_lecteur:${AI_DATABASE_READER_PASSWORD:-}@database:5432/${POSTGRES_DB:-soc_incidents}
       AI_WRITER_DATABASE_URL: postgresql+psycopg://soc_ia_redacteur:${AI_DATABASE_WRITER_PASSWORD:-}@database:5432/${POSTGRES_DB:-soc_incidents}
       AI_ASSISTANT_MODEL: ${AI_ASSISTANT_MODEL:-claude-opus-5-5}
       AI_ASSISTANT_EFFORT: ${AI_ASSISTANT_EFFORT:-medium}
-      AI_ASSISTANT_MAXIMUM_OUTPUT_TOKENS: ${AI_ASSISTANT_MAXIMUM_OUTPUT_TOKENS:-16000}
       AI_ASSISTANT_MAXIMUM_SEARCH_ROUNDS: ${AI_ASSISTANT_MAXIMUM_SEARCH_ROUNDS:-8}
       AI_ASSISTANT_CONCURRENT_ANSWERS: ${AI_ASSISTANT_CONCURRENT_ANSWERS:-3}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -133,13 +134,15 @@ services:
     user: ${BACKEND_CONTAINER_USER:-backend_runner}
     read_only: true
     tmpfs:
-      - /tmp:size=32m
+      # Dossier personnel de Claude Code (HOME=/tmp) et dossiers de travail vides des sessions : effacés à l'arrêt.
+      - /tmp:size=256m
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 512m
-    pids_limit: 128
+    # Une session Claude Code par réponse en cours (AI_ASSISTANT_CONCURRENT_ANSWERS, 3 par défaut).
+    mem_limit: 2g
+    pids_limit: 512
     # Code en lecture seule (développement : les modifications sont reprises au redémarrage du worker).
     volumes:
       - ./backend:/application/backend:ro

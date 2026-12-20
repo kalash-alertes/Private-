@@ -2,10 +2,11 @@
 
 Parcours d'une question (détail : docs/technical/ai_assistant.md) :
 1. le script `static/js/ai_assistant_page.js` envoie la question en JSON à `POST /ia/questions` ;
-2. le service l'enregistre avec une réponse « en attente » ; le worker `ia_worker` la rédige et écrit le texte par
-   morceaux dans la base ;
-3. le script ouvre `GET /ia/reponses/{id}/flux` (Server-Sent Events) : cette route relit les nouveaux morceaux
-   toutes les FRAGMENT_POLL_INTERVAL_SECONDS et les pousse au navigateur, puis envoie la réponse complète.
+2. le service l'enregistre avec une réponse « en attente » : PostgreSQL envoie le signal `ia_nouvelle_question`,
+   le worker `ia_worker` lance Claude Code, qui écrit sa réponse par morceaux dans la base ;
+3. le script ouvre `GET /ia/reponses/{id}/flux` (Server-Sent Events) : à chaque signal `ia_fragment` (nouveau
+   morceau) cette route relit la base et pousse le morceau ; au signal `ia_reponse_terminee` (Claude a fini),
+   elle envoie la réponse complète. Sans signal, elle relit d'elle-même toutes les quelques secondes (secours).
 
 Identité : pas encore d'authentification ; un cookie aléatoire (`soc_ia_utilisateur`) distingue les navigateurs.
 Chacun ne voit que ses conversations. Ce n'est PAS une protection forte : voir la doc avant d'ouvrir l'accès au réseau.
@@ -15,7 +16,6 @@ jamais en HTML. Ni lien ni image n'est créé (canal classique de fuite de donn�
 politique de sécurité du contenu (CSP) qui interdit les images, scripts et connexions vers d'autres sites.
 """
 
-import asyncio
 import contextlib
 import json
 import time
@@ -35,6 +35,7 @@ from backend.core.http_error_handlers import find_http_status_code_for_domain_er
 from backend.features.ai_assistant import service as ai_assistant_service
 from backend.features.ai_assistant.ai_assistant_settings import get_ai_assistant_settings
 from backend.features.ai_assistant.schemas import AiQuestionCreate
+from web_interface.ai_answer_signal_hub import ai_answer_signal_hub
 from web_interface.application_layout import build_application_layout_context
 from web_interface.template_rendering import render_page
 
@@ -42,7 +43,9 @@ ai_assistant_page_router = APIRouter()
 
 USER_IDENTIFIER_COOKIE_NAME = "soc_ia_utilisateur"
 USER_IDENTIFIER_COOKIE_MAXIMUM_AGE_SECONDS = 400 * 24 * 3600
-FRAGMENT_POLL_INTERVAL_SECONDS = 0.2
+# Relecture de secours : rapide sans signaux (SQLite, tests), espacée quand PostgreSQL signale chaque morceau.
+FALLBACK_READ_INTERVAL_WITHOUT_SIGNALS_SECONDS = 0.2
+FALLBACK_READ_INTERVAL_WITH_SIGNALS_SECONDS = 1.0
 STREAM_KEEPALIVE_INTERVAL_SECONDS = 15.0
 # Une réponse qui n'avance plus pendant ce délai est abandonnée par le flux (le navigateur peut le rouvrir).
 STREAM_MAXIMUM_DURATION_SECONDS = 15 * 60
@@ -155,6 +158,7 @@ async def stream_ai_answer(request: Request, message_id: UUID, apres: int = 0) -
     Les lectures en base sont faites hors de la boucle d'événements (threadpool) : un flux lent ne bloque pas les autres.
     """
     user_identifier, _ = _read_or_create_user_identifier(request)
+    ai_answer_signal_hub.start_if_possible()
 
     def read_progress(after_fragment_id: int):
         with _open_database_session(request) as database_session:
@@ -187,7 +191,12 @@ async def stream_ai_answer(request: Request, message_id: UUID, apres: int = 0) -
                 # Commentaire SSE : garde la connexion ouverte à travers les proxys.
                 yield ": attente\n\n"
                 last_sent_at = time.monotonic()
-            await asyncio.sleep(FRAGMENT_POLL_INTERVAL_SECONDS)
+            await ai_answer_signal_hub.wait_for_answer_signal(
+                str(message_id),
+                FALLBACK_READ_INTERVAL_WITH_SIGNALS_SECONDS
+                if ai_answer_signal_hub.is_listening
+                else FALLBACK_READ_INTERVAL_WITHOUT_SIGNALS_SECONDS,
+            )
 
     return StreamingResponse(
         produce_events(),

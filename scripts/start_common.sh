@@ -54,10 +54,10 @@ refuse_default_database_password() {
     fi
 }
 
-warn_if_anthropic_api_key_missing() {
-    if [ -z "$(read_environment_value ANTHROPIC_API_KEY)" ]; then
-        printf '\nATTENTION : ANTHROPIC_API_KEY est vide dans .env. L'\''application démarre, mais l'\''onglet « Assistant IA »\n'
-        printf 'refusera les questions tant que la clé n'\''est pas renseignée (console.anthropic.com > API keys).\n\n'
+warn_if_claude_code_token_missing() {
+    if [ -z "$(read_environment_value CLAUDE_CODE_OAUTH_TOKEN)" ]; then
+        printf '\nATTENTION : CLAUDE_CODE_OAUTH_TOKEN est vide dans .env. L'\''application démarre, mais l'\''onglet « Assistant IA »\n'
+        printf 'refusera les questions. Créer le jeton de l'\''abonnement avec « claude setup-token » puis le coller dans .env.\n\n'
     fi
 }
 

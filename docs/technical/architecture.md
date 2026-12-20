@@ -28,7 +28,7 @@ backend/
                              pagination.py (limit/offset), utc_datetime_types.py (dates UTC en entrée/sortie)
   features/<feature>/        models.py, schemas.py, repository.py, service.py, router.py, README.md
   integrations/fortianalyzer/ Sources d'alertes : réception syslog réelle + démonstration (APP_IS_IN_DEMO)
-  integrations/anthropic_claude/ Client Claude en streaming (seul code qui importe le SDK Anthropic)
+  integrations/claude_code/     Session Claude Code (SDK Claude Agent, abonnement Claude) : seul code qui lance Claude Code
 web_interface/               Conteneur frontend : main.py, pages/ (une par page), templates/, static/css/
 scripts/                     Outils de développement (données de démonstration, proxy d'accès Windows -> WSL)
 db/migrations/               Alembic : env.py lit DATABASE_URL via backend.core.settings
@@ -56,7 +56,7 @@ tests/                       pytest : SQLite + vraies migrations ; tests/postgre
 | `audit_journal` | `GET /api/parametres/journal-audit` | [audit_journal.md](./audit_journal.md) | — |
 | `dashboard` | `GET /api/tableau-de-bord` | [dashboard.md](./dashboard.md) | `source_logs`, `incidents` |
 | `log_collection` | `POST /api/collecte`, `GET /api/collecte/configuration` | [log_collection.md](./log_collection.md) | `import_runs`, `source_logs`, `integrations/fortianalyzer` |
-| `ai_assistant` | `/api/ia/...` ; interface `/ia` ; worker `ia_worker` | [ai_assistant.md](./ai_assistant.md) | aucune feature : lit les vues `ia_lecture` (rôle PostgreSQL en lecture seule), `integrations/anthropic_claude` |
+| `ai_assistant` | `/api/ia/...` ; interface `/ia` ; worker `ia_worker` | [ai_assistant.md](./ai_assistant.md) | aucune feature : lit les vues `ia_lecture` (rôle PostgreSQL en lecture seule), `integrations/claude_code` ; signaux PostgreSQL LISTEN/NOTIFY |
 | `raw_syslog_feed` | `GET /api/logs-bruts` | [raw_syslog_feed.md](./raw_syslog_feed.md) | `log_collection` (service public), `integrations/fortianalyzer` |
 
 Toutes les routes de l'API sont préfixées par `/api` (y compris `/api/health`). Le frontend ne démarre aucune tâche

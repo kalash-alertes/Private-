@@ -205,11 +205,11 @@ def save_service_state(database_session: Session, now: datetime, has_api_key: bo
     if state is None:
         database_session.add(
             AiAssistantServiceState(
-                id=SERVICE_STATE_ROW_ID, derniere_activite=now, cle_api_configuree=has_api_key, modele=model
+                id=SERVICE_STATE_ROW_ID, derniere_activite=now, claude_code_configure=has_api_key, modele=model
             )
         )
     else:
         state.derniere_activite = now
-        state.cle_api_configuree = has_api_key
+        state.claude_code_configure = has_api_key
         state.modele = model
     database_session.flush()

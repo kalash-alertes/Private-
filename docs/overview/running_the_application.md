@@ -26,7 +26,8 @@ Dans WSL (ou sur un Linux avec Docker), depuis le dossier du projet :
 
 Le script crée le `.env` s'il manque, génère les mots de passe des comptes de l'assistant IA, construit et démarre les
 quatre conteneurs, attend qu'ils répondent et affiche l'adresse. `start-prod.sh` refuse de démarrer si le mot de passe
-de la base est encore celui de l'exemple. Assistant IA : ajouter `ANTHROPIC_API_KEY=...` dans le `.env`
+de la base est encore celui de l'exemple. Assistant IA : créer un jeton d'abonnement avec `claude setup-token`, puis
+ajouter `CLAUDE_CODE_OAUTH_TOKEN=...` dans le `.env` (aucune clé API)
 (voir [ai_assistant.md](./ai_assistant.md)).
 
 **Ouvrir l'application aux autres postes du réseau** (pour que d'autres analystes utilisent l'assistant IA, par exemple) :

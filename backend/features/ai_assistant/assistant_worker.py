@@ -8,8 +8,13 @@ système de fichiers en lecture seule, aucun privilège Linux. Il n'a que deux c
 - `AI_READER_DATABASE_URL` (rôle soc_ia_lecteur) : lire les vues du schéma ia_lecture, pour les recherches de Claude.
 Il ne reçoit jamais le compte propriétaire de la base (DATABASE_URL).
 
+Réveil : le worker écoute le signal PostgreSQL `ia_nouvelle_question` (LISTEN, déclencheur de la migration 0006) et
+lance une session Claude Code dès qu'une question arrive. Une relecture de la file toutes les
+QUEUE_FALLBACK_POLL_INTERVAL_SECONDS sert de secours (signal perdu, réponse terminée qui libère une place).
 Plusieurs réponses peuvent être rédigées en même temps (AI_ASSISTANT_CONCURRENT_ANSWERS threads) ; la base sert de
 file d'attente (SELECT ... FOR UPDATE SKIP LOCKED).
+
+Moteur : Claude Code, connecté avec l'abonnement Claude (CLAUDE_CODE_OAUTH_TOKEN). Aucune clé API.
 """
 
 import contextlib
@@ -29,20 +34,25 @@ from backend.features.ai_assistant.ai_assistant_settings import AiAssistantSetti
 from backend.features.ai_assistant.answer_generation import AnswerGenerationContext, generate_answer
 from backend.features.ai_assistant.investigation_query_repository import build_investigation_tables
 from backend.features.ai_assistant.models import AiMessageStatus
-from backend.integrations.anthropic_claude.claude_streaming_client import (
-    AnthropicClaudeStreamingClient,
-    ClaudeStreamingClient,
+from backend.features.ai_assistant.database_signals import (
+    QUESTION_SIGNAL_CHANNEL,
+    PostgresqlSignalListener,
+    build_postgresql_connection_string,
+)
+from backend.integrations.claude_code.claude_code_session_client import (
+    ClaudeAgentSdkAnswerClient,
+    ClaudeCodeAnswerClient,
 )
 
 logger = logging.getLogger("ia_worker")
 
-QUEUE_POLL_INTERVAL_SECONDS = 0.5
+QUEUE_FALLBACK_POLL_INTERVAL_SECONDS = 2.0
 HEARTBEAT_INTERVAL_SECONDS = 5.0
 SHUTDOWN_GRACE_PERIOD_SECONDS = 30.0
 HEARTBEAT_FILE_PATH = Path("/tmp/ia_worker_heartbeat")
-MISSING_API_KEY_ERROR_MESSAGE = (
-    "Aucune clé API Anthropic n'est configurée : l'administrateur doit renseigner ANTHROPIC_API_KEY dans le .env, "
-    "puis relancer le service (docker compose up -d ia_worker)."
+MISSING_CLAUDE_CODE_TOKEN_ERROR_MESSAGE = (
+    "Claude Code n'est pas connecté : l'administrateur doit générer un jeton avec « claude setup-token », le mettre "
+    "dans CLAUDE_CODE_OAUTH_TOKEN (.env), puis relancer le service (docker compose up -d ia_worker)."
 )
 
 
@@ -54,11 +64,13 @@ class AssistantWorker:
         settings: AiAssistantSettings,
         writer_session_factory: sessionmaker[Session],
         reader_session_factory: sessionmaker[Session],
-        claude_client: ClaudeStreamingClient | None,
+        claude_client: ClaudeCodeAnswerClient | None,
+        question_signal_listener: PostgresqlSignalListener | None = None,
     ) -> None:
         self._settings = settings
         self._writer_session_factory = writer_session_factory
         self._claude_client = claude_client
+        self._question_signal_listener = question_signal_listener
         self._answer_context = (
             AnswerGenerationContext(
                 writer_session_factory=writer_session_factory,
@@ -100,7 +112,7 @@ class AssistantWorker:
                     break
                 if self._answer_context is None:
                     answer_message.statut = AiMessageStatus.FAILED.value
-                    answer_message.message_erreur = MISSING_API_KEY_ERROR_MESSAGE
+                    answer_message.message_erreur = MISSING_CLAUDE_CODE_TOKEN_ERROR_MESSAGE
                     answer_message.fin_traitement = datetime.now(UTC)
                     writer_session.commit()
                     continue
@@ -138,10 +150,11 @@ class AssistantWorker:
                 )
                 self.stop_requested.wait(15)
         logger.info(
-            "Worker IA prêt (modèle %s, %s réponse(s) en parallèle, clé API %s).",
+            "Worker IA prêt : Claude Code (modèle %s), %s réponse(s) en parallèle, jeton d'abonnement %s, signaux %s.",
             self._settings.ai_assistant_model,
             self._settings.ai_assistant_concurrent_answers,
-            "présente" if self._claude_client is not None else "ABSENTE",
+            "présent" if self._claude_client is not None else "ABSENT",
+            "PostgreSQL" if self._question_signal_listener is not None else "indisponibles (relecture périodique)",
         )
         while not self.stop_requested.is_set():
             try:
@@ -150,9 +163,20 @@ class AssistantWorker:
                 # Base momentanément indisponible, par exemple : on réessaie au tour suivant.
                 logger.exception("Tour du worker IA en échec ; nouvel essai dans quelques secondes.")
                 self.stop_requested.wait(HEARTBEAT_INTERVAL_SECONDS)
-            self.stop_requested.wait(QUEUE_POLL_INTERVAL_SECONDS)
+            self.wait_for_question_signal(QUEUE_FALLBACK_POLL_INTERVAL_SECONDS)
+        if self._question_signal_listener is not None:
+            self._question_signal_listener.close()
         logger.info("Arrêt demandé : fin des réponses en cours (%s s au plus).", SHUTDOWN_GRACE_PERIOD_SECONDS)
         self.wait_for_running_answers(SHUTDOWN_GRACE_PERIOD_SECONDS)
+
+    def wait_for_question_signal(self, timeout_seconds: float) -> None:
+        """Attend le signal « nouvelle question » (ou la fin du délai de secours, ou l'arrêt)."""
+        if self._question_signal_listener is None:
+            self.stop_requested.wait(timeout_seconds)
+            return
+        received_signals = self._question_signal_listener.wait_for_signals(timeout_seconds)
+        if received_signals:
+            logger.info("Signal reçu : %s nouvelle(s) question(s) à traiter.", len(received_signals))
 
     def _send_heartbeat_if_due(self) -> None:
         if time.monotonic() - self._last_heartbeat_at < HEARTBEAT_INTERVAL_SECONDS:
@@ -169,7 +193,7 @@ class AssistantWorker:
 
 
 def create_assistant_worker_from_settings(settings: AiAssistantSettings) -> AssistantWorker:
-    """Construit le worker réel : deux moteurs de base (rédacteur, lecteur) et le client Claude si une clé existe."""
+    """Construit le worker réel : deux moteurs de base (rédacteur, lecteur), l'écoute des signaux et Claude Code."""
     if not settings.ai_writer_database_url or not settings.ai_reader_database_url:
         raise SystemExit(
             "AI_WRITER_DATABASE_URL et AI_READER_DATABASE_URL sont obligatoires (voir docker-compose.yml, service ia_worker)."
@@ -178,23 +202,26 @@ def create_assistant_worker_from_settings(settings: AiAssistantSettings) -> Assi
     writer_engine = create_engine(settings.ai_writer_database_url, pool_pre_ping=True, pool_size=pool_size)
     reader_engine = create_engine(settings.ai_reader_database_url, pool_pre_ping=True, pool_size=pool_size)
     claude_client = (
-        AnthropicClaudeStreamingClient(settings.anthropic_api_key.get_secret_value().strip())
-        if settings.has_anthropic_api_key
+        ClaudeAgentSdkAnswerClient(settings.claude_code_oauth_token.get_secret_value().strip())
+        if settings.has_claude_code_oauth_token
         else None
     )
+    signal_connection_string = build_postgresql_connection_string(settings.ai_writer_database_url)
     return AssistantWorker(
         settings,
         sessionmaker(bind=writer_engine, expire_on_commit=False),
         sessionmaker(bind=reader_engine, expire_on_commit=False),
         claude_client,
+        PostgresqlSignalListener(signal_connection_string, (QUESTION_SIGNAL_CHANNEL,)) if signal_connection_string else None,
     )
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
-    # Le SDK journalise les en-têtes en mode debug : on le garde au niveau WARNING (jamais de clé dans les journaux).
-    logging.getLogger("anthropic").setLevel(logging.WARNING)
-    logging.getLogger("httpx2").setLevel(logging.WARNING)
+    # Jamais de jeton ni de contenu de log dans les journaux : bibliothèques tierces au niveau WARNING.
+    logging.getLogger("claude_agent_sdk").setLevel(logging.WARNING)
+    logging.getLogger("mcp").setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     worker = create_assistant_worker_from_settings(get_ai_assistant_settings())
 
     def request_stop(_signal_number, _frame) -> None:

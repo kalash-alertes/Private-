@@ -1,7 +1,6 @@
 """Aides des tests de l'assistant IA : faux client Claude (aucun appel réseau) et logs FortiGate synthétiques."""
 
 import copy
-import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -14,11 +13,11 @@ from backend.core.criticality import CriticalityLevel
 from backend.features.import_runs import service as import_runs_service
 from backend.features.source_logs import service as source_logs_service
 from backend.features.source_logs.schemas import NewSourceLogData
-from backend.integrations.anthropic_claude.claude_streaming_client import (
-    ClaudeServiceUnavailableError,
-    ClaudeToolUse,
-    ClaudeTurnRequest,
-    ClaudeTurnResult,
+from backend.integrations.claude_code.claude_code_session_client import (
+    ClaudeCodeAnswerRequest,
+    ClaudeCodeAnswerResult,
+    ClaudeCodeToolOutcome,
+    ClaudeCodeUnavailableError,
 )
 
 TEST_USER_IDENTIFIER = "navigateur-test-0001"
@@ -27,51 +26,52 @@ OTHER_USER_IDENTIFIER = "navigateur-test-0002"
 
 @dataclass
 class ScriptedClaudeTurn:
-    """Un tour de Claude simulé : texte diffusé, puis demandes de recherche éventuelles."""
+    """Un tour simulé de la session Claude Code : texte diffusé, puis recherches demandées."""
 
     text: str = ""
     tool_calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
-    stop_reason: str | None = None
-    error: Exception | None = None
 
 
-class FakeClaudeStreamingClient:
-    """Rejoue des tours scriptés et garde chaque requête reçue (pour vérifier l'historique envoyé)."""
+class FakeClaudeCodeClient:
+    """Rejoue une session Claude Code scriptée (aucun processus, aucun réseau) et garde ce qu'elle a reçu."""
 
-    def __init__(self, scripted_turns: list[ScriptedClaudeTurn]) -> None:
+    def __init__(self, scripted_turns: list[ScriptedClaudeTurn], error: Exception | None = None) -> None:
         self._scripted_turns = list(scripted_turns)
-        self.received_requests: list[ClaudeTurnRequest] = []
+        self._error = error
+        self.received_requests: list[ClaudeCodeAnswerRequest] = []
+        self.tool_outcomes: list[ClaudeCodeToolOutcome] = []
 
-    def stream_turn(self, request: ClaudeTurnRequest, on_text_received: Callable[[str], None]) -> ClaudeTurnResult:
-        # Copie : la boucle de rédaction continue de compléter la même liste de messages après l'appel.
-        self.received_requests.append(dataclasses.replace(request, messages=copy.deepcopy(list(request.messages))))
-        if not self._scripted_turns:
-            raise ClaudeServiceUnavailableError("Plus aucun tour scripté.")
-        turn = self._scripted_turns.pop(0)
-        if turn.error is not None:
-            raise turn.error
-        # Texte diffusé en deux morceaux, comme le ferait le flux réel.
-        middle = len(turn.text) // 2
-        for text_piece in (turn.text[:middle], turn.text[middle:]):
-            if text_piece:
-                on_text_received(text_piece)
-        content_blocks: list[dict[str, Any]] = []
-        if turn.text:
-            content_blocks.append({"type": "text", "text": turn.text})
-        tool_uses = []
-        for index, (tool_name, tool_input) in enumerate(turn.tool_calls):
-            tool_use_id = f"toolu_test_{len(self.received_requests)}_{index}"
-            content_blocks.append({"type": "tool_use", "id": tool_use_id, "name": tool_name, "input": tool_input})
-            tool_uses.append(ClaudeToolUse(tool_use_id, tool_name, tool_input))
-        return ClaudeTurnResult(
-            content_blocks=content_blocks,
-            stop_reason=turn.stop_reason or ("tool_use" if tool_uses else "end_turn"),
-            tool_uses=tool_uses,
-            model=request.model,
-            input_tokens=100,
-            output_tokens=20,
-            refusal_explanation="Demande refusée par sécurité." if turn.stop_reason == "refusal" else None,
-        )
+    def generate_answer(
+        self,
+        request: ClaudeCodeAnswerRequest,
+        on_text_received: Callable[[str], None],
+        run_tool: Callable[[str, dict[str, Any]], ClaudeCodeToolOutcome],
+    ) -> ClaudeCodeAnswerResult:
+        self.received_requests.append(copy.deepcopy(request))
+        if self._error is not None:
+            raise self._error
+        result = ClaudeCodeAnswerResult(text="", model="claude-opus-5-5", session_id="session-test")
+        for turn_number, turn in enumerate(self._scripted_turns, start=1):
+            if turn_number > request.maximum_turns:
+                result.is_turn_limit_reached = True
+                break
+            # Texte diffusé en deux morceaux, comme le ferait le flux réel.
+            middle = len(turn.text) // 2
+            for text_piece in (turn.text[:middle], turn.text[middle:]):
+                if text_piece:
+                    on_text_received(text_piece)
+            for tool_name, tool_input in turn.tool_calls:
+                result.tool_names_used.append(tool_name)
+                self.tool_outcomes.append(run_tool(tool_name, tool_input))
+            result.turn_count = turn_number
+            result.input_tokens += 100
+            result.output_tokens += 20
+        result.text = "".join(turn.text for turn in self._scripted_turns)
+        return result
+
+
+def make_unavailable_claude_code(message: str) -> FakeClaudeCodeClient:
+    return FakeClaudeCodeClient([], error=ClaudeCodeUnavailableError(message))
 
 
 def store_fortigate_log(

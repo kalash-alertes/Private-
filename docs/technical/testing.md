@@ -58,14 +58,15 @@ tar cf - --exclude=__pycache__ backend web_interface db tests scripts alembic.in
 et `soc_ia_redacteur`, puis les désactive. Un rôle vaut pour tout le serveur PostgreSQL : si la base de test est sur le
 même serveur que l'application, lancer ensuite `docker compose restart backend ia_worker` (mots de passe du `.env`).
 
-L'assistant IA n'appelle jamais Anthropic en test : `tests/features/ai_assistant/ai_assistant_test_helpers.py` fournit
-un faux client Claude qui rejoue des tours scriptés (texte, recherches, refus, panne).
+L'assistant IA ne lance jamais Claude Code en test : `tests/features/ai_assistant/ai_assistant_test_helpers.py` fournit
+`FakeClaudeCodeClient`, qui rejoue une session scriptée (texte, recherches, plafond de tours, panne). Sans PostgreSQL,
+les signaux n'existent pas : le flux et le worker retombent sur leur relecture périodique.
 
 ## Dernière validation PostgreSQL
 
-2026-12-20 : PostgreSQL 16 — 10/10 tests d'intégration réussis, dont les droits réels des rôles de l'assistant IA
-(lecture des seules vues `ia_lecture`, aucune écriture, connexion refusée sans mot de passe). Suite complète dans
-l'image : 270 réussis, 12 ignorés (PostgreSQL et navigateur).
+2026-12-20 : PostgreSQL 16 — 11/11 tests d'intégration réussis : droits réels des rôles de l'assistant IA (lecture
+des seules vues `ia_lecture`, aucune écriture) et signaux `ia_nouvelle_question`, `ia_fragment`, `ia_reponse_terminee`
+envoyés à la validation seulement. Suite complète dans l'image : 278 réussis, 13 ignorés (PostgreSQL et navigateur).
 
 2026-10-28 : PostgreSQL 16 (image `postgres:16-alpine`, Docker dans WSL) — 7/7 tests d'intégration réussis, 5 exécutions
 consécutives ; migrations `0001` → `0002` appliquées sur la base principale ; parcours API complet (création d'incident,

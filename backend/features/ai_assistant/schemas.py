@@ -92,7 +92,7 @@ class AiAssistantStateRead(BaseModel):
 
     est_disponible: bool
     est_worker_actif: bool
-    est_cle_api_configuree: bool
+    est_claude_code_configure: bool
     modele: str | None
     message: str
     questions_restantes_cette_heure: int | None

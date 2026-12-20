@@ -9,6 +9,6 @@ cd "$(dirname "$0")"
 . scripts/start_common.sh
 
 prepare_environment_file
-warn_if_anthropic_api_key_missing
+warn_if_claude_code_token_missing
 start_services "docker-compose.yml"
 print_service_addresses

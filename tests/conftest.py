@@ -52,7 +52,7 @@ SETTINGS_FORCED_FOR_TESTS = {
     # Seuil par défaut du code (niveaux moyenne, haute, critique), quel que soit le .env du poste.
     "LOG_COLLECTION_MINIMUM_CRITICALITY": "moyenne",
     # Assistant IA : jamais de vraie clé ni d'appel à Anthropic ; SQLite n'a pas le schéma ia_lecture (tables de base).
-    "ANTHROPIC_API_KEY": "",
+    "CLAUDE_CODE_OAUTH_TOKEN": "",
     "AI_READONLY_VIEWS_SCHEMA": "",
     "AI_ASSISTANT_MODEL": "claude-opus-5-5",
     "AI_ASSISTANT_EFFORT": "medium",

@@ -3,7 +3,7 @@
 Le service n'appelle jamais Claude : il dépose la question et une réponse « en attente » dans la base, que le worker
 (`assistant_worker.py`, conteneur `ia_worker`) traite. Il vérifie avant cela les garde-fous de coût :
 une seule réponse en cours par conversation, un nombre de questions par heure et par utilisateur, un budget de jetons
-par jour pour toute l'équipe (la facture arrive sur un seul compte Anthropic).
+par jour pour toute l'équipe (toutes les questions consomment le quota d'un seul abonnement Claude).
 """
 
 from datetime import UTC, datetime, timedelta
@@ -178,7 +178,7 @@ def read_assistant_state(
     now = now or datetime.now(UTC)
     service_state = repository.find_service_state(database_session)
     is_worker_active = service_state is not None and now - _as_utc(service_state.derniere_activite) <= WORKER_HEARTBEAT_MAXIMUM_AGE
-    has_api_key = bool(service_state and service_state.cle_api_configuree)
+    is_claude_code_configured = bool(service_state and service_state.claude_code_configure)
 
     remaining_questions = None
     if user_identifier and settings.ai_assistant_questions_per_hour_per_user:
@@ -194,16 +194,19 @@ def read_assistant_state(
             "Le service IA (conteneur ia_worker) ne répond pas : les questions attendront son redémarrage. "
             "Commande : docker compose up -d ia_worker"
         )
-    elif not has_api_key:
-        message = "Aucune clé API Anthropic configurée : renseigner ANTHROPIC_API_KEY dans le .env puis relancer ia_worker."
+    elif not is_claude_code_configured:
+        message = (
+            "Claude Code n'est pas connecté : l'administrateur doit générer un jeton avec « claude setup-token », "
+            "le mettre dans CLAUDE_CODE_OAUTH_TOKEN (.env) puis relancer ia_worker."
+        )
     elif remaining_tokens == 0:
         message = "Budget de jetons du jour épuisé (AI_ASSISTANT_DAILY_TOKEN_BUDGET) : réessayer demain."
     else:
-        message = f"Assistant prêt ({service_state.modele})."
+        message = f"Assistant prêt (Claude Code, {service_state.modele})."
     return AiAssistantStateRead(
-        est_disponible=is_worker_active and has_api_key and remaining_tokens != 0,
+        est_disponible=is_worker_active and is_claude_code_configured and remaining_tokens != 0,
         est_worker_actif=is_worker_active,
-        est_cle_api_configuree=has_api_key,
+        est_claude_code_configure=is_claude_code_configured,
         modele=service_state.modele if service_state else None,
         message=message,
         questions_restantes_cette_heure=remaining_questions,

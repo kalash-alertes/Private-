@@ -65,7 +65,7 @@ def test_writer_role_writes_only_assistant_tables(ai_role_engines):
         connection.execute(text("SELECT count(*) FROM ia_messages")).scalar_one()
         connection.execute(
             text(
-                "INSERT INTO ia_etat_service (id, derniere_activite, cle_api_configuree, modele) "
+                "INSERT INTO ia_etat_service (id, derniere_activite, claude_code_configure, modele) "
                 "VALUES (1, now(), false, 'test') ON CONFLICT (id) DO UPDATE SET derniere_activite = now()"
             )
         )

@@ -29,18 +29,31 @@ internet. Il lit la base avec un compte en lecture seule, limité aux logs, inci
 Tout le monde peut l'utiliser depuis son navigateur. Chaque navigateur ne voit que ses propres conversations.
 Ce n'est pas un mot de passe : tant que l'application n'a pas de comptes, ne l'ouvrir qu'au réseau de l'équipe.
 
-## Le coût
+## Comment ça marche, en coulisses
 
-Toutes les questions sont facturées sur **une seule clé API Anthropic**, celle de l'administrateur. Des limites
-évitent les mauvaises surprises : nombre de questions par heure et par poste, budget de jetons par jour pour toute
-l'équipe (le haut de l'onglet affiche ce qui reste). Ordre de grandeur : quelques centimes par question.
+1. Votre question est enregistrée dans la base de données de l'application.
+2. La base envoie aussitôt un **signal** : le service IA le reçoit et confie la question à **Claude Code**.
+3. Claude Code fait ses recherches (en lecture seule) et écrit sa réponse morceau par morceau dans la base ;
+   chaque morceau envoie un signal, et votre écran l'affiche tout de suite.
+4. Quand Claude Code a fini, un dernier signal part et la réponse complète s'affiche.
+
+Claude Code tourne dans une « boîte » fermée sur le serveur : il n'a accès ni aux fichiers du PC, ni à un terminal,
+ni à internet en dehors du service Claude. Ses seules actions possibles sont les recherches de l'application.
+
+## La consommation
+
+Claude Code utilise **l'abonnement Claude de l'administrateur**, il n'y a aucune clé API ni facture à l'usage.
+Toutes les questions de tous les postes consomment le même quota d'abonnement : si la limite est atteinte,
+l'assistant le dit et il faut attendre sa remise à zéro. Des limites protègent ce quota : nombre de questions par
+heure et par poste, et volume par jour pour toute l'équipe (le haut de l'onglet affiche ce qui reste).
 
 ## Mise en route (administrateur)
 
-1. Créer une clé sur console.anthropic.com (API keys) et fixer une limite de dépense mensuelle.
-2. La copier dans le fichier `.env` : `ANTHROPIC_API_KEY=...`
-3. Lancer `sh start-dev.sh` (ou `sh start-prod.sh` en production) : le script prépare le reste.
-4. En haut de l'onglet, le voyant passe au vert : « Assistant prêt ».
+1. Sur un poste où Claude Code est installé, lancer `claude setup-token` et se connecter avec le compte Claude.
+   La commande affiche un jeton longue durée.
+2. Le coller dans le fichier `.env` : `CLAUDE_CODE_OAUTH_TOKEN=...` (ne jamais le partager ni le commiter).
+3. Lancer `sh start-dev.sh` (ou `sh start-prod.sh` en production), ou seulement `docker compose up -d ia_worker`.
+4. En haut de l'onglet, le voyant passe au vert : « Assistant prêt (Claude Code, …) ».
 
-Bon à savoir : les extraits de logs lus par Claude (adresses IP, noms d'utilisateurs) sont envoyés à Anthropic
-pour produire la réponse. Ils y sont conservés 30 jours et ne servent pas à entraîner les modèles.
+Bon à savoir : les extraits de logs lus par Claude (adresses IP, noms d'utilisateurs) sont envoyés au service Claude
+d'Anthropic pour produire la réponse.
