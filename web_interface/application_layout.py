@@ -56,7 +56,13 @@ NAVIGATION_GROUPS = [
             NavigationItem("logs_bruts", "Logs bruts", "activity", "/logs-bruts"),
         ],
     ),
-    NavigationGroup("INVESTIGATION", [NavigationItem("playbooks", "Playbooks", "clipboard_list", "/parametres/playbooks")]),
+    NavigationGroup(
+        "INVESTIGATION",
+        [
+            NavigationItem("assistant_ia", "Assistant IA", "sparkles", "/ia"),
+            NavigationItem("playbooks", "Playbooks", "clipboard_list", "/parametres/playbooks"),
+        ],
+    ),
     NavigationGroup("ADMINISTRATION", [NavigationItem("parametres", "Paramètres", "settings", "/parametres")]),
 ]
 

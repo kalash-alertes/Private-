@@ -35,6 +35,7 @@ Conséquences :
 | Paramètres | `/parametres` → `/parametres/reponse-incidents` | `/parametres/reponse-incidents/delais/{criticite}`, `/parametres/reponse-incidents/escalade` |
 | Playbooks | `/parametres/playbooks`, `/nouveau`, `/{id}/modifier` | `/nouveau`, `/{id}/modifier`, `/{id}/supprimer`, `/synchroniser` (relit les fichiers JSON) |
 | Journal d'audit | `/parametres/journal-audit?type_evenement=&offset=` | — |
+| Assistant IA | `/ia?conversation=` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; page à CSP stricte, cookie `soc_ia_utilisateur` |
 | Clients, Utilisateurs | `/parametres/clients`, `/parametres/utilisateurs` (sections prévues, non prioritaires) | — |
 
 Colonnes de la liste des incidents (demande de l'équipe) : référence, sévérité, titre/catégorie, statut + ouvert/traité,

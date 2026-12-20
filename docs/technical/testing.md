@@ -54,7 +54,18 @@ tar cf - --exclude=__pycache__ backend web_interface db tests scripts alembic.in
     sh -c 'cd /work && tar xf - && python -m pytest -q -p no:cacheprovider --basetemp=/work/pt'
 ```
 
+**Rôles de l'assistant IA** : `test_ai_assistant_database_roles.py` change le mot de passe des rôles `soc_ia_lecteur`
+et `soc_ia_redacteur`, puis les désactive. Un rôle vaut pour tout le serveur PostgreSQL : si la base de test est sur le
+même serveur que l'application, lancer ensuite `docker compose restart backend ia_worker` (mots de passe du `.env`).
+
+L'assistant IA n'appelle jamais Anthropic en test : `tests/features/ai_assistant/ai_assistant_test_helpers.py` fournit
+un faux client Claude qui rejoue des tours scriptés (texte, recherches, refus, panne).
+
 ## Dernière validation PostgreSQL
+
+2026-12-20 : PostgreSQL 16 — 10/10 tests d'intégration réussis, dont les droits réels des rôles de l'assistant IA
+(lecture des seules vues `ia_lecture`, aucune écriture, connexion refusée sans mot de passe). Suite complète dans
+l'image : 270 réussis, 12 ignorés (PostgreSQL et navigateur).
 
 2026-10-28 : PostgreSQL 16 (image `postgres:16-alpine`, Docker dans WSL) — 7/7 tests d'intégration réussis, 5 exécutions
 consécutives ; migrations `0001` → `0002` appliquées sur la base principale ; parcours API complet (création d'incident,

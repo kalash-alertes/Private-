@@ -41,6 +41,9 @@ services:
       # au .env : `APP_IS_IN_DEMO=true docker compose up -d`. Utile quand plusieurs VM partagent le même dossier
       # (dossier partagé VirtualBox), donc le même .env. Ordre : variable du shell, puis .env, puis `true`.
       APP_IS_IN_DEMO: ${APP_IS_IN_DEMO:-true}
+      # Seul le worker ia_worker reçoit la clé Anthropic : vidée ici même si elle est dans le .env.
+      ANTHROPIC_API_KEY: ""
+      UVICORN_RELOAD: ${UVICORN_RELOAD:-true}
     # Les dossiers montés depuis le dossier partagé sont accessibles via leur groupe hôte.
     group_add:
       - "${DOCKER_SHARED_GROUP_ID:-968}"
@@ -82,6 +85,7 @@ services:
       BACKEND_API_URL: http://backend:8000/api
       APPLICATION_ENVIRONMENT: ${APPLICATION_ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ANTHROPIC_API_KEY: ""
     group_add:
       - "${DOCKER_SHARED_GROUP_ID:-968}"
     depends_on:
@@ -102,6 +106,50 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Assistant IA : rédige les réponses de l'onglet « Assistant IA » avec Claude (docs/technical/ai_assistant.md).
+  # Isolé volontairement : pas de .env (il ne connaît ni le mot de passe principal de la base ni les autres réglages),
+  # deux comptes PostgreSQL restreints (lecture des vues ia_lecture ; écriture des seules tables ia_*), système de
+  # fichiers en lecture seule, aucun privilège Linux, aucun port ouvert. Seule sortie réseau utile : l'API Anthropic.
+  ia_worker:
+    image: intelligentsia_soc-application
+    command: python -m backend.features.ai_assistant.assistant_worker
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_READER_DATABASE_URL: postgresql+psycopg://soc_ia_lecteur:${AI_DATABASE_READER_PASSWORD:-}@database:5432/${POSTGRES_DB:-soc_incidents}
+      AI_WRITER_DATABASE_URL: postgresql+psycopg://soc_ia_redacteur:${AI_DATABASE_WRITER_PASSWORD:-}@database:5432/${POSTGRES_DB:-soc_incidents}
+      AI_ASSISTANT_MODEL: ${AI_ASSISTANT_MODEL:-claude-opus-5-5}
+      AI_ASSISTANT_EFFORT: ${AI_ASSISTANT_EFFORT:-medium}
+      AI_ASSISTANT_MAXIMUM_OUTPUT_TOKENS: ${AI_ASSISTANT_MAXIMUM_OUTPUT_TOKENS:-16000}
+      AI_ASSISTANT_MAXIMUM_SEARCH_ROUNDS: ${AI_ASSISTANT_MAXIMUM_SEARCH_ROUNDS:-8}
+      AI_ASSISTANT_CONCURRENT_ANSWERS: ${AI_ASSISTANT_CONCURRENT_ANSWERS:-3}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      HOME: /tmp
+    group_add:
+      - "${DOCKER_SHARED_GROUP_ID:-968}"
+    depends_on:
+      backend:
+        condition: service_healthy
+    user: ${BACKEND_CONTAINER_USER:-backend_runner}
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    # Code en lecture seule (développement : les modifications sont reprises au redémarrage du worker).
+    volumes:
+      - ./backend:/application/backend:ro
+    healthcheck:
+      # Battement de cœur écrit toutes les 5 s par le worker dans /tmp.
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/ia_worker_heartbeat') < 60 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
 
 volumes:
   postgres_data:

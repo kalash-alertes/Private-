@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from backend.core.database import get_database_session
 from backend.core.settings import get_application_settings
+from backend.features.ai_assistant.ai_assistant_settings import get_ai_assistant_settings
 from backend.features.log_collection import service as log_collection_service
 from backend.features.raw_syslog_feed import service as raw_syslog_feed_service
 from backend.main import application
@@ -50,6 +51,17 @@ SETTINGS_FORCED_FOR_TESTS = {
     "APP_IS_IN_DEMO": "true",
     # Seuil par défaut du code (niveaux moyenne, haute, critique), quel que soit le .env du poste.
     "LOG_COLLECTION_MINIMUM_CRITICALITY": "moyenne",
+    # Assistant IA : jamais de vraie clé ni d'appel à Anthropic ; SQLite n'a pas le schéma ia_lecture (tables de base).
+    "ANTHROPIC_API_KEY": "",
+    "AI_READONLY_VIEWS_SCHEMA": "",
+    "AI_ASSISTANT_MODEL": "claude-opus-5-5",
+    "AI_ASSISTANT_EFFORT": "medium",
+    "AI_ASSISTANT_QUESTIONS_PER_HOUR_PER_USER": "30",
+    "AI_ASSISTANT_DAILY_TOKEN_BUDGET": "3000000",
+    "AI_ASSISTANT_MAXIMUM_QUESTION_LENGTH": "4000",
+    "AI_ASSISTANT_MAXIMUM_QUESTIONS_PER_CONVERSATION": "20",
+    "AI_ASSISTANT_MAXIMUM_SEARCH_ROUNDS": "8",
+    "AI_ASSISTANT_CONCURRENT_ANSWERS": "3",
 }
 
 
@@ -61,8 +73,10 @@ def isolate_tests_from_local_env_file(monkeypatch, tmp_path) -> Iterator[None]:
         monkeypatch.setenv(setting_name, setting_value)
     monkeypatch.setenv("PLAYBOOK_FILES_DIRECTORY", str(tmp_path / "playbooks"))
     get_application_settings.cache_clear()
+    get_ai_assistant_settings.cache_clear()
     yield
     get_application_settings.cache_clear()
+    get_ai_assistant_settings.cache_clear()
 
 
 @pytest.fixture

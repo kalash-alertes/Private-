@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.core.database import get_database_session_factory
 from backend.core.http_error_handlers import register_domain_error_handlers
 from backend.core.settings import get_application_settings
+from backend.features.ai_assistant.router import ai_assistant_router
 from backend.features.audit_journal.router import audit_journal_router
 from backend.features.dashboard.router import dashboard_router
 from backend.features.import_runs.router import import_runs_router
@@ -103,6 +104,7 @@ def create_application() -> FastAPI:
         dashboard_router,
         log_collection_router,
         raw_syslog_feed_router,
+        ai_assistant_router,
     ]:
         application.include_router(feature_router, prefix=API_PATH_PREFIX)
 

@@ -15,6 +15,26 @@ cd C:\Users\saoul\folder\Intelligentsia_SOC
 
 ---
 
+## Le plus simple : les scripts de démarrage
+
+Dans WSL (ou sur un Linux avec Docker), depuis le dossier du projet :
+
+| Je veux… | Commande |
+|---|---|
+| Démarrer pour **développer** (le code modifié est repris tout seul) | `sh start-dev.sh` |
+| Démarrer en **production** (code figé, redémarrage automatique) | `sh start-prod.sh` |
+
+Le script crée le `.env` s'il manque, génère les mots de passe des comptes de l'assistant IA, construit et démarre les
+quatre conteneurs, attend qu'ils répondent et affiche l'adresse. `start-prod.sh` refuse de démarrer si le mot de passe
+de la base est encore celui de l'exemple. Assistant IA : ajouter `ANTHROPIC_API_KEY=...` dans le `.env`
+(voir [ai_assistant.md](./ai_assistant.md)).
+
+**Ouvrir l'application aux autres postes du réseau** (pour que d'autres analystes utilisent l'assistant IA, par exemple) :
+depuis Windows, dans un PowerShell **administrateur** :
+`powershell -ExecutionPolicy Bypass -File scripts\start_windows_access_proxy.ps1 -ExposeOnNetwork -AllowedRemoteAddresses "192.168.1.0/24"`
+(adapter au réseau de l'équipe). Les autres postes ouvrent `http://<adresse de ce PC>:8090`. L'application n'a pas
+encore de comptes : ne l'ouvrir qu'au réseau de confiance de l'équipe.
+
 ## 1. La toute première fois (une seule fois)
 
 ```powershell

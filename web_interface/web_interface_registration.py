@@ -18,6 +18,7 @@ from backend.core.http_error_handlers import (
     convert_domain_error_to_json_response,
     find_http_status_code_for_domain_error,
 )
+from web_interface.pages.ai_assistant_page import ai_assistant_page_router
 from web_interface.pages.alerts_page import alerts_page_router
 from web_interface.pages.dashboard_page import dashboard_page_router
 from web_interface.pages.incident_detail_page import incident_detail_page_router
@@ -56,6 +57,7 @@ PAGE_ROUTERS = [
     playbooks_pages_router,
     settings_audit_journal_page_router,
     settings_placeholder_pages_router,
+    ai_assistant_page_router,
 ]
 
 ERROR_TITLES_BY_STATUS_CODE = {

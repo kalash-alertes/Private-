@@ -13,6 +13,9 @@ Guide complet (première fois, tous les jours, données de test, dépannage) :
 Sur une VM Kali (VirtualBox) : **[docs/overview/running_on_kali_virtualbox.md](./docs/overview/running_on_kali_virtualbox.md)**.
 Brancher le vrai FortiAnalyzer (`APP_IS_IN_DEMO=false`) : **[docs/overview/connecting_fortianalyzer.md](./docs/overview/connecting_fortianalyzer.md)**.
 
+Le plus simple, dans WSL : `sh start-dev.sh` (développement) ou `sh start-prod.sh` (production).
+Assistant IA (onglet Investigation > Assistant IA) : [docs/overview/ai_assistant.md](./docs/overview/ai_assistant.md).
+
 ```powershell
 Copy-Item .env.example .env                           # une seule fois, puis adapter les valeurs
 powershell -File scripts\download_docker_wheels.ps1   # une fois, et après chaque changement de requirements.txt

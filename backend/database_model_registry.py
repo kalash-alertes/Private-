@@ -4,6 +4,13 @@
 """
 
 from backend.core.database import DatabaseModelBase
+from backend.features.ai_assistant.models import (  # noqa: F401
+    AiAssistantServiceState,
+    AiConversation,
+    AiMessage,
+    AiMessageFragment,
+    AiToolCall,
+)
 from backend.features.audit_journal.models import AuditEvent  # noqa: F401
 from backend.features.import_runs.models import ImportRun  # noqa: F401
 from backend.features.incident_response_settings.models import IncidentResponseDeadlineRule  # noqa: F401

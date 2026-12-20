@@ -17,4 +17,12 @@ for required_file in alembic.ini backend/main.py db/migrations/env.py; do
 done
 
 alembic upgrade head
-exec uvicorn backend.main:application --host 0.0.0.0 --port 8000 --reload
+# Comptes PostgreSQL de l'assistant IA : mot de passe du .env (ou connexion désactivée sans mot de passe).
+python -m scripts.configure_ai_database_roles
+
+# Rechargement automatique du code en développement ; désactivé en production (UVICORN_RELOAD=false, start-prod.sh).
+if [ "${UVICORN_RELOAD:-true}" = "true" ]; then
+    exec uvicorn backend.main:application --host 0.0.0.0 --port 8000 --reload
+fi
+# Un seul processus : la réception syslog et le flux brut vivent en mémoire de ce processus.
+exec uvicorn backend.main:application --host 0.0.0.0 --port 8000

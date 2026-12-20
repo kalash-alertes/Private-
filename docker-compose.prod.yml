@@ -1,0 +1,35 @@
+# Surcouche de PRODUCTION, utilisée par start-prod.sh :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Différences avec le développement :
+# - le code vient de l'image construite, pas du dossier du projet (aucun montage de code, pas de rechargement auto) ;
+# - les services redémarrent seuls (panne, redémarrage de la machine) ;
+# - l'interface peut écouter sur le réseau local (FRONTEND_BIND_ADDRESS, ex. 0.0.0.0) pour les autres postes.
+#   ATTENTION : l'application n'a pas encore de comptes utilisateurs ; n'ouvrir qu'à un réseau de confiance et
+#   filtrer au pare-feu (voir docs/overview/running_the_application.md).
+services:
+  database:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+    environment:
+      APPLICATION_ENVIRONMENT: production
+      UVICORN_RELOAD: "false"
+    # Seul db/ reste monté : les fichiers JSON des playbooks y sont écrits par l'application et doivent survivre à
+    # une reconstruction de l'image.
+    volumes: !override
+      - ./db:/application/db
+
+  frontend:
+    restart: unless-stopped
+    environment:
+      APPLICATION_ENVIRONMENT: production
+    command: uvicorn web_interface.main:application --host 0.0.0.0 --port 8000 --proxy-headers
+    volumes: !override
+      - ./db:/application/db
+    ports: !override
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-8001}:8000"
+
+  ia_worker:
+    restart: unless-stopped
+    volumes: !reset []

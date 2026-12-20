@@ -268,14 +268,24 @@ def serve_client_connection(client_connection: socket.socket, reserve: WslChanne
     relay.run()
 
 
-def run_proxy(listen_port: int, wsl_distribution: str, target_port: int, reserved_channel_count: int) -> None:
-    """Écoute sur 127.0.0.1:`listen_port` (poste local uniquement) et relaie vers WSL. Ne rend pas la main."""
+def run_proxy(
+    listen_port: int,
+    wsl_distribution: str,
+    target_port: int,
+    reserved_channel_count: int,
+    listen_address: str = "127.0.0.1",
+) -> None:
+    """Écoute sur `listen_address`:`listen_port` et relaie vers WSL. Ne rend pas la main.
+
+    Par défaut 127.0.0.1 : ce poste seulement. 0.0.0.0 ouvre l'interface aux autres postes du réseau (onglet IA
+    partagé, par exemple) : l'application n'ayant pas encore de comptes, restreindre au pare-feu Windows.
+    """
     reserve = WslChannelReserve(wsl_distribution, target_port, reserved_channel_count)
     reserve.start_filling()
-    with socket.create_server(("127.0.0.1", listen_port)) as listening_socket:
+    with socket.create_server((listen_address, listen_port)) as listening_socket:
         logger.info(
-            "Proxy prêt : http://127.0.0.1:%s -> %s, 127.0.0.1:%s (%s canaux en réserve)",
-            listen_port, wsl_distribution, target_port, reserved_channel_count,
+            "Proxy prêt : http://%s:%s -> %s, 127.0.0.1:%s (%s canaux en réserve)",
+            listen_address, listen_port, wsl_distribution, target_port, reserved_channel_count,
         )
         while True:
             client_connection, _ = listening_socket.accept()
@@ -290,9 +300,18 @@ def main() -> None:
     argument_parser.add_argument("--wsl-distribution", default=DEFAULT_WSL_DISTRIBUTION)
     argument_parser.add_argument("--target-port", type=int, default=DEFAULT_TARGET_PORT)
     argument_parser.add_argument("--reserved-channels", type=int, default=DEFAULT_RESERVED_CHANNEL_COUNT)
+    argument_parser.add_argument(
+        "--listen-address", default="127.0.0.1", help="0.0.0.0 pour les autres postes du réseau (voir la doc)."
+    )
     arguments = argument_parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    run_proxy(arguments.listen_port, arguments.wsl_distribution, arguments.target_port, arguments.reserved_channels)
+    run_proxy(
+        arguments.listen_port,
+        arguments.wsl_distribution,
+        arguments.target_port,
+        arguments.reserved_channels,
+        arguments.listen_address,
+    )
 
 
 if __name__ == "__main__":

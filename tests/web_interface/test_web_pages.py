@@ -47,6 +47,7 @@ PAGE_URLS = [
     "/parametres/journal-audit",
     "/parametres/clients",
     "/parametres/utilisateurs",
+    "/ia",
 ]
 
 

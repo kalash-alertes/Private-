@@ -3,7 +3,8 @@
 ## Stack
 
 Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, Pydantic v2, Jinja2 (interface). Déploiement dev : Docker
-Compose (`database` + `backend` + `frontend`). Le frontend sert l'**interface web** à la racine `/`; le backend sert
+Compose (`database` + `backend` + `frontend` + `ia_worker`, l'assistant IA isolé : voir [ai_assistant.md](./ai_assistant.md)).
+Démarrage : `start-dev.sh` (code monté, rechargement) ou `start-prod.sh` (code figé, surcouche `docker-compose.prod.yml`). Le frontend sert l'**interface web** à la racine `/`; le backend sert
 l'**API JSON** sous `/api`. En développement, ils sont accessibles en local sur les ports 8001 et 8002.
 OpenSearch et Data Prepper (optionnel) seront ajoutés avec la collecte. **OpenSearch Dashboards n'est plus l'interface
 prévue** : décision du 2026-10-29, l'interface est `web_interface/` (voir [web_interface.md](./web_interface.md)).
@@ -27,6 +28,7 @@ backend/
                              pagination.py (limit/offset), utc_datetime_types.py (dates UTC en entrée/sortie)
   features/<feature>/        models.py, schemas.py, repository.py, service.py, router.py, README.md
   integrations/fortianalyzer/ Sources d'alertes : réception syslog réelle + démonstration (APP_IS_IN_DEMO)
+  integrations/anthropic_claude/ Client Claude en streaming (seul code qui importe le SDK Anthropic)
 web_interface/               Conteneur frontend : main.py, pages/ (une par page), templates/, static/css/
 scripts/                     Outils de développement (données de démonstration, proxy d'accès Windows -> WSL)
 db/migrations/               Alembic : env.py lit DATABASE_URL via backend.core.settings
@@ -54,6 +56,7 @@ tests/                       pytest : SQLite + vraies migrations ; tests/postgre
 | `audit_journal` | `GET /api/parametres/journal-audit` | [audit_journal.md](./audit_journal.md) | — |
 | `dashboard` | `GET /api/tableau-de-bord` | [dashboard.md](./dashboard.md) | `source_logs`, `incidents` |
 | `log_collection` | `POST /api/collecte`, `GET /api/collecte/configuration` | [log_collection.md](./log_collection.md) | `import_runs`, `source_logs`, `integrations/fortianalyzer` |
+| `ai_assistant` | `/api/ia/...` ; interface `/ia` ; worker `ia_worker` | [ai_assistant.md](./ai_assistant.md) | aucune feature : lit les vues `ia_lecture` (rôle PostgreSQL en lecture seule), `integrations/anthropic_claude` |
 | `raw_syslog_feed` | `GET /api/logs-bruts` | [raw_syslog_feed.md](./raw_syslog_feed.md) | `log_collection` (service public), `integrations/fortianalyzer` |
 
 Toutes les routes de l'API sont préfixées par `/api` (y compris `/api/health`). Le frontend ne démarre aucune tâche
