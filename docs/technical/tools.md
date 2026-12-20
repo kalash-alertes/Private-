@@ -147,14 +147,23 @@ FastAPI → interface web (`web_interface/`, à la racine) et API JSON (`/api`).
   ni bac à sable réseau de Chrome en cause (vérifiés). Un relais TCP côté Windows ne suffit pas : il emprunte le même
   chemin réseau.
 - **Contournement** : le proxy (bibliothèque standard, Python Windows) écoute sur `127.0.0.1:8090` et relaie chaque
-  connexion dans un `nc 127.0.0.1 8001` lancé dans WSL par `wsl.exe` (canal interne, fiable). Comme `wsl.exe` prend
-  environ 1 s à démarrer, une réserve de 8 canaux est ouverte à l'avance et renouvelée au bout de 50 s (le serveur
-  garde une connexion inactive au moins 60 s, mesuré). Mesures : environ 0,1 s par page, 20 requêtes parallèles réussies.
-- **Pièges** : uvicorn abandonne sa réponse si le client ferme seulement son envoi : `nc` est donc lancé sans `-N` et
-  arrêté entièrement en fin de connexion ; quand le serveur ferme, le proxy ferme aussi côté navigateur.
+  connexion dans un petit relais Python (`LINUX_SIDE_RELAY_SCRIPT`, exécuté par `python3` dans WSL via `wsl.exe`,
+  canal interne fiable). Comme `wsl.exe` prend environ 1 s à démarrer, une réserve de 8 canaux est lancée à l'avance
+  et renouvelée au bout de 50 s. Mesures : environ 0,1 s par page, 20 requêtes parallèles réussies.
+- **Pièges** : uvicorn abandonne sa réponse si le client ferme seulement son envoi : le canal est donc arrêté
+  entièrement en fin de connexion, jamais demi-fermé ; quand le serveur ferme, le proxy ferme aussi côté navigateur.
+- **Correctif du 2026-12-18 (pages bloquées ou vides)** : la première version lançait `nc`, qui se connectait dès son
+  lancement et restait vivant après la fermeture par le serveur. nginx (atm-chatbot) ferme une connexion sans requête
+  après 15 s, uvicorn une connexion keep-alive inactive après 5 s : la requête suivante partait dans le vide (17
+  échecs sur 40 vers atm-chatbot, réponses vides après un redémarrage de conteneur). Le relais Python ne se connecte
+  qu'au premier octet de la requête et s'arrête dès que le serveur ferme. En plus, une requête GET ou HEAD sans aucun
+  octet de réponse est rejouée sur un canal neuf (3 fois au plus) ; un POST n'est jamais rejoué. Après correctif :
+  0 échec sur 60 requêtes, y compris après 20 s d'inactivité et pendant un redémarrage du frontend.
+- **Deuxième application** : le même script sert atm-chatbot avec `--listen-port 8091 --target-port 8080`.
 - **Lancement** : `scripts/start_windows_access_proxy.ps1` (arrière-plan, sans fenêtre). Le port 8081 est pris par un
   `netsh interface portproxy` existant (8081 → 8080), laissé intact.
-- **Tests** : `tests/scripts/test_windows_access_proxy.py` (faux canal, sans `wsl.exe` ni réseau).
+- **Tests** : `tests/scripts/test_windows_access_proxy.py` (faux canal, sans `wsl.exe` ; le relais Linux est lancé
+  avec le Python des tests devant un petit serveur local : connexion paresseuse, arrêt quand le serveur ferme).
 - **Statut** : base validée en conteneur ; lancement du conteneur `backend` par `docker compose up --build`
   **non revérifié** après les derniers ajouts.
 

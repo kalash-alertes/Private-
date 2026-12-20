@@ -394,3 +394,51 @@ html:not([data-theme="dark"]) .sidebar .alert-source-live-inactive { color: #a43
 .topbar { gap: 12px; }
 .topbar-left { min-width: 0; }
 .topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Lisibilité sur la photographie : aucun texte ne repose directement sur l'image, les surfaces de verre sont
+   presque opaques (le flou reste visible sur les bords sans brouiller les lettres) et le texte secondaire est
+   plus foncé (contraste AA sur le verre). */
+:root:not([data-theme="dark"]) { --muted: #3d4d42; --text: #26322a; }
+body { font-size: 15px; letter-spacing: .005em; font-kerning: normal; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:not([data-theme="dark"]) .panel, html:not([data-theme="dark"]) .stat-card,
+  html:not([data-theme="dark"]) .summary-card, html:not([data-theme="dark"]) .playbook-card,
+  html:not([data-theme="dark"]) .playbooks-empty, html:not([data-theme="dark"]) .playbook-form,
+  html:not([data-theme="dark"]) .settings-panel, html:not([data-theme="dark"]) .incident-modal,
+  html:not([data-theme="dark"]) .error-card, html:not([data-theme="dark"]) .logs-intro,
+  html:not([data-theme="dark"]) .toast, html:not([data-theme="dark"]) .page-heading,
+  html:not([data-theme="dark"]) .page-footer, html:not([data-theme="dark"]) .topbar { background: #fcfdfaf2; }
+  html:not([data-theme="dark"]) .context-strip, html:not([data-theme="dark"]) .table-toolbar,
+  html:not([data-theme="dark"]) thead, html:not([data-theme="dark"]) .playbook-step,
+  html:not([data-theme="dark"]) .playbook-step-item, html:not([data-theme="dark"]) .alert-reference,
+  html:not([data-theme="dark"]) .response-checklist-item { background: #eef3edf0; }
+}
+
+/* Onglets des paramètres et notes de page : posés sur une bande de verre au lieu de la photo. */
+.settings-tabs, .view-tabs, .page-note {
+  background: #fcfdfaf2; border: 1px solid #ffffffc7; border-radius: 12px;
+  box-shadow: 0 6px 20px #142c2418;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.settings-tabs { padding: 4px 6px 0; margin-bottom: 14px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.view-tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 6px; margin-bottom: 16px; }
+.page-note { margin: 0 0 18px; padding: 12px 16px; font-size: 14px; line-height: 1.65; color: var(--muted) !important; }
+html[data-theme="dark"] .settings-tabs, html[data-theme="dark"] .view-tabs, html[data-theme="dark"] .page-note {
+  background: #182820eb; border-color: var(--border);
+}
+
+/* Texte : jamais en dessous de 12 px, chiffres alignés, titres en Manrope pour la hiérarchie. */
+.page-heading h1, .panel-header h2, .playbook-card h3, .alert-type-name, .summary-card > strong, .stat-value {
+  font-family: Manrope, 'DM Sans', 'Segoe UI', sans-serif;
+}
+.playbook-card p, .playbook-card-steps, td, .panel-header p { line-height: 1.6; }
+.alert-summary-cards .summary-card > small, .severity-source-level, .alert-chart-empty { font-size: 13px; }
+td, .table-footer, .summary-card, .alert-chart-legend { font-variant-numeric: tabular-nums; }
+/* Plancher de taille pour les textes restés sur les tailles de l'ancien thème (9 à 12 px, trop petits sur le verre). */
+.playbooks-notice p, .playbook-description, .playbook-source, .response-checklist-notice, .logs-intro p,
+.history-list li, .alert-reference strong, .severity-name, .severity-list strong, .chart-legend,
+.stat-footer, .severity-note, .severity-total span, .raw-feed-totals span, .playbook-card .playbook-status,
+.playbook-tags span, .open-state, .alert-reference small, .history-list small, .severity-list small,
+.logs-count, .logs-filter select, .filter-control select, .table-search input, .compact-input { font-size: 13px; }
+.playbook-card-steps, .playbook-card p, .playbook-step-content p { font-size: 14px; }
+.logs-eyebrow, .source-mode-badge { font-size: 11px; }

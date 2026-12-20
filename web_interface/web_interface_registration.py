@@ -32,6 +32,19 @@ from web_interface.template_rendering import page_templates
 
 STATIC_FILES_DIRECTORY = Path(__file__).resolve().parent / "static"
 
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Fichiers statiques que le navigateur revalide à chaque chargement (réponse 304 s'ils n'ont pas changé).
+
+    Sans en-tête Cache-Control, Chrome réutilisait d'anciennes feuilles de style après une mise à jour : la page
+    nouvelle s'affichait avec le style d'avant. La revalidation par ETag ne coûte qu'une petite requête.
+    """
+
+    def file_response(self, *arguments, **keyword_arguments):
+        response = super().file_response(*arguments, **keyword_arguments)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
 PAGE_ROUTERS = [
     dashboard_page_router,
     incidents_page_router,
@@ -55,7 +68,7 @@ ERROR_TITLES_BY_STATUS_CODE = {
 
 def register_web_interface(application: FastAPI, api_path_prefix: str) -> None:
     """Ajoute les pages et les fichiers statiques ; installe les gestionnaires d'erreurs HTML/JSON selon l'adresse."""
-    application.mount("/static", StaticFiles(directory=str(STATIC_FILES_DIRECTORY)), name="static")
+    application.mount("/static", RevalidatedStaticFiles(directory=str(STATIC_FILES_DIRECTORY)), name="static")
     for page_router in PAGE_ROUTERS:
         application.include_router(page_router, include_in_schema=False)
 

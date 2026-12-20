@@ -1,0 +1,47 @@
+{#
+  Contenu d'une rubrique de la page Alertes : tableau des alertes d'un type et pagination.
+  Rendu dans la page complète (include) et seul par /alertes/groupe (changement de page sans recharger la liste).
+  Contexte : `group` (AlertTypeGroup), `incident_id_by_alert_id`, `event_description_by_alert_id`.
+#}
+{% from "partials/display_macros.html" import alert_severity_group_pill, pagination_footer %}
+<div class="alert-group-scroll" tabindex="0" role="region" aria-label="Alertes du type {{ group.type }}">
+  <table>
+    <thead><tr><th>ALERTE</th><th>SÉVÉRITÉ</th><th>DATE DE L'ÉVÉNEMENT</th><th>REÇUE LE</th><th>INCIDENT</th></tr></thead>
+    <tbody>
+      {% for alert in group.page.items %}
+        {% set incident_id = incident_id_by_alert_id.get(alert.id) %}
+        {% set event_description = event_description_by_alert_id.get(alert.id) %}
+        <tr>
+          <td>
+            <div class="incident-title">{{ event_description.titre or alert.type }}</div>
+            {% if event_description.precisions %}
+              <ul class="alert-event-details">
+                {% for detail in event_description.precisions %}
+                  <li>{{ detail.libelle }} : <strong>{{ detail.valeur }}</strong></li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+            <div class="incident-id">{{ alert.identifiant_source }}</div>
+            <a class="text-button" href="/alertes/{{ alert.id }}" data-log-preview-url="/alertes/{{ alert.id }}/apercu">Voir le log original {{ icon("chevron_right", 14) }}</a>
+          </td>
+          <td class="alert-severity-cell">{{ alert_severity_group_pill(alert.criticite_source) }}</td>
+          <td class="time-cell">{{ alert.date_evenement | display_datetime }}</td>
+          <td class="time-cell">{{ alert.arrivee_db | display_datetime }}</td>
+          <td>
+            {% if incident_id %}
+              <a class="text-button" href="/incidents/{{ incident_id }}">Voir l'incident {{ icon("chevron_right", 14) }}</a>
+            {% else %}
+              <form method="post" action="/incidents">
+                <input type="hidden" name="log_id" value="{{ alert.id }}">
+                <button class="button button-primary button-small" type="submit">{{ icon("plus", 14) }} Créer l'incident</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty-state">Aucune alerte sur cette page.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination_footer(group.page, "/alertes", group.query, "alertes") }}

@@ -6,20 +6,31 @@ vers les ports publiés par WSL perdent leurs paquets d'ouverture. Elles mettent
 répond en quelques millisecondes : l'application va bien, c'est le passage réseau Windows -> WSL qui est en cause.
 
 Contournement : ne pas utiliser ce passage réseau. Le proxy écoute sur 127.0.0.1 côté Windows et, pour chaque
-connexion du navigateur, relaie les octets dans un `nc` lancé DANS WSL par `wsl.exe` (canal interne de WSL, fiable).
-Lancer `wsl.exe` prend environ une seconde : une réserve de canaux est donc ouverte à l'avance, et chaque connexion
-du navigateur en prend un aussitôt. Les octets sont relayés tels quels (HTTP non interprété).
+connexion du navigateur, relaie les octets dans un petit relais Python lancé DANS WSL par `wsl.exe` (canal interne
+de WSL, fiable ; voir LINUX_SIDE_RELAY_SCRIPT). Lancer `wsl.exe` prend environ une seconde : une réserve de canaux est
+donc lancée à l'avance, et chaque connexion du navigateur en prend un aussitôt. Les octets sont relayés tels quels
+(HTTP non interprété).
 
 Pièges vérifiés :
 - ne jamais fermer seulement l'envoi vers le serveur (demi-fermeture) : uvicorn abandonne alors sa réponse.
-  À la fin d'une connexion, le processus `nc` est arrêté entièrement ;
-- une connexion inactive reste valable au moins 60 s : la réserve est renouvelée après 50 s.
+  À la fin d'une connexion, le processus du canal est arrêté entièrement ;
+- `nc` (utilisé auparavant) se connectait dès son lancement et restait vivant après la fermeture par le serveur.
+  Les serveurs ferment une connexion restée sans requête (nginx d'atm-chatbot : 15 s) ou une connexion réutilisée
+  après le délai de keep-alive (uvicorn : 5 s) : la requête partait alors dans le vide et la page restait bloquée.
+  Le relais Python ne se connecte qu'à l'arrivée du premier octet de la requête et s'arrête dès que le serveur
+  ferme, ce que le navigateur voit aussitôt (il rouvre alors une connexion neuve) ;
+- la réserve est renouvelée après 50 s, par prudence pour la session `wsl.exe` elle-même ;
+- un canal peut mourir avant toute réponse (conteneur redémarré : Docker accepte la
+  connexion puis la ferme). Le navigateur recevait alors une réponse vide (ERR_EMPTY_RESPONSE, pages ou
+  graphiques incomplets). Une requête GET ou HEAD restée sans aucun octet de réponse est donc rejouée sur un
+  canal neuf (MAXIMUM_REPLAY_ATTEMPTS fois au plus) ; jamais une requête qui modifie quelque chose (POST...).
 
 Uniquement la bibliothèque standard : il tourne avec le Python Windows, sans installer de paquet.
 Lancement : `py scripts/windows_access_proxy.py` (voir docs/overview/running_the_application.md).
 """
 
 import argparse
+import base64
 import logging
 import queue
 import socket
@@ -36,17 +47,58 @@ MAXIMUM_RESERVED_CHANNEL_AGE_SECONDS = 50.0
 # Si la réserve est vide, un client attend au plus ce délai avant d'ouvrir lui-même un canal.
 RESERVE_WAIT_TIMEOUT_SECONDS = 3.0
 RELAY_BUFFER_SIZE_BYTES = 65536
+MAXIMUM_REPLAY_ATTEMPTS = 3
+# Au-delà, la requête n'est plus gardée pour être rejouée (un GET tient toujours largement dedans).
+MAXIMUM_REPLAYABLE_REQUEST_BYTES = 256 * 1024
+REPLAYABLE_REQUEST_PREFIXES = (b"GET ", b"HEAD ")
 
 logger = logging.getLogger("windows_access_proxy")
 
+# Exécuté par python3 dans WSL (argument : port cible). Connexion paresseuse au premier octet reçu, arrêt immédiat
+# quand le serveur ferme ou quand le proxy ferme l'entrée. Transmis en base64 : aucun souci de guillemets ni de
+# retours à la ligne dans la ligne de commande de wsl.exe.
+LINUX_SIDE_RELAY_SCRIPT = """
+import os, socket, sys, threading
+first_bytes = os.read(0, 65536)
+if not first_bytes:
+    os._exit(0)
+try:
+    connection = socket.create_connection(("127.0.0.1", int(sys.argv[1])))
+    connection.sendall(first_bytes)
+except OSError:
+    os._exit(1)
+def copy_request():
+    try:
+        while data := os.read(0, 65536):
+            connection.sendall(data)
+    except OSError:
+        pass
+    os._exit(0)
+threading.Thread(target=copy_request, daemon=True).start()
+try:
+    while data := connection.recv(65536):
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+except OSError:
+    pass
+os._exit(0)
+"""
+
+
+def build_linux_side_relay_command(target_port: int) -> list[str]:
+    """Arguments de python3 dans WSL qui lancent LINUX_SIDE_RELAY_SCRIPT vers `target_port`."""
+    encoded_script = base64.b64encode(LINUX_SIDE_RELAY_SCRIPT.encode("utf-8")).decode("ascii")
+    return [
+        "python3", "-c", f"import base64; exec(base64.b64decode('{encoded_script}'))", str(target_port),
+    ]
+
 
 class WslChannel:
-    """Connexion vers `127.0.0.1:port` vue depuis WSL, portée par un processus `nc` lancé par `wsl.exe`."""
+    """Connexion vers `127.0.0.1:port` vue depuis WSL, portée par le relais Python lancé par `wsl.exe`."""
 
     def __init__(self, wsl_distribution: str, target_port: int) -> None:
-        # Sans option -N : nc ne demi-ferme jamais la connexion (voir le piège en tête de module).
         self._process = subprocess.Popen(
-            ["wsl.exe", "-d", wsl_distribution, "--exec", "nc", "127.0.0.1", str(target_port)],
+            ["wsl.exe", "-d", wsl_distribution, "--exec", *build_linux_side_relay_command(target_port)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -56,7 +108,7 @@ class WslChannel:
         self.opened_at = time.monotonic()
 
     def is_usable(self) -> bool:
-        """Vrai si le canal est récent et que `nc` tourne encore (il s'arrête si le serveur ferme la connexion)."""
+        """Vrai si le canal est récent et que son relais tourne encore."""
         return time.monotonic() - self.opened_at < MAXIMUM_RESERVED_CHANNEL_AGE_SECONDS and self._process.poll() is None
 
     def send(self, data: bytes) -> None:
@@ -121,49 +173,99 @@ class WslChannelReserve:
             channel.close()
 
 
-def relay_client_to_channel(client_connection: socket.socket, channel: WslChannel) -> None:
-    """Copie la requête du navigateur vers WSL jusqu'à ce que le navigateur ferme sa connexion."""
-    try:
-        while data := client_connection.recv(RELAY_BUFFER_SIZE_BYTES):
-            channel.send(data)
-    except (OSError, ValueError):
-        # OSError : navigateur ou `nc` fermé ; ValueError : canal déjà fermé par l'autre sens.
-        pass
+class ClientConnectionRelay:
+    """Relaie une connexion du navigateur vers un canal WSL, et la rejoue sur un canal neuf si ce canal était mort.
 
-
-def relay_channel_to_client(channel: WslChannel, client_connection: socket.socket) -> None:
-    """Copie la réponse de WSL vers le navigateur ; quand le serveur ferme, ferme aussi côté navigateur.
-
-    Sans cette fermeture, le navigateur croirait la connexion encore ouverte et y enverrait sa requête suivante.
+    Un fil lit le navigateur et écrit dans le canal courant ; le fil appelant lit le canal et écrit au navigateur.
+    Les octets de la requête sont gardés tant qu'aucune réponse n'est arrivée, pour pouvoir changer de canal.
     """
-    try:
-        while data := channel.receive():
-            client_connection.sendall(data)
-    except (OSError, ValueError):
-        pass
-    try:
-        client_connection.shutdown(socket.SHUT_RDWR)
-    except OSError:
-        pass
+
+    def __init__(self, client_connection: socket.socket, reserve: WslChannelReserve) -> None:
+        self._client_connection = client_connection
+        self._reserve = reserve
+        self._lock = threading.Lock()
+        self._channel = reserve.take_channel()
+        self._sent_request_bytes = bytearray()
+        self._has_received_response = False
+        self._is_client_finished = False
+
+    def run(self) -> None:
+        request_thread = threading.Thread(target=self._relay_client_to_channel, daemon=True)
+        request_thread.start()
+        replay_attempt_count = 0
+        while True:
+            channel = self._channel
+            self._relay_channel_to_client(channel)
+            with self._lock:
+                if self._has_received_response or self._is_client_finished or not self._is_request_replayable():
+                    break
+                if replay_attempt_count >= MAXIMUM_REPLAY_ATTEMPTS:
+                    break
+                replay_attempt_count += 1
+                logger.info("Canal mort avant toute réponse : requête rejouée (essai %s)", replay_attempt_count)
+                channel.close()
+                self._channel = self._reserve.take_channel()
+                try:
+                    self._channel.send(bytes(self._sent_request_bytes))
+                except (OSError, ValueError):
+                    pass
+        try:
+            self._client_connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        # Fin : arrêt complet du canal (jamais de demi-fermeture, voir en tête de module).
+        with self._lock:
+            self._channel.close()
+        request_thread.join()
+        self._client_connection.close()
+
+    def _is_request_replayable(self) -> bool:
+        return (
+            0 < len(self._sent_request_bytes) <= MAXIMUM_REPLAYABLE_REQUEST_BYTES
+            and bytes(self._sent_request_bytes).startswith(REPLAYABLE_REQUEST_PREFIXES)
+        )
+
+    def _relay_client_to_channel(self) -> None:
+        """Copie la requête du navigateur vers le canal courant jusqu'à ce que le navigateur ferme."""
+        try:
+            while data := self._client_connection.recv(RELAY_BUFFER_SIZE_BYTES):
+                with self._lock:
+                    if not self._has_received_response:
+                        self._sent_request_bytes += data
+                    channel = self._channel
+                try:
+                    channel.send(data)
+                except (OSError, ValueError):
+                    # Canal mort : les octets sont gardés et seront rejoués sur le suivant si c'est possible.
+                    pass
+        except OSError:
+            pass
+        with self._lock:
+            self._is_client_finished = True
+            # Le navigateur a fermé : arrêter le canal débloque la lecture de la réponse.
+            self._channel.close()
+
+    def _relay_channel_to_client(self, channel: WslChannel) -> None:
+        """Copie la réponse du canal vers le navigateur jusqu'à sa fermeture."""
+        try:
+            while data := channel.receive():
+                with self._lock:
+                    self._has_received_response = True
+                    self._sent_request_bytes.clear()
+                self._client_connection.sendall(data)
+        except (OSError, ValueError):
+            pass
 
 
 def serve_client_connection(client_connection: socket.socket, reserve: WslChannelReserve) -> None:
     """Relie un navigateur à un canal WSL dans les deux sens ; ferme tout dès qu'un des deux côtés a fini."""
     try:
-        channel = reserve.take_channel()
+        relay = ClientConnectionRelay(client_connection, reserve)
     except OSError as launch_error:
         logger.warning("Client refusé, wsl.exe indisponible : %s", launch_error)
         client_connection.close()
         return
-    response_thread = threading.Thread(
-        target=relay_channel_to_client, args=(channel, client_connection), daemon=True
-    )
-    response_thread.start()
-    relay_client_to_channel(client_connection, channel)
-    # Le navigateur a fermé : arrêt complet du canal (jamais de demi-fermeture, voir en tête de module).
-    channel.close()
-    response_thread.join()
-    client_connection.close()
+    relay.run()
 
 
 def run_proxy(listen_port: int, wsl_distribution: str, target_port: int, reserved_channel_count: int) -> None:

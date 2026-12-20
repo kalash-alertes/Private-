@@ -1,5 +1,4 @@
 {% extends "layouts/application_layout.html" %}
-{% from "partials/display_macros.html" import alert_severity_group_pill, pagination_footer %}
 
 {% block page_stylesheets %}
   <link rel="stylesheet" href="/static/css/incidents.css">
@@ -37,7 +36,7 @@
   </section>
 
   {% if charts_show_received_logs %}
-    <p class="muted-text">Compteurs et graphiques : messages reçus de niveau reconnu depuis le démarrage de l'écoute,
+    <p class="page-note">Compteurs et graphiques : messages reçus de niveau reconnu depuis le démarrage de l'écoute,
       avant filtrage, remis à zéro au redémarrage. Les faibles sont comptés à titre informatif ; le seuil de stockage
       et les actions de traitement ne changent pas. La liste et le total en base restent limités aux alertes enregistrées.
       {% if not reception_is_listening %}Réception syslog inactive : les compteurs ne progressent pas.{% endif %}
@@ -94,56 +93,35 @@
       </div>
     </form>
     {% for group in alert_groups %}
-      <details class="alert-type-group" {% if expanded_group == group.type %}open{% endif %}>
+      {# Rubrique dépliable : son contenu est remplacé seul lors d'un changement de page (static/js/alerts_page.js). #}
+      <details class="alert-type-group" data-alert-type-group {% if expanded_group == group.type %}open{% endif %}>
         <summary>
           <span class="alert-type-name">{{ group.type }}</span>
           <span class="table-count">{{ group.page.total }}</span>
           <span class="alert-type-chevron" aria-hidden="true">{{ icon("chevron_right", 18) }}</span>
         </summary>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>ALERTE</th><th>SÉVÉRITÉ</th><th>DATE DE L'ÉVÉNEMENT</th><th>REÇUE LE</th><th>INCIDENT</th></tr></thead>
-        <tbody>
-          {% for alert in group.page.items %}
-            {% set incident_id = incident_id_by_alert_id.get(alert.id) %}
-            {% set event_description = event_description_by_alert_id.get(alert.id) %}
-            <tr>
-              <td>
-                <div class="incident-title">{{ event_description.titre or alert.type }}</div>
-                {% if event_description.precisions %}
-                  <ul class="alert-event-details">
-                    {% for detail in event_description.precisions %}
-                      <li>{{ detail.libelle }} : <strong>{{ detail.valeur }}</strong></li>
-                    {% endfor %}
-                  </ul>
-                {% endif %}
-                <div class="incident-id">{{ alert.identifiant_source }}</div>
-                <a class="text-button" href="/alertes/{{ alert.id }}">Voir le log original {{ icon("chevron_right", 14) }}</a>
-              </td>
-              <td class="alert-severity-cell">{{ alert_severity_group_pill(alert.criticite_source) }}</td>
-              <td class="time-cell">{{ alert.date_evenement | display_datetime }}</td>
-              <td class="time-cell">{{ alert.arrivee_db | display_datetime }}</td>
-              <td>
-                {% if incident_id %}
-                  <a class="text-button" href="/incidents/{{ incident_id }}">Voir l'incident {{ icon("chevron_right", 14) }}</a>
-                {% else %}
-                  <form method="post" action="/incidents">
-                    <input type="hidden" name="log_id" value="{{ alert.id }}">
-                    <button class="button button-primary button-small" type="submit">{{ icon("plus", 14) }} Créer l'incident</button>
-                  </form>
-                {% endif %}
-              </td>
-            </tr>
-          {% else %}
-            <tr><td colspan="5" class="empty-state">Aucune alerte sur cette page.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-        {{ pagination_footer(group.page, "/alertes", group.query, "alertes") }}
+        <div class="alert-type-group-body" aria-live="polite">
+          {% include "partials/alert_type_group_body.html" %}
+        </div>
       </details>
     {% else %}
       <p class="empty-state">Aucune alerte ne correspond au filtre. Les alertes apparaîtront après le premier import FortiAnalyzer.</p>
     {% endfor %}
   </section>
+{% endblock %}
+
+{% block page_dialogs %}
+  {# Panneau latéral droit du log original, rempli par /alertes/{id}/apercu (static/js/alerts_page.js). #}
+  <div class="side-drawer-backdrop" data-side-drawer-close hidden></div>
+  <aside class="side-drawer" id="alert-log-drawer" role="dialog" aria-modal="true" aria-labelledby="alert-log-drawer-title" hidden>
+    <header class="side-drawer-header">
+      <div>
+        <span class="eyebrow"><span class="eyebrow-line"></span> LOG ORIGINAL</span>
+        <h2 id="alert-log-drawer-title">Log de l'alerte</h2>
+      </div>
+      <button class="icon-button" type="button" data-side-drawer-close aria-label="Fermer le panneau">{{ icon("x", 18) }}</button>
+    </header>
+    <div class="side-drawer-content" id="alert-log-drawer-content"></div>
+  </aside>
+  <script src="/static/js/alerts_page.js" defer></script>
 {% endblock %}

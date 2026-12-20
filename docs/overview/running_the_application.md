@@ -71,7 +71,8 @@ une fois après chaque redémarrage du PC :
 powershell -ExecutionPolicy Bypass -File scripts\start_windows_access_proxy.ps1
 ```
 
-Puis ouvrir **http://127.0.0.1:8090**. Le relais garde aussi WSL éveillé : les conteneurs ne s'arrêtent plus quand
+Puis ouvrir **http://127.0.0.1:8090**. Si une page restait bloquée ou vide (ancien relais), relancer le relais :
+la version actuelle se connecte au dernier moment et réessaie seule une page qui n'a pas répondu. Le relais garde aussi WSL éveillé : les conteneurs ne s'arrêtent plus quand
 on ne tape plus de commande `wsl`. Il n'écoute que sur ce PC (pas d'accès depuis le réseau).
 
 | Quoi | Adresse |

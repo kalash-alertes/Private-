@@ -124,12 +124,16 @@ def web_client(database_session_factory, monkeypatch) -> Iterator[TestClient]:
     def read_raw_syslog_feed(filters):
         return raw_syslog_feed_service.read_raw_syslog_feed(get_application_settings(), filters)
 
+    def read_raw_syslog_statistics():
+        return raw_syslog_feed_service.read_raw_syslog_statistics(get_application_settings())
+
     def run_log_collection():
         with database_session_factory() as database_session:
             return log_collection_service.collect_fortianalyzer_logs_from_configured_source(database_session)
 
     monkeypatch.setattr(backend_gateway, "read_collection_configuration", read_collection_configuration)
     monkeypatch.setattr(backend_gateway, "read_raw_syslog_feed", read_raw_syslog_feed)
+    monkeypatch.setattr(backend_gateway, "read_raw_syslog_statistics", read_raw_syslog_statistics)
     monkeypatch.setattr(backend_gateway, "run_log_collection", run_log_collection)
     frontend_application.dependency_overrides[get_database_session] = open_test_database_session
     with TestClient(frontend_application, follow_redirects=False) as client:

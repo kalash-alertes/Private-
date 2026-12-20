@@ -72,8 +72,12 @@ pas : plusieurs échecs de connexion VPN à la suite s'affichent comme des éche
 Chaque rubrique affiche 25 alertes à la fois, les plus récentes en premier. Les flèches passent à la page voisine ;
 pour aller directement à une page, tapez son numéro puis Entrée (ou **Aller**). Ce champ existe aussi dans
 Incidents, Journaux et Journal d'audit.
-Après un changement de page, la rubrique consultée reste ouverte. Le filtre de sévérité s'applique à toutes les
-rubriques et à leurs nombres. Les liens vers le log original et les boutons d'incident sont conservés.
+Changer de page dans une rubrique ne recharge que cette rubrique : le reste de la page ne bouge pas. Une rubrique
+dépliée s'ouvre en glissant et forme un grand panneau : la molette fait défiler ses alertes quand la souris est
+dessus, et la page quand elle est à côté. L'en-tête du tableau et la pagination restent visibles.
+« Voir le log original » ouvre le log dans un panneau à droite, sans quitter la liste. Le bouton **Voir dans la page
+du log** l'ouvre en pleine page, et **Voir l'incident** apparaît s'il existe. Échap ou la croix referment le panneau.
+Le filtre de sévérité s'applique à toutes les rubriques et à leurs nombres.
 Ce rangement ne regroupe pas les alertes en incidents et ne modifie ni les logs stockés ni les graphiques.
 
 ## Démonstration ou vraies alertes ?

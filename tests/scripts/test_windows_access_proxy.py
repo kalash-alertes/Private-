@@ -87,3 +87,93 @@ def test_reserve_skips_unusable_channels_and_opens_one_when_empty(monkeypatch) -
 def test_reserved_channel_expires_before_the_server_closes_idle_connections() -> None:
     # Le serveur garde une connexion inactive au moins 60 s (mesuré) : la réserve doit renouveler avant.
     assert windows_access_proxy.MAXIMUM_RESERVED_CHANNEL_AGE_SECONDS < 60
+
+
+class ReserveReturningInOrder:
+    def __init__(self, *channels: FakeWslChannel) -> None:
+        self.channels = list(channels)
+
+    def take_channel(self) -> FakeWslChannel:
+        return self.channels.pop(0)
+
+
+def exchange_through_proxy(request: bytes, reserve) -> bytes:
+    browser_side, proxy_side = socket.socketpair()
+    relay = threading.Thread(target=serve_client_connection, args=(proxy_side, reserve))
+    relay.start()
+    browser_side.sendall(request)
+    response = b""
+    browser_side.settimeout(5)
+    while data := browser_side.recv(1024):
+        response += data
+    browser_side.close()
+    relay.join(timeout=5)
+    assert not relay.is_alive()
+    return response
+
+
+def test_page_request_is_replayed_when_the_reserved_channel_was_dead() -> None:
+    # Canal mort (conteneur redémarré) : fermé sans un octet de réponse. Le navigateur ne doit pas voir de page vide.
+    dead_channel, fresh_channel = FakeWslChannel(response=b""), FakeWslChannel()
+    request = b"GET /alertes HTTP/1.1\r\nHost: x\r\n\r\n"
+
+    response = exchange_through_proxy(request, ReserveReturningInOrder(dead_channel, fresh_channel))
+
+    assert response == b"HTTP/1.1 200 OK\r\n\r\nbonjour"
+    assert fresh_channel.received == request and dead_channel.is_closed and fresh_channel.is_closed
+
+
+def test_form_submission_is_never_replayed() -> None:
+    # Un POST a peut-être été traité avant la coupure : le rejouer pourrait créer deux incidents.
+    dead_channel, unused_channel = FakeWslChannel(response=b""), FakeWslChannel()
+
+    response = exchange_through_proxy(
+        b"POST /incidents HTTP/1.1\r\nContent-Length: 0\r\n\r\n", ReserveReturningInOrder(dead_channel, unused_channel)
+    )
+
+    assert response == b"" and unused_channel.received == b""
+
+
+def run_linux_side_relay_against(server_behaviour, request: bytes) -> tuple[bytes, int]:
+    """Lance le vrai relais (ici avec le Python des tests) devant un petit serveur local ; retourne sa sortie et son code."""
+    import subprocess
+    import sys
+
+    listening_socket = socket.create_server(("127.0.0.1", 0))
+    target_port = listening_socket.getsockname()[1]
+    accepted_connections = []
+
+    def serve_once() -> None:
+        listening_socket.settimeout(5)
+        try:
+            server_connection, _ = listening_socket.accept()
+        except OSError:
+            return
+        accepted_connections.append(server_connection)
+        server_behaviour(server_connection)
+
+    server_thread = threading.Thread(target=serve_once)
+    server_thread.start()
+    command = windows_access_proxy.build_linux_side_relay_command(target_port)
+    process = subprocess.Popen([sys.executable, *command[1:]], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    time.sleep(0.3)
+    connected_before_request = bool(accepted_connections)
+    process.stdin.write(request)
+    process.stdin.flush()
+    output = process.stdout.read()  # se termine seulement si le relais s'arrête de lui-même
+    return_code = process.wait(timeout=5)
+    server_thread.join(timeout=5)
+    listening_socket.close()
+    assert not connected_before_request
+    return output, return_code
+
+
+def test_linux_side_relay_connects_on_request_and_stops_when_the_server_closes() -> None:
+    def answer_then_close(server_connection) -> None:
+        server_connection.recv(1024)
+        server_connection.sendall(b"HTTP/1.1 200 OK\r\n\r\nok")
+        server_connection.close()  # stdin du relais reste ouvert : il doit quand même s'arrêter
+
+    output, return_code = run_linux_side_relay_against(answer_then_close, b"GET / HTTP/1.1\r\n\r\n")
+
+    assert output == b"HTTP/1.1 200 OK\r\n\r\nok" and return_code == 0

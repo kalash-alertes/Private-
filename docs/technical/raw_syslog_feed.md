@@ -37,6 +37,9 @@ peut pas diverger.
 refusés, perdus file pleine, perdus par le système, répartition par niveau). `recherche` : sous-chaîne sans casse dans le
 texte brut. En démonstration : liste vide.
 
+`GET /api/logs-bruts/statistiques` → `RawSyslogFeedStatisticsRead` seul (mêmes compteurs, aucun message). Utilisé
+par la page Alertes du frontend via `backend_gateway.read_raw_syslog_statistics`.
+
 ## Page `/logs-bruts`
 
 - Bilan « Reçus contre enregistrés » + tableau par niveau d'origine (part, criticité dans l'application, devenir).

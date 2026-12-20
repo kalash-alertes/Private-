@@ -334,7 +334,7 @@ def test_alert_type_groups_include_all_types_and_paginate_within_the_selected_ty
 
     next_page = web_client.get("/alertes?groupe=vpn&offset=25").text
     next_groups = re.findall(r'<details class="alert-type-group".*?</details>', next_page, re.S)
-    assert next_groups[0].startswith('<details class="alert-type-group" open>')
+    assert next_groups[0].startswith('<details class="alert-type-group" data-alert-type-group open>')
     assert next_groups[0].count('class="incident-title"') == 2
     first_ids = set(re.findall(r'SYNTHETIQUE-vpn-\d+', vpn_group))
     last_ids = set(re.findall(r'SYNTHETIQUE-vpn-\d+', next_groups[0]))

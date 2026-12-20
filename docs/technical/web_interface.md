@@ -12,7 +12,9 @@ lucide extraites de son build (`icon_shapes.py`, généré), le graphique rechar
 Conséquences :
 - le frontend sert pages et CSS sur `http://localhost:8001` ; le backend sert l'API sur `http://localhost:8002/api` ;
 - le frontend ne démarre ni réception syslog ni collecte périodique : ces données de processus restent dans le backend ;
-- `web_interface/backend_gateway.py` appelle l'API backend pour `/collecte/configuration`, `/collecte` et `/logs-bruts` ;
+- `web_interface/backend_gateway.py` appelle l'API backend pour `/collecte/configuration`, `/collecte`, `/logs-bruts`
+  et `/logs-bruts/statistiques` (compteurs de réception de la page Alertes : lus dans le processus frontend, ils
+  restaient à 0 puisque seul le backend écoute le syslog) ;
 - les autres pages exécutent les services publics Python avec leur propre connexion PostgreSQL ;
 - l'API JSON reste sous **`/api`** sur le backend ; la racine `/` appartient au frontend ;
 - les pages accèdent aux données PostgreSQL par les `service.py` publics, sans HTTP interne ; seules les données
@@ -112,6 +114,21 @@ habituel ; pages ⇒ `templates/pages/error.html` (404, 409, 422). La page d'err
   Il s'agit des champs reçus et stockés, pas d'une reconstruction du texte syslog exact, qui n'est pas conservé en
   base. `None` est signalé explicitement ; un dictionnaire vide reste affiché comme `{}`. Un UUID inconnu donne 404,
   un UUID invalide 422, via les pages d'erreur existantes. Aucun changement de schéma ni écriture en base.
+- Page Alertes sans rechargement (`static/js/alerts_page.js`, amélioration progressive : sans JavaScript, les liens
+  et formulaires gardent leur navigation classique) :
+  - fragment `GET /alertes/groupe?groupe=&criticite=&offset=&page=` (`partials/alert_type_group_body.html`) : le
+    tableau et la pagination d'une seule rubrique. Les flèches et le champ « Aller » d'une rubrique remplacent
+    seulement son contenu, puis `history.replaceState` met l'adresse à jour (`/alertes?groupe=...`) pour qu'un
+    rechargement retombe sur la même page. Route déclarée avant `/alertes/{source_log_id}` ;
+  - fragment `GET /alertes/{id}/apercu` (`partials/alert_source_log_preview.html`) : « Voir le log original » ouvre un
+    panneau latéral droit (Échap, croix ou clic sur le fond le ferment) ; il contient le bouton « Voir dans la page du
+    log » (`/alertes/{id}`) et, si besoin, « Voir l'incident ». HTML rendu par Jinja2, valeurs des logs échappées ;
+  - rubrique dépliée : ouverture et fermeture animées (Web Animations, désactivées si `prefers-reduced-motion`),
+    zone `.alert-group-scroll` haute de `min(72vh, 820px)` à défilement propre (`overscroll-behavior: contain` : la
+    molette dans la rubrique fait défiler ses alertes, hors de la rubrique elle fait défiler la page), en-tête de
+    tableau collant, pied de pagination toujours visible sous la zone.
+- Fichiers statiques servis avec `Cache-Control: no-cache` (`RevalidatedStaticFiles`) : le navigateur revalide par ETag
+  (304) et ne garde plus une ancienne feuille de style après une mise à jour.
 - `static/css/pink_theme.css`, chargée en dernier dans le layout commun, applique les surfaces sauge pâle et les
   couleurs de texte à contraste élevé sur toutes les pages. Les indicateurs de criticité conservent leurs couleurs
   sémantiques.
@@ -231,3 +248,12 @@ sinon Chromium Playwright. Sans Playwright ou moteur disponible, seuls les tests
   Le total en base, les rubriques et les actions restent fondés sur les logs stockés. En mode démo,
   les graphiques gardent leurs comptes historiques en base. Aucun abaissement du seuil, aucune nouvelle écriture,
   aucune création automatique d'incident. Les faibles ne deviennent pas des alertes à traiter.
+
+### Lisibilité sur la photographie (2026-12-18)
+
+- Aucun texte ne repose directement sur la photo : onglets des paramètres, sous-onglets (`.view-tabs`) et notes de page
+  (`.page-note`) ont une bande de verre.
+- Surfaces de verre presque opaques en clair (`#fcfdfaf2`) : le flou reste visible sur les bords sans brouiller les
+  lettres. Texte secondaire plus foncé (`--muted: #3d4d42`).
+- Plancher de 13 px pour les textes restés aux tailles de l'ancien thème (9 à 12 px), chiffres tabulaires, titres en
+  Manrope.

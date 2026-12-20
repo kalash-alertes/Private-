@@ -4,6 +4,11 @@ Les cinq niveaux source sont rangés dans trois cases (ALERT_SEVERITY_GROUP_LEVE
 Moyenne = moyenne, Faible = faible + information. Le niveau source n'est jamais modifié, il reste affiché.
 
 Une alerte sans incident est « à traiter » : un bouton crée l'incident (formulaire vers `POST /incidents`).
+
+Deux fragments HTML servent la page sans la recharger (static/js/alerts_page.js) :
+- `/alertes/groupe` : le contenu d'une seule rubrique (tableau + pagination), pour changer de page dans un type ;
+- `/alertes/{id}/apercu` : le log original d'une alerte, affiché dans le panneau latéral droit.
+Sans JavaScript, les mêmes liens mènent à la page complète (`/alertes?groupe=...`, `/alertes/{id}`).
 """
 
 from dataclasses import dataclass
@@ -22,12 +27,12 @@ from backend.core.settings import get_application_settings
 from backend.features.dashboard import service as dashboard_service
 from backend.features.incidents import service as incidents_service
 from backend.features.source_logs import service as source_logs_service
-from backend.features.raw_syslog_feed import service as raw_syslog_feed_service
 from backend.features.source_logs.schemas import SourceLogListFilters, SourceLogMetadataRead
 from web_interface.alert_charts_svg import AlertSeverityCounts, build_alert_chart_svgs
+from web_interface import backend_gateway
 from web_interface.application_layout import build_application_layout_context
 from web_interface.page_number_navigation import RequestedPageNumber, compute_page_offset
-from web_interface.template_rendering import render_page
+from web_interface.template_rendering import page_templates, render_page
 
 alerts_page_router = APIRouter()
 
@@ -48,6 +53,29 @@ class AlertTypeGroup:
     query: str
 
 
+def build_alert_type_group(
+    database_session: Session, alert_type: str, criticite: CriticalityLevel | None, offset: int
+) -> AlertTypeGroup:
+    """Page `offset` des alertes d'un type (filtre de sévérité compris) et filtres à garder dans ses liens."""
+    return AlertTypeGroup(
+        type=alert_type,
+        page=source_logs_service.list_source_logs(
+            database_session,
+            SourceLogListFilters(criticite_source=criticite, type=alert_type),
+            PaginationParameters(limit=ALERTS_PER_PAGE, offset=offset),
+        ),
+        query=urlencode({"groupe": alert_type, **({"criticite": criticite.value} if criticite else {})}),
+    )
+
+
+def build_alert_rows_context(database_session: Session, alert_ids: list[UUID]) -> dict:
+    """Incident éventuel et description lisible de l'événement pour chaque alerte affichée."""
+    return {
+        "incident_id_by_alert_id": incidents_service.fetch_incident_ids_by_log_ids(database_session, alert_ids),
+        "event_description_by_alert_id": source_logs_service.describe_source_log_events(database_session, alert_ids),
+    }
+
+
 @alerts_page_router.get("/alertes", response_class=HTMLResponse)
 def show_alerts_page(
     request: Request,
@@ -64,16 +92,8 @@ def show_alerts_page(
         key=lambda type_count: (-type_count.total, type_count.type),
     )
     alert_groups = [
-        AlertTypeGroup(
-            type=type_count.type,
-            page=source_logs_service.list_source_logs(
-                database_session,
-                SourceLogListFilters(criticite_source=criticite, type=type_count.type),
-                PaginationParameters(limit=ALERTS_PER_PAGE, offset=requested_offset if groupe == type_count.type else 0),
-            ),
-            query=urlencode(
-                {"groupe": type_count.type, **({"criticite": criticite.value} if criticite else {})}
-            ),
+        build_alert_type_group(
+            database_session, type_count.type, criticite, requested_offset if groupe == type_count.type else 0
         )
         for type_count in type_counts
     ]
@@ -92,7 +112,8 @@ def show_alerts_page(
         low=sum(source_alert_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["faible"]),
     )
     settings = get_application_settings()
-    reception_statistics = raw_syslog_feed_service.read_raw_syslog_statistics(settings)
+    # Les compteurs de réception vivent dans le processus backend (qui écoute le syslog), pas dans ce conteneur.
+    reception_statistics = backend_gateway.read_raw_syslog_statistics()
     charts_show_received_logs = not settings.app_is_in_demo
     chart_counts = severity_counts
     if charts_show_received_logs:
@@ -122,10 +143,7 @@ def show_alerts_page(
             "alert_groups": alert_groups,
             "filtered_alert_total": sum(type_count.total for type_count in type_counts),
             "expanded_group": groupe,
-            "incident_id_by_alert_id": incidents_service.fetch_incident_ids_by_log_ids(database_session, displayed_alert_ids),
-            "event_description_by_alert_id": source_logs_service.describe_source_log_events(
-                database_session, displayed_alert_ids
-            ),
+            **build_alert_rows_context(database_session, displayed_alert_ids),
             "selected_criticality": criticite,
             "severity_counts": chart_counts,
             "charts_show_received_logs": charts_show_received_logs,
@@ -143,6 +161,53 @@ def show_alerts_page(
                 "a_traiter": dashboard.nombre_alertes_a_traiter,
                 "traitees": dashboard.nombre_alertes - dashboard.nombre_alertes_a_traiter,
             },
+        },
+    )
+
+
+# Déclarée avant `/alertes/{source_log_id}` : sinon « groupe » serait lu comme un identifiant de log (422).
+@alerts_page_router.get("/alertes/groupe", response_class=HTMLResponse)
+def show_alert_type_group_fragment(
+    request: Request,
+    database_session: Annotated[Session, Depends(get_database_session)],
+    groupe: Annotated[str, Query(min_length=1, max_length=255)],
+    criticite: CriticalityLevel | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    page: RequestedPageNumber = None,
+) -> HTMLResponse:
+    """Fragment : contenu d'une seule rubrique (tableau + pagination), pour changer de page sans recharger la liste."""
+    alert_group = build_alert_type_group(
+        database_session, groupe, criticite, compute_page_offset(page, offset, ALERTS_PER_PAGE)
+    )
+    return page_templates.TemplateResponse(
+        request=request,
+        name="partials/alert_type_group_body.html",
+        context={
+            "group": alert_group,
+            **build_alert_rows_context(database_session, [alert.id for alert in alert_group.page.items]),
+        },
+    )
+
+
+@alerts_page_router.get("/alertes/{source_log_id}/apercu", response_class=HTMLResponse)
+def show_alert_source_log_preview_fragment(
+    request: Request,
+    source_log_id: UUID,
+    database_session: Annotated[Session, Depends(get_database_session)],
+) -> HTMLResponse:
+    """Fragment du panneau latéral : log original d'une alerte ; lève ResourceNotFoundError si absent."""
+    source_log = source_logs_service.fetch_source_log_detail(database_session, source_log_id)
+    return page_templates.TemplateResponse(
+        request=request,
+        name="partials/alert_source_log_preview.html",
+        context={
+            "source_log": source_log,
+            "event_description": source_logs_service.describe_source_log_events(
+                database_session, [source_log_id]
+            ).get(source_log_id),
+            "incident_id": incidents_service.fetch_incident_ids_by_log_ids(
+                database_session, [source_log_id]
+            ).get(source_log_id),
         },
     )
 

@@ -23,7 +23,7 @@ def test_typed_page_number_opens_that_page_of_the_group_and_keeps_filters(web_cl
 
     page = web_client.get("/alertes", params={"groupe": "vpn & co", "criticite": "critique", "page": 3}).text
 
-    assert '<details class="alert-type-group" open>' in page
+    assert '<details class="alert-type-group" data-alert-type-group open>' in page
     assert page.count('class="incident-title"') == 2
     form = re.search(r'<form class="page-number-form".*?</form>', page, re.S).group(0)
     assert 'name="groupe" value="vpn &amp; co"' in form and 'name="criticite" value="critique"' in form
