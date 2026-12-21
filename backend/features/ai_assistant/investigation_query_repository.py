@@ -130,7 +130,12 @@ def search_logs(
     """Logs correspondant aux filtres, au plus `row_limit`."""
     logs = tables.logs
     statement = select(
-        logs.c.id, logs.c.date_evenement, logs.c.type, logs.c.criticite_source, logs.c.donnees_brutes
+        logs.c.id,
+        logs.c.identifiant_source,
+        logs.c.date_evenement,
+        logs.c.type,
+        logs.c.criticite_source,
+        logs.c.donnees_brutes,
     )
     statement = _apply_log_filters(statement, logs, filters)
     order = logs.c.date_evenement.desc() if newest_first else logs.c.date_evenement.asc()
@@ -175,8 +180,14 @@ def count_logs_by_group(
     return [dict(row) for row in database_session.execute(statement).mappings().all()]
 
 
-def find_log_by_id(database_session: Session, tables: InvestigationTables, log_id: UUID) -> dict[str, Any] | None:
-    """Un log complet, avec la référence de l'incident ouvert à partir de lui (s'il y en a un)."""
+def find_log_by_id(
+    database_session: Session, tables: InvestigationTables, log_identifier: UUID | str
+) -> dict[str, Any] | None:
+    """Un log complet, avec la référence de l'incident ouvert à partir de lui (s'il y en a un).
+
+    `log_identifier` : identifiant interne (UUID) OU identifiant FortiAnalyzer (`faz-…`, colonne `identifiant_source`),
+    celui qu'un analyste copie depuis la page Alertes.
+    """
     logs, incidents = tables.logs, tables.incidents
     statement = (
         select(
@@ -190,7 +201,11 @@ def find_log_by_id(database_session: Session, tables: InvestigationTables, log_i
             incidents.c.statut.label("statut_incident"),
         )
         .select_from(logs.outerjoin(incidents, incidents.c.log_id == logs.c.id))
-        .where(logs.c.id == log_id)
+        .where(
+            logs.c.id == log_identifier
+            if isinstance(log_identifier, UUID)
+            else logs.c.identifiant_source == log_identifier.strip()
+        )
     )
     row = database_session.execute(statement).mappings().first()
     return dict(row) if row else None
@@ -364,6 +379,8 @@ def _apply_log_filters(statement: Select, logs: TableClause, filters: LogSearchF
             or_(
                 cast(raw_fields, Text).ilike(pattern, escape="\\"),
                 logs.c.type.ilike(pattern, escape="\\"),
+                # Identifiant FortiAnalyzer (faz-…) affiché sur la page Alertes : l'analyste le colle tel quel.
+                logs.c.identifiant_source.ilike(pattern, escape="\\"),
             )
         )
     return statement

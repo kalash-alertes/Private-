@@ -238,9 +238,22 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
 
 ### Dashboard
 
-- `templates/pages/dashboard.html` : quatre cartes `<a class="stat-card stat-card-link">` (lien vers
-  `/incidents?vue=en_cours`, `/alertes`, `/incidents?vue=traites`), graphique d'activité, répartition par sévérité,
-  liste des incidents ouverts. Aucun chiffre, tendance ou statut de connexion n'est inventé.
+- `templates/pages/dashboard.html`, organisé en **rubriques** (`.dashboard-section`, titre `.dashboard-section-heading`
+  opaque car posé sur la photo de fond) :
+  1. guide repliable `<details class="dashboard-guide">` (4 étapes, fermé par défaut) ;
+  2. rubrique **Incidents** (`#rubrique-incidents`) : cartes `<a class="stat-card stat-card-link">` (ouverts, en retard,
+     traités, temps moyen), puis `.dashboard-incident-grid` = incidents ouverts récents + répartition par sévérité ;
+  3. rubrique **Alertes et logs** (`#rubrique-alertes`) : cartes `<a class="summary-card alert-summary-…">` (à traiter,
+     critique et haute, moyenne, faible et information), graphique d'activité 7 jours, graphique circulaire.
+  Le résumé des alertes était en tête de la page Alertes ; il est calculé par `web_interface/alert_severity_overview.py`
+  (`build_alert_severity_overview`) : hors démonstration, compteurs des logs **reçus** depuis le démarrage (via
+  `backend_gateway.read_raw_syslog_statistics`), en démonstration ceux des alertes en base. Les règles CSS
+  correspondantes sont passées de `alerts.css` à `dashboard.css`. Aucun chiffre n'est inventé.
+- **Pas de détail technique à l'écran** (application déployée pour toute l'équipe) : ni variable d'environnement, ni
+  `.env`, ni commande, ni nom de conteneur, ni modèle ou jetons de l'assistant. Les encadrés explicatifs (Journaux,
+  Logs bruts, Paramètres, Playbooks, journal d'audit) ont été retirés ; les pannes affichent « prévenez un
+  administrateur » et la consigne technique est écrite dans les journaux du service concerné. Test :
+  `test_pages_no_longer_show_developer_details`.
 - Le bandeau de contexte affiche `alert_source_indicator` (`.source-context.alert-source-<mode>`) : les trois modes
   de source (démo, écoute active, écoute inactive) restent visibles sur le dashboard comme sur les autres pages.
 - `static/css/dashboard.css` porte la composition responsive ; les couleurs viennent de `application_theme.css`

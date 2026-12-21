@@ -49,9 +49,12 @@ par la page Alertes du frontend via `backend_gateway.read_raw_syslog_statistics`
 - Direct : `static/js/raw_syslog_feed.js` appelle `/logs-bruts/nouveaux?apres=N&<filtres>` toutes les 3 s. Ce fragment
   (`partials/raw_syslog_feed_update.html`) contient deux `<template>` (nouvelles lignes, bilan) rendus par Jinja2 : le
   script ne fabrique aucun HTML à partir des logs (texte échappé côté serveur). Pause/Reprendre ; pas d'appel quand
-  l'onglet est caché. Si   l'analyste a déplié une ligne ou fait défiler la liste, le script conserve la position de la première ligne visible
-  après insertion **et retrait** des anciennes lignes. `overflow-anchor: none` désactive la compensation native du
-  navigateur pour éviter un double déplacement. Au plus 500 lignes dans la page, sauf si toutes les lignes restantes
+  l'onglet est caché. **Pendant la lecture** (une ligne dépliée, ou liste défilée de plus de 2 px : `isUserReading()`), le script
+  n'insère **rien** : les nouvelles lignes vont dans `pendingEntries` et le bouton « N nouveaux logs · afficher »
+  apparaît à côté de « Pause » (dans l'en-tête, pour ne pas décaler la liste). Un clic insère les lignes et remonte en
+  tête ; revenir en haut sans ligne dépliée les insère aussi. L'ancien recalage par mesure de position
+  (`getBoundingClientRect` contre `scrollTop`) ne tenait pas avec le zoom CSS de l'interface et faisait sauter la
+  lecture. `overflow-anchor: none` reste actif. Au plus 500 lignes dans la page, sauf si toutes les lignes restantes
   sont protégées ; les lignes dépliées et toutes les lignes visibles ne sont jamais retirées (évite un recul forcé
   du défilement lorsque la lecture atteint le bas de la liste). Une réponse arrivée après Pause
   est ignorée sans avancer le curseur : Reprendre redemande les messages encore disponibles en mémoire.

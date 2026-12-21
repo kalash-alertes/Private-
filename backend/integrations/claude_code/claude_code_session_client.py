@@ -238,38 +238,61 @@ def _read_assistant_message_text(message: Any) -> str:
     return " ".join(str(getattr(block, "text", "")) for block in (getattr(message, "content", None) or [])).strip()
 
 
-def _describe_assistant_error(error_code: str, error_detail: str = "") -> str:
-    """Message lisible pour un code d'erreur de Claude Code.
+ADMINISTRATOR_CONTACT_SUFFIX = " Si le problème persiste, prévenez un administrateur."
 
-    Code inconnu (« unknown », nouveau code) : on montre le texte renvoyé par le service, sinon l'analyste ne voit
-    qu'une « erreur inconnue » alors que la cause est écrite (ex. « Claude Code 2.1.121 does not support this model »).
-    """
+# Message montré à l'utilisateur (langage simple, sans détail technique) et consigne technique écrite dans les journaux
+# du worker pour l'administrateur. L'application est utilisée par toute l'équipe : ni nom de variable, ni commande, ni
+# nom de conteneur dans ce que voit l'analyste.
+ASSISTANT_ERROR_EXPLANATIONS = {
+    "authentication_failed": (
+        "L'assistant IA n'est pas connecté à son abonnement pour le moment." + ADMINISTRATOR_CONTACT_SUFFIX,
+        "jeton CLAUDE_CODE_OAUTH_TOKEN absent, expiré ou révoqué : le régénérer avec « claude setup-token », "
+        "le mettre dans le .env puis relancer ia_worker.",
+    ),
+    "billing_error": (
+        "L'abonnement de l'assistant IA ne permet pas cette utilisation." + ADMINISTRATOR_CONTACT_SUFFIX,
+        "erreur de facturation : vérifier l'abonnement Claude du compte utilisé.",
+    ),
+    "rate_limit": (
+        "Limite d'utilisation de l'assistant IA atteinte : réessayez un peu plus tard.",
+        "limite d'utilisation de l'abonnement Claude atteinte.",
+    ),
+    "server_error": (
+        "Le service de l'assistant IA est momentanément indisponible : réessayez dans quelques minutes.",
+        "erreur serveur côté Claude.",
+    ),
+    "invalid_request": (
+        "L'assistant IA n'a pas pu traiter la demande." + ADMINISTRATOR_CONTACT_SUFFIX,
+        "requête refusée (modèle ou réglage invalide : voir AI_ASSISTANT_MODEL).",
+    ),
+}
+UNKNOWN_ASSISTANT_ERROR_MESSAGE = "L'assistant IA n'a pas pu répondre. Réessayez." + ADMINISTRATOR_CONTACT_SUFFIX
+
+
+def _describe_assistant_error(error_code: str, error_detail: str = "") -> str:
+    """Message simple pour l'utilisateur ; la cause technique (code, texte du service) part dans les journaux."""
     detail = error_detail.replace("\n", " ")[:300]
     if "claude_code_version_too_old" in detail or "does not support this model" in detail:
-        return (
-            "La version de Claude Code du conteneur ia_worker est trop ancienne pour ce modèle : mettre à jour "
-            "claude-agent-sdk (requirements.txt) puis reconstruire l'image. Détail : " + detail
+        logger.warning(
+            "Claude Code trop ancien pour ce modèle : mettre à jour claude-agent-sdk (requirements.txt) puis "
+            "reconstruire l'image ia_worker. Détail : %s", detail,
         )
-    return {
-        "authentication_failed": (
-            "Connexion de Claude Code refusée : jeton CLAUDE_CODE_OAUTH_TOKEN absent, expiré ou révoqué. "
-            "Le régénérer avec « claude setup-token » puis relancer ia_worker."
-        ),
-        "billing_error": "L'abonnement Claude ne permet pas cette utilisation (vérifier l'abonnement du compte).",
-        "rate_limit": "Limite d'utilisation de l'abonnement Claude atteinte : réessayer après sa remise à zéro.",
-        "server_error": "Service Claude momentanément indisponible : réessayer dans quelques minutes.",
-        "invalid_request": "Requête refusée par le service Claude (modèle ou réglage invalide : voir AI_ASSISTANT_MODEL).",
-    }.get(error_code, f"Claude Code n'a pas pu répondre : {detail}" if detail else "Claude Code n'a pas pu répondre (erreur inconnue).")
+        return UNKNOWN_ASSISTANT_ERROR_MESSAGE
+    user_message, administrator_instruction = ASSISTANT_ERROR_EXPLANATIONS.get(
+        error_code, (UNKNOWN_ASSISTANT_ERROR_MESSAGE, "erreur non répertoriée.")
+    )
+    logger.warning("Claude Code (%s) : %s Détail : %s", error_code, administrator_instruction, detail or "aucun")
+    return user_message
 
 
 def _describe_result_error(result_text: str | None) -> str:
     detail = (result_text or "").strip().replace("\n", " ")[:200]
     lowered = detail.lower()
     if "login" in lowered or "auth" in lowered or "token" in lowered or "api key" in lowered:
-        return _describe_assistant_error("authentication_failed")
+        return _describe_assistant_error("authentication_failed", detail)
     if "limit" in lowered:
-        return _describe_assistant_error("rate_limit")
-    return f"Claude Code n'a pas pu répondre{f' : {detail}' if detail else ''}."
+        return _describe_assistant_error("rate_limit", detail)
+    return _describe_assistant_error("unknown", detail)
 
 
 def describe_tool_input_for_logs(tool_input: dict[str, Any]) -> str:

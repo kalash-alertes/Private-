@@ -78,7 +78,7 @@ def show_raw_syslog_feed_page(
                 database_session,
                 "logs_bruts",
                 "Logs bruts",
-                "Ce que FortiAnalyzer envoie réellement, en direct, avant le filtre de sévérité. Cliquer sur un log pour voir tous ses champs.",
+                "Les logs envoyés par FortiAnalyzer, en direct.",
             ),
             "feed": feed,
             "filters": filters,

@@ -72,3 +72,5 @@
   .raw-log-summary { grid-column: 2 / -1; }
   .raw-log-details { padding-left: 14px; }
 }
+.raw-feed-pending-button { white-space: nowrap; }
+.raw-feed-pending-button[hidden] { display: none; }

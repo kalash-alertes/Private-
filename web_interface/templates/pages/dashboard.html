@@ -22,7 +22,23 @@
     </div>
   </div>
 
-  <section class="stats-grid" aria-label="Indicateurs clés">
+
+  <details class="dashboard-guide">
+    <summary>{{ icon("circle_help", 17) }} Comment utiliser l'espace de travail <span class="dashboard-guide-chevron">{{ icon("chevron_down", 16) }}</span></summary>
+    <ol>
+      <li><strong>Repérer</strong> les alertes à traiter dans <a href="/alertes">Alertes</a>, classées par type.</li>
+      <li><strong>Ouvrir un incident</strong> depuis une alerte qui le justifie : il reçoit le playbook de sa catégorie.</li>
+      <li><strong>Suivre</strong> les étapes du playbook et la checklist dans la fiche de l'incident, puis le clôturer.</li>
+      <li><strong>Enquêter</strong> avec l'<a href="/ia">Assistant IA</a> : il cherche dans les logs et cite ce qu'il a lu.</li>
+    </ol>
+  </details>
+
+  <section class="dashboard-section" aria-labelledby="rubrique-incidents">
+    <div class="dashboard-section-heading">
+      <h2 id="rubrique-incidents">{{ icon("shield_alert", 19) }} Incidents</h2>
+      <a class="text-button" href="/incidents">Voir tous les incidents {{ icon("chevron_right", 15) }}</a>
+    </div>
+  <div class="stats-grid" aria-label="Indicateurs des incidents">
     <a class="stat-card stat-card-link" href="/incidents?vue=en_cours" aria-label="Voir les incidents ouverts">
       <div class="stat-top"><span class="stat-icon icon-blue">{{ icon("shield_alert", 19) }}</span></div>
       <p class="stat-label">Incidents ouverts</p>
@@ -34,13 +50,13 @@
       </div>
     </a>
 
-    <a class="stat-card stat-card-link" href="/alertes" aria-label="Voir toutes les alertes">
-      <div class="stat-top"><span class="stat-icon icon-orange">{{ icon("triangle_alert", 19) }}</span></div>
-      <p class="stat-label">Alertes à traiter</p>
-      <div class="stat-value">{{ dashboard.nombre_alertes_a_traiter | number }} <span class="stat-unit">alertes</span></div>
-      <div class="stat-footer"><span class="footer-dot orange-dot"></span><span>Voir toutes les alertes</span>{{ icon("chevron_right", 14) }}</div>
-    </a>
 
+    <a class="stat-card stat-card-link" href="/incidents?vue=en_cours" aria-label="Voir les incidents en retard">
+      <div class="stat-top"><span class="stat-icon icon-orange">{{ icon("clock3", 19) }}</span></div>
+      <p class="stat-label">Incidents en retard</p>
+      <div class="stat-value">{{ dashboard.nombre_incidents_ouverts_delai_depasse | number }} <span class="stat-unit">en retard</span></div>
+      <div class="stat-footer"><span class="footer-dot {{ 'red-dot' if dashboard.nombre_incidents_ouverts_delai_depasse else 'green-dot' }}"></span><span>Délai de traitement dépassé</span>{{ icon("chevron_right", 14) }}</div>
+    </a>
     <a class="stat-card stat-card-link" href="/incidents?vue=traites" aria-label="Voir les incidents traités">
       <div class="stat-top"><span class="stat-icon icon-green">{{ icon("shield_check", 19) }}</span></div>
       <p class="stat-label">Incidents traités</p>
@@ -54,23 +70,45 @@
       <div class="stat-value">{{ dashboard.temps_moyen_traitement_minutes | duration }}</div>
       <div class="stat-footer"><span class="footer-dot purple-dot"></span><span>Voir les incidents traités</span>{{ icon("chevron_right", 14) }}</div>
     </a>
-  </section>
+  </div>
 
-  <section class="middle-grid">
-    <article class="panel chart-panel">
-      <div class="panel-header">
-        <div>
-          <h2>Activité des alertes</h2>
-          <p>Alertes détectées et incidents traités, 7 derniers jours</p>
+
+  <div class="dashboard-incident-grid">
+    <section class="panel incidents-panel">
+    <div class="panel-header incidents-header">
+      <div>
+        <div class="title-with-count">
+          <h2>Incidents ouverts récents</h2>
+          <span class="table-count">{{ recent_open_incidents.total }}</span>
         </div>
+        <p>Les plus récents d'abord</p>
       </div>
-      <div class="chart-legend">
-        <span><i class="legend-blue"></i> Alertes détectées</span>
-        <span><i class="legend-teal"></i> Incidents traités</span>
-      </div>
-      <div class="chart-wrap">{{ activity_chart_svg }}</div>
-    </article>
-
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>INCIDENT</th><th>SÉVÉRITÉ</th><th>STATUT</th><th>DÉLAI</th><th>RESPONSABLE</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for incident in recent_open_incidents.items %}
+            <tr class="clickable-row">
+              <td>
+                <a class="row-link incident-title" href="/incidents/{{ incident.id }}">{{ incident.titre }}</a>
+                <div class="incident-id">{{ incident.reference }} · {{ incident.categorie }}</div>
+              </td>
+              <td>{{ severity_pill(incident.criticite_actuelle) }}</td>
+              <td>{{ incident_status_pill(incident.statut) }}</td>
+              <td>{{ deadline_badge(incident) }}</td>
+              <td>{{ assignee_badge(incident.assigne_a) }}</td>
+              <td><span class="row-more">{{ icon("chevron_right", 17) }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="empty-state">Aucun incident ouvert.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    </section>
     <article class="panel severity-panel">
       <div class="panel-header">
         <div>
@@ -108,43 +146,58 @@
         </span>
       </div>
     </article>
+  </div>
   </section>
 
-  <section class="panel incidents-panel">
-    <div class="panel-header incidents-header">
-      <div>
-        <div class="title-with-count">
-          <h2>Incidents ouverts récents</h2>
-          <span class="table-count">{{ recent_open_incidents.total }}</span>
-        </div>
-        <p>Les plus récents d'abord</p>
-      </div>
-      <a class="text-button" href="/incidents">Voir tous les incidents {{ icon("chevron_right", 15) }}</a>
+  <section class="dashboard-section" aria-labelledby="rubrique-alertes">
+    <div class="dashboard-section-heading">
+      <h2 id="rubrique-alertes">{{ icon("bell", 19) }} Alertes et logs</h2>
+      <a class="text-button" href="/alertes">Voir les alertes {{ icon("chevron_right", 15) }}</a>
     </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th>INCIDENT</th><th>SÉVÉRITÉ</th><th>STATUT</th><th>DÉLAI</th><th>RESPONSABLE</th><th>MIS À JOUR</th><th></th></tr>
-        </thead>
-        <tbody>
-          {% for incident in recent_open_incidents.items %}
-            <tr class="clickable-row">
-              <td>
-                <a class="row-link incident-title" href="/incidents/{{ incident.id }}">{{ incident.titre }}</a>
-                <div class="incident-id">{{ incident.reference }} · {{ incident.categorie }}</div>
-              </td>
-              <td>{{ severity_pill(incident.criticite_actuelle) }}</td>
-              <td>{{ incident_status_pill(incident.statut) }}</td>
-              <td>{{ deadline_badge(incident) }}</td>
-              <td>{{ assignee_badge(incident.assigne_a) }}</td>
-              <td class="time-cell">{{ incident.updated_at | display_datetime }}</td>
-              <td><span class="row-more">{{ icon("chevron_right", 17) }}</span></td>
-            </tr>
-          {% else %}
-            <tr><td colspan="7" class="empty-state">Aucun incident ouvert.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    {% set counts = alert_overview.severity_counts %}
+    <div class="summary-cards alert-summary-cards" aria-label="Alertes par niveau">
+      <a class="summary-card alert-summary-total" href="/alertes">
+        <span>À traiter {{ icon("bell", 18) }}</span>
+        <strong>{{ dashboard.nombre_alertes_a_traiter | number }}</strong>
+        <small>sur {{ dashboard.nombre_alertes | number }} alerte(s) enregistrée(s)</small>
+      </a>
+      <a class="summary-card alert-summary-critical" href="/alertes?criticite=critique">
+        <span>Critique et haute {{ icon("circle_alert", 18) }}</span>
+        <strong>{{ counts.critical | number }}</strong>
+        <small>{{ "logs reçus" if alert_overview.counts_are_received_logs else "alertes" }}</small>
+      </a>
+      <a class="summary-card alert-summary-medium" href="/alertes?criticite=moyenne">
+        <span>Moyenne {{ icon("clock3", 18) }}</span>
+        <strong>{{ counts.medium | number }}</strong>
+        <small>{{ "logs reçus" if alert_overview.counts_are_received_logs else "alertes" }}</small>
+      </a>
+      <a class="summary-card alert-summary-low" href="/logs-bruts">
+        <span>Faible et information {{ icon("circle_check", 18) }}</span>
+        <strong>{{ counts.low | number }}</strong>
+        <small>{{ "logs reçus" if alert_overview.counts_are_received_logs else "alertes" }}</small>
+      </a>
+    </div>
+    <div class="dashboard-alert-grid">
+      <article class="panel chart-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Activité des alertes</h2>
+          <p>Alertes détectées et incidents traités, 7 derniers jours</p>
+        </div>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-blue"></i> Alertes détectées</span>
+        <span><i class="legend-teal"></i> Incidents traités</span>
+      </div>
+      <div class="chart-wrap">{{ activity_chart_svg }}</div>
+    </article>
+      <article class="panel alert-chart-panel alert-pie-panel">
+        <div class="panel-header"><div><h2>Répartition par niveau</h2><p>{{ "Logs reçus depuis le démarrage" if alert_overview.counts_are_received_logs else "Alertes enregistrées" }}</p></div></div>
+        <div class="alert-donut-content">
+          {{ alert_overview.donut_chart_svg }}
+          {% if not counts.total %}<p class="alert-chart-empty">Rien à répartir pour l'instant.</p>{% endif %}
+        </div>
+      </article>
     </div>
   </section>
 {% endblock %}

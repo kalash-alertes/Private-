@@ -73,3 +73,9 @@ heure et par poste, et volume par jour pour toute l'équipe (le haut de l'onglet
 
 Bon à savoir : les extraits de logs lus par Claude (adresses IP, noms d'utilisateurs) sont envoyés au service Claude
 d'Anthropic pour produire la réponse.
+
+## Retrouver un log précis
+
+Vous pouvez coller dans votre question l'identifiant d'un log tel qu'il apparaît sur la page Alertes (il commence
+par `faz-`) : l'assistant lit directement ce log, puis l'explique et regarde son contexte. Si l'assistant ne peut
+pas répondre (abonnement, panne), il l'affiche simplement ; le détail technique est réservé à l'administrateur.

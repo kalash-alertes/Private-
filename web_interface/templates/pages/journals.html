@@ -7,29 +7,11 @@
   {% set configuration = collection_configuration %}
   <section class="logs-intro">
     <div>
-      <div class="logs-eyebrow">{{ icon("activity", 14) }} SOURCE DES ALERTES</div>
-      <h2>{% if configuration.est_en_mode_demo %}Mode démonstration{% else %}Réception syslog FortiAnalyzer{% endif %}</h2>
+      <h2>Réception des logs FortiAnalyzer</h2>
       <p>
-        {% if configuration.est_en_mode_demo %}
-          Les alertes sont <b>inventées</b> (APP_IS_IN_DEMO=true). Pour recevoir les vrais logs : configurer le transfert
-          syslog dans FortiAnalyzer vers ce poste, mettre APP_IS_IN_DEMO=false dans le .env, puis redémarrer l'application.
-        {% else %}
-          {% if configuration.est_a_l_ecoute %}<b>À l'écoute</b>{% else %}<b>Écoute inactive</b>{% endif %}
-          sur {{ configuration.adresse_ecoute or "—" }}:{{ configuration.port_ecoute or "—" }}
-          ({{ configuration.protocoles | join(", ") or "aucun protocole" }})
-          · émetteurs : {{ configuration.emetteurs_autorises | join(", ") if configuration.emetteurs_autorises else "tous acceptés" }}
-          {% if configuration.reception %}
-            <br>Depuis le démarrage : {{ configuration.reception.nb_messages_acceptes | number }} log(s) reçu(s),
-            {{ configuration.reception.nb_logs_en_attente | number }} en attente de collecte
-            {% if configuration.reception.nb_messages_emetteur_refuse %}· {{ configuration.reception.nb_messages_emetteur_refuse | number }} refusé(s) (émetteur non autorisé){% endif %}
-            {% if configuration.reception.nb_messages_illisibles %}· {{ configuration.reception.nb_messages_illisibles | number }} illisible(s){% endif %}
-            {% if configuration.reception.nb_messages_perdus_file_pleine %}· <b>{{ configuration.reception.nb_messages_perdus_file_pleine | number }} perdu(s), file pleine</b>{% endif %}
-            {% if configuration.reception.nb_datagrammes_udp_perdus_par_le_systeme %}· <b>{{ configuration.reception.nb_datagrammes_udp_perdus_par_le_systeme | number }} datagramme(s) UDP perdu(s) par le système</b> (tampon plein, avant l'application){% endif %}.
-            <a href="/logs-bruts">Voir les logs bruts et la répartition par niveau</a>.
-          {% endif %}
-        {% endif %}
-        <br>{% if configuration.severite_minimale == "information" %}Tous les niveaux de sévérité sont enregistrés{% else %}Sévérité minimale enregistrée : {{ configuration.severite_minimale | criticality_label }} et plus (les niveaux inférieurs sont écartés){% endif %} ·
-        {% if configuration.intervalle_collecte_secondes > 0 %}collecte automatique toutes les {{ configuration.intervalle_collecte_secondes | round | int }} s{% else %}collecte automatique désactivée{% endif %}.
+        {% if configuration.est_en_mode_demo %}Mode démonstration : les alertes affichées sont fictives.
+        {% elif configuration.est_a_l_ecoute %}Les logs sont reçus en continu.
+        {% else %}La réception des logs est arrêtée.{% endif %}
       </p>
     </div>
     <div class="collection-actions">
@@ -43,19 +25,13 @@
   {% if configuration.parametres_manquants or configuration.erreur_reception %}
     <div class="alert-banner alert-banner-error" role="alert">
       {{ icon("circle_alert", 17) }}
-      <div>
-        <strong>Réception syslog inactive</strong>
-        <p>
-          {% if configuration.parametres_manquants %}À corriger dans le fichier .env : {{ configuration.parametres_manquants | join(", ") }}.{% else %}{{ configuration.erreur_reception }}{% endif %}
-          Puis redémarrer : <code>wsl docker compose up -d</code>.
-        </p>
-      </div>
+      <div><strong>Réception des logs arrêtée</strong><p>Aucun nouveau log n'arrive. Prévenez un administrateur.</p></div>
     </div>
   {% endif %}
 
   <section class="panel logs-list-panel">
     <div class="panel-header logs-list-header">
-      <div><h2>Historique des collectes</h2><p>Chaque passage est enregistré, même en cas d'échec. Une alerte déjà connue n'est jamais recréée (« ignorée »).</p></div>
+      <div><h2>Historique des collectes</h2></div>
       <span class="logs-count">{{ import_runs_page.total }} exécution(s)</span>
     </div>
     <form class="logs-toolbar" method="get" action="/journaux">

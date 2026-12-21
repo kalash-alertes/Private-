@@ -84,8 +84,16 @@ class CountLogsInput(LogFiltersInput):
 
 
 class ReadLogInput(BaseModel):
+    """Identifiant interne (UUID) ou identifiant FortiAnalyzer (`faz-…`, affiché sur la page Alertes)."""
+
     model_config = ConfigDict(extra="forbid")
-    identifiant: UUID
+    identifiant: str = Field(min_length=1, max_length=255)
+
+    def to_log_identifier(self) -> UUID | str:
+        try:
+            return UUID(self.identifiant.strip())
+        except ValueError:
+            return self.identifiant.strip()
 
 
 class IncidentStatusInput(StrEnum):
@@ -167,6 +175,7 @@ def _run_search_logs(database_session: Session, tables: InvestigationTables, too
     logs = [
         {
             "identifiant": str(row["id"]),
+            "identifiant_fortianalyzer": row["identifiant_source"],
             "date": _format_datetime(row["date_evenement"]),
             "type": row["type"],
             "criticite": row["criticite_source"],
@@ -211,7 +220,7 @@ def _run_count_logs(database_session: Session, tables: InvestigationTables, tool
 
 
 def _run_read_log(database_session: Session, tables: InvestigationTables, tool_input: ReadLogInput):
-    row = repository.find_log_by_id(database_session, tables, tool_input.identifiant)
+    row = repository.find_log_by_id(database_session, tables, tool_input.to_log_identifier())
     if row is None:
         return ToolExecutionResult(
             content_for_claude=json.dumps({"erreur": "Aucun log avec cet identifiant."}, ensure_ascii=False),
@@ -224,6 +233,7 @@ def _run_read_log(database_session: Session, tables: InvestigationTables, tool_i
         selected_fields[str(field_name)[:64]] = _sanitize_value(raw_fields[field_name], LOG_DETAIL_TEXT_VALUE_MAXIMUM_LENGTH)
     log = {
         "identifiant": str(row["id"]),
+        "identifiant_fortianalyzer": row["identifiant_source"],
         "date": _format_datetime(row["date_evenement"]),
         "type": row["type"],
         "criticite": row["criticite_source"],
@@ -358,7 +368,11 @@ INVESTIGATION_TOOLS: tuple[InvestigationTool, ...] = (
     ),
     InvestigationTool(
         name="lire_log",
-        description="Lit un log complet (tous ses champs, valeurs tronquées à 500 caractères) à partir de son identifiant.",
+        description=(
+            "Lit un log complet (tous ses champs, valeurs tronquées à 500 caractères) à partir de son identifiant : "
+            "l'identifiant interne (UUID) OU l'identifiant FortiAnalyzer « faz-… » que l'analyste copie depuis la "
+            "page Alertes."
+        ),
         input_model=ReadLogInput,
         run=_run_read_log,
         describe_for_analyst=lambda tool_input: f"Lecture du log {str(tool_input.identifiant)[:8]}…",

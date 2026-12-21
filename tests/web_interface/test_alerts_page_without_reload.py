@@ -66,7 +66,7 @@ def test_alert_counters_come_from_the_backend_process(web_client, monkeypatch) -
     calls = []
     monkeypatch.setattr(backend_gateway, "read_raw_syslog_statistics", lambda: calls.append(1) or backend_statistics)
     try:
-        page = web_client.get("/alertes").text
+        page = web_client.get("/").text
     finally:
         get_application_settings.cache_clear()
 

@@ -16,16 +16,6 @@
   {% include "partials/settings_tabs.html" %}
 
   <section class="playbooks-page">
-    <div class="playbooks-notice">
-      {{ icon("shield_check", 19) }}
-      <div>
-        <strong>Procédures sourcées</strong>
-        <p>Chaque playbook cite sa source (documentation officielle, procédure interne validée). Un playbook associé à une
-          catégorie est attribué automatiquement aux nouveaux incidents de cette catégorie. Aucune action n'est exécutée
-          automatiquement sur l'infrastructure.</p>
-      </div>
-    </div>
-
     <form class="playbooks-search" method="get" action="/parametres/playbooks" role="search">
       {{ icon("search", 17) }}
       <input name="recherche" value="{{ search_text }}" placeholder="Rechercher un playbook..." aria-label="Rechercher un playbook" maxlength="255">

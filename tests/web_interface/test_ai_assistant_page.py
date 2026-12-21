@@ -46,8 +46,8 @@ def test_page_has_strict_content_security_policy_and_sets_no_identity_cookie(web
     assert "soc_ia_utilisateur" not in response.cookies
     assert "connect-src 'self'" in response.headers["content-security-policy"]
     assert "img-src 'self' data:" in response.headers["content-security-policy"]
-    # Sans worker actif, l'analyste le voit tout de suite.
-    assert "ia_worker" in response.text
+    # Sans worker actif, l'analyste le voit tout de suite, en langage simple (pas de nom de conteneur).
+    assert "momentanément indisponible" in response.text and "ia_worker" not in response.text
 
 
 def test_question_is_stored_and_answer_streamed_until_finished(web_client, database_session) -> None:

@@ -6,67 +6,10 @@
 {% endblock %}
 
 {% block page_body %}
-  <section class="summary-cards alert-summary-cards" aria-label="Résumé des alertes par sévérité">
-    <article class="summary-card alert-summary-critical">
-      <span>Critique {{ icon("circle_alert", 18) }}</span>
-      <strong>{{ severity_counts.critical | number }}</strong>
-      <small>Critiques et hautes{% if charts_show_received_logs %} · reçues depuis le démarrage{% endif %}</small>
-    </article>
-    <article class="summary-card alert-summary-medium">
-      <span>Moyenne {{ icon("clock3", 18) }}</span>
-      <strong>{{ severity_counts.medium | number }}</strong>
-      <small>{% if charts_show_received_logs %}Reçues depuis le démarrage{% else %}Alertes de niveau moyen{% endif %}</small>
-    </article>
-    <article class="summary-card alert-summary-low">
-      <span>Faible {{ icon("circle_check", 18) }}</span>
-      <strong>{{ severity_counts.low | number }}</strong>
-      {% if charts_show_received_logs %}
-        <small>Faibles et informatives reçues · compteur informatif{% if not is_low_case_collected %} · non enregistrées{% endif %}</small>
-      {% elif is_low_case_collected %}
-        <small>Faibles et informatives</small>
-      {% else %}
-        <small>Non collectées (seuil : {{ minimum_collected_criticality | criticality_label }} et plus)</small>
-      {% endif %}
-    </article>
-    <article class="summary-card alert-summary-total">
-      <span>Total des alertes{% if charts_show_received_logs %} en base{% endif %} {{ icon("bell", 18) }}</span>
-      <strong>{{ alert_counts.total | number }}</strong>
-      <small>{{ alert_counts.a_traiter | number }} à traiter</small>
-    </article>
-  </section>
-
-  <section class="alert-charts-grid" aria-label="Graphiques des alertes">
-    <article class="panel alert-chart-panel">
-      <div class="panel-header">
-        <div><h2>{% if charts_show_received_logs %}Logs reçus par niveau{% else %}Alertes par niveau{% endif %}</h2><p>{% if charts_show_received_logs %}Depuis le démarrage de l'écoute, avant filtrage.{% else %}Nombre d'alertes classées par sévérité.{% endif %}</p></div>
-      </div>
-      <div class="alert-chart-content">
-        {{ alert_charts.bars }}
-        <ul class="alert-chart-legend" aria-label="Détail des alertes par niveau">
-          <li><span class="alert-legend-marker alert-legend-critical"></span><span>Critique</span><strong>{{ severity_counts.critical | number }}</strong></li>
-          <li><span class="alert-legend-marker alert-legend-medium"></span><span>Moyenne</span><strong>{{ severity_counts.medium | number }}</strong></li>
-          <li><span class="alert-legend-marker alert-legend-low"></span><span>Faible</span><strong>{{ severity_counts.low | number }}</strong></li>
-        </ul>
-      </div>
-    </article>
-    <article class="panel alert-chart-panel alert-pie-panel">
-      <div class="panel-header">
-        <div><h2>Répartition circulaire</h2><p>{% if charts_show_received_logs %}Part de chaque niveau parmi les messages reçus de niveau reconnu.{% else %}Part de chaque niveau parmi toutes les alertes.{% endif %}</p></div>
-      </div>
-      <div class="alert-donut-content">
-        {{ alert_charts.donut }}
-        {% if not severity_counts.total %}
-          <p class="alert-chart-empty">{% if charts_show_received_logs %}Aucun message reçu de niveau reconnu.{% else %}Aucune alerte à répartir.{% endif %}</p>
-        {% endif %}
-      </div>
-    </article>
-  </section>
-
   <section class="panel incidents-panel">
     <div class="panel-header incidents-header">
       <div>
         <div class="title-with-count"><h2>Liste des alertes</h2><span class="table-count">{{ filtered_alert_total }}</span></div>
-        <p>Rubriques classées par nombre d'alertes décroissant. Déroulez un type pour voir ses alertes, les plus récentes d'abord.</p>
       </div>
     </div>
     <form class="table-toolbar" method="get" action="/alertes">

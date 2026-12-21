@@ -26,7 +26,7 @@
         {% for search in message.recherches %}
           <li{% if search.message_erreur %} class="is-error"{% endif %}>
             <span>{{ search.libelle }}</span>
-            <small>{{ search.nombre_resultats | number }} résultat{{ "s" if search.nombre_resultats > 1 }} · {{ search.duree_millisecondes }} ms{% if search.message_erreur %} · {{ search.message_erreur }}{% endif %}</small>
+            <small>{{ search.nombre_resultats | number }} résultat{{ "s" if search.nombre_resultats > 1 }}{% if search.message_erreur %} · {{ search.message_erreur }}{% endif %}</small>
           </li>
         {% endfor %}
       </ul>
@@ -38,9 +38,6 @@
       {{ message.references_verifiees | length }} log{{ "s" if message.references_verifiees | length > 1 }} cité{{ "s" if message.references_verifiees | length > 1 }} et vérifié{{ "s" if message.references_verifiees | length > 1 }}
       {% if message.references_inconnues %} · <strong>{{ message.references_inconnues | length }} référence{{ "s" if message.references_inconnues | length > 1 }} non vérifiée{{ "s" if message.references_inconnues | length > 1 }}</strong> (jamais lue par une recherche : à contrôler){% endif %}
     </p>
-  {% endif %}
-  {% if message.modele %}
-    <p class="ai-answer-meta">{{ message.modele }} · {{ (message.jetons_entree + message.jetons_sortie) | number }} jetons</p>
   {% endif %}
 {% endmacro %}
 

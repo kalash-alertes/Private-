@@ -104,7 +104,7 @@ donne un mot de passe depuis `AI_DATABASE_READER_PASSWORD` / `AI_DATABASE_WRITER
 | `resumer_base` | Volume, période, criticités, incidents par statut | — |
 | `rechercher_logs` | Logs filtrés (texte, criticité min., type, IP, utilisateur, période) | 50 lignes max |
 | `compter_logs` | Total et regroupement (type, criticité, IP, utilisateur, action, statut, description, jour, heure) | 50 groupes max |
-| `lire_log` | Un log complet + incident lié | 80 champs, 500 caractères par valeur |
+| `lire_log` | Un log complet + incident lié, par identifiant interne (UUID) **ou** identifiant FortiAnalyzer `faz-…` (colonne `identifiant_source`, celui affiché sur la page Alertes) | 80 champs, 500 caractères par valeur |
 | `rechercher_incidents` | Par statut, criticité, texte ou numéro INC | 50 lignes max |
 | `lister_playbooks` / `lire_playbook` | Procédures avec leur **source** | seule origine autorisée d'une procédure |
 
@@ -169,3 +169,20 @@ API JSON (backend) : `/api/ia/questions`, `/api/ia/conversations`, `/api/ia/conv
 - Consommation : `SELECT date_trunc('day', created_at), sum(jetons_entree + jetons_sortie) FROM ia_messages GROUP BY 1;`
 - Audit : `SELECT m.created_at, a.libelle, a.nombre_resultats FROM ia_appels_outils a JOIN ia_messages m ON m.id = a.message_id ORDER BY 1 DESC;`
 - Écouter les signaux à la main : `docker compose exec database psql -U soc -d soc_incidents -c "LISTEN ia_fragment"`.
+
+## Identifiants de log donnés par l'analyste (2026-12-21)
+
+Un log a deux identifiants : l'UUID interne et l'identifiant FortiAnalyzer `faz-…` (empreinte calculée à la collecte,
+colonne `logs.identifiant_source`, déjà exposée par la vue en lecture seule). Avant, un analyste qui collait le `faz-…`
+lu sur la page Alertes obtenait « log introuvable » : la recherche texte ne regardait que `donnees_brutes` et `type`.
+Désormais `lire_log` accepte les deux formes (`ReadLogInput.to_log_identifier`), la recherche texte inclut
+`identifiant_source`, et les résultats renvoient `identifiant_fortianalyzer`. Les citations `[log:…]` restent sur
+l'UUID. Test : `test_log_can_be_read_and_searched_by_its_fortianalyzer_identifier`.
+
+## Messages d'erreur affichés (2026-12-21)
+
+L'écran ne montre que des phrases simples (« L'assistant IA n'est pas connecté à son abonnement pour le moment. Si le
+problème persiste, prévenez un administrateur. »). La consigne technique (jeton `CLAUDE_CODE_OAUTH_TOKEN`,
+`claude setup-token`, version de `claude-agent-sdk`, texte d'erreur du service) est écrite en `WARNING` dans les
+journaux d'`ia_worker` : `wsl docker compose logs ia_worker`. Le modèle et le nombre de jetons de chaque réponse sont
+toujours enregistrés en base mais ne sont plus affichés.

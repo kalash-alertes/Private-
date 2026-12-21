@@ -9,20 +9,19 @@
   {% if statistics.est_en_mode_demo %}
     <div class="alert-banner" role="status">
       {{ icon("circle_help", 17) }}
-      <div><strong>Mode démonstration</strong><p>Aucune réception syslog en démonstration : les logs bruts n'apparaissent qu'avec APP_IS_IN_DEMO=false.</p></div>
+      <div><strong>Mode démonstration</strong><p>Aucun log brut n'est reçu en démonstration.</p></div>
     </div>
   {% elif not statistics.est_a_l_ecoute %}
     <div class="alert-banner alert-banner-error" role="alert">
       {{ icon("circle_alert", 17) }}
-      <div><strong>Réception syslog inactive</strong><p>Aucun log ne peut arriver : voir la page <a href="/journaux">Journaux</a>.</p></div>
+      <div><strong>Réception des logs arrêtée</strong><p>Aucun log ne peut arriver pour l'instant.</p></div>
     </div>
   {% endif %}
 
   <section class="panel raw-feed-statistics-panel">
     <div class="panel-header">
       <div>
-        <h2>{{ icon("gauge", 15) }} Reçus contre enregistrés</h2>
-        <p>Depuis le démarrage de l'écoute. La base ne garde que les niveaux au-dessus du seuil (LOG_COLLECTION_MINIMUM_CRITICALITY) : c'est la principale différence avec la vue de FortiAnalyzer.</p>
+        <h2>{{ icon("gauge", 15) }} Reçus et enregistrés par niveau</h2>
       </div>
     </div>
     <div id="raw-feed-statistics">{{ raw_syslog_feed_statistics(statistics) }}</div>
@@ -32,7 +31,7 @@
     <div class="panel-header logs-list-header">
       <div>
         <h2>Flux en direct</h2>
-        <p>Les {{ statistics.capacite_affichage | number }} derniers messages sont gardés en mémoire (rien de cette liste n'est écrit en base). Cliquer sur une ligne pour la déplier.</p>
+        <p>Cliquez sur une ligne pour la déplier.</p>
       </div>
       <div class="raw-feed-live-controls">
         <span class="raw-feed-live-state" id="raw-feed-live-state"><span></span>En direct</span>

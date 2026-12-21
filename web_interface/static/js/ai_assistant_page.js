@@ -287,7 +287,7 @@
         label.textContent = search.libelle;
         const detail = document.createElement("small");
         detail.textContent = search.nombre_resultats + (search.nombre_resultats > 1 ? " résultats" : " résultat")
-          + " · " + search.duree_millisecondes + " ms" + (search.message_erreur ? " · " + search.message_erreur : "");
+          + (search.message_erreur ? " · " + search.message_erreur : "");
         item.append(label, detail);
         list.appendChild(item);
       });
@@ -307,13 +307,7 @@
       check.textContent = text;
       footer.appendChild(check);
     }
-    if (finalMessage.modele) {
-      const meta = document.createElement("p");
-      meta.className = "ai-answer-meta";
-      const tokenCount = (finalMessage.jetons_entree || 0) + (finalMessage.jetons_sortie || 0);
-      meta.textContent = finalMessage.modele + " · " + tokenCount.toLocaleString("fr-FR") + " jetons";
-      footer.appendChild(meta);
-    }
+    // Modèle et nombre de jetons : informations techniques, gardées en base mais plus affichées.
   }
 
   /* ---------- Réception de la réponse ---------- */

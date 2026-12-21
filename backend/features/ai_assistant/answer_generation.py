@@ -164,7 +164,7 @@ def generate_answer(answer_message_id: UUID, context: AnswerGenerationContext) -
         logger.exception("Échec inattendu pendant la rédaction de la réponse %s", answer_message_id)
         _fail_answer(
             context, answer_message_id, fragment_writer,
-            "Erreur interne du service IA pendant la rédaction (détail dans les journaux du conteneur ia_worker).",
+            "Erreur interne de l'assistant IA pendant la rédaction. Réessayez ; si le problème persiste, prévenez un administrateur.",
         )
 
 

@@ -1,7 +1,7 @@
 // Page « Logs bruts » : ajoute en tête de liste les messages arrivés depuis le dernier passage, toutes les
 // REFRESH_INTERVAL_MILLISECONDS, et met à jour le bilan par niveau. Le HTML vient du serveur (fragment Jinja2,
 // texte des logs échappé) : ce script ne fabrique aucun contenu à partir des logs.
-// Les lignes dépliées restent dépliées : seules de nouvelles lignes sont insérées au-dessus.
+// Pendant la lecture (ligne dépliée ou liste défilée), rien ne bouge : les nouveaux logs attendent derrière un bouton.
 (function () {
   "use strict";
 
@@ -22,6 +22,58 @@
   let lastNumber = Number(entriesContainer.dataset.lastNumber || 0);
   let isPaused = false;
   let isRequestInProgress = false;
+
+  let pendingEntries = [];
+
+  // Bouton affiché quand des logs attendent : un clic les insère et remonte en tête.
+  const pendingButton = document.createElement("button");
+  pendingButton.type = "button";
+  pendingButton.className = "button button-primary button-small raw-feed-pending-button";
+  pendingButton.hidden = true;
+  // Placé à côté de « Pause » (en-tête du panneau) : son apparition ne décale pas la liste en cours de lecture.
+  pauseButton.parentNode.insertBefore(pendingButton, pauseButton);
+  pendingButton.addEventListener("click", () => {
+    insertPendingEntries();
+    entriesContainer.scrollTop = 0;
+  });
+
+  // Lecture en cours = une ligne dépliée ou la liste défilée. Insérer des lignes à ce moment-là déplaçait ce
+  // qu'on lisait (le recalage par mesure de position ne tenait pas avec le zoom de l'interface) : on n'insère
+  // donc RIEN pendant la lecture, les nouveaux logs attendent derrière le bouton « N nouveaux logs ».
+  function isUserReading() {
+    return entriesContainer.scrollTop > 2 || entriesContainer.querySelector("details[open]") !== null;
+  }
+
+  function showPendingButton() {
+    const count = pendingEntries.length;
+    pendingButton.hidden = count === 0;
+    pendingButton.textContent = count + (count > 1 ? " nouveaux logs" : " nouveau log") + " · afficher";
+  }
+
+  function insertPendingEntries() {
+    for (const newEntry of pendingEntries.slice().reverse()) {
+      newEntry.classList.add("raw-log-new");
+      entriesContainer.prepend(newEntry);
+      window.setTimeout(() => newEntry.classList.remove("raw-log-new"), NEW_ENTRY_HIGHLIGHT_MILLISECONDS);
+    }
+    pendingEntries = [];
+    showPendingButton();
+    const closedEntries = Array.from(entriesContainer.querySelectorAll("details:not([open])"));
+    let excessCount = entriesContainer.children.length - MAXIMUM_ENTRIES_DISPLAYED;
+    while (excessCount > 0 && closedEntries.length > 0) {
+      closedEntries.pop().remove();
+      excessCount -= 1;
+    }
+    emptyMessage.hidden = entriesContainer.children.length > 0;
+  }
+
+  // Fin de lecture (liste remontée en haut, plus rien de déplié) : les logs en attente s'affichent seuls.
+  entriesContainer.addEventListener("scroll", () => {
+    if (pendingEntries.length > 0 && !isUserReading()) insertPendingEntries();
+  });
+  entriesContainer.addEventListener("toggle", () => {
+    if (pendingEntries.length > 0 && !isUserReading()) insertPendingEntries();
+  }, true);
 
   function buildUpdateUrl() {
     const updateUrl = new URL(entriesContainer.dataset.updateUrl, window.location.origin);
@@ -51,36 +103,16 @@
       const updateRoot = fragment.querySelector("[data-last-number]");
       lastNumber = Number(updateRoot.dataset.lastNumber || lastNumber);
       const newEntries = Array.from(fragment.querySelector('template[data-role="entries"]').content.children);
-      // Ancrer la ligne visible, pas la hauteur totale : le retrait d'anciennes lignes peut aussi la déplacer.
-      const isReading = entriesContainer.scrollTop > 0 || entriesContainer.querySelector("details[open]") !== null;
-      const containerBounds = entriesContainer.getBoundingClientRect();
-      const visibleEntries = new Set(isReading ? Array.from(entriesContainer.children).filter(entry => {
-        const bounds = entry.getBoundingClientRect();
-        return bounds.bottom > containerBounds.top && bounds.top < containerBounds.bottom;
-      }) : []);
-      const readingAnchor = visibleEntries.values().next().value;
-      const anchorTopBeforeInsertion = readingAnchor ? readingAnchor.getBoundingClientRect().top : 0;
-      // Le serveur renvoie le plus récent d'abord : insérer dans l'ordre inverse garde ce tri en tête de liste.
-      for (const newEntry of newEntries.reverse()) {
-        newEntry.classList.add("raw-log-new");
-        entriesContainer.prepend(newEntry);
-        window.setTimeout(() => newEntry.classList.remove("raw-log-new"), NEW_ENTRY_HIGHLIGHT_MILLISECONDS);
+      // Le serveur renvoie le plus récent d'abord ; la file d'attente garde le même ordre (plus récent en tête).
+      pendingEntries = newEntries.concat(pendingEntries).slice(0, MAXIMUM_ENTRIES_DISPLAYED);
+      if (isUserReading()) {
+        showPendingButton();
+      } else {
+        insertPendingEntries();
       }
-      // Garder toute la zone lue : retirer son bas réduirait la hauteur et forcerait le navigateur à remonter.
-      const closedEntries = Array.from(entriesContainer.querySelectorAll("details:not([open])"))
-        .filter(entry => !visibleEntries.has(entry));
-      let excessCount = entriesContainer.children.length - MAXIMUM_ENTRIES_DISPLAYED;
-      while (excessCount > 0 && closedEntries.length > 0) {
-        closedEntries.pop().remove();
-        excessCount -= 1;
-      }
-      emptyMessage.hidden = entriesContainer.children.length > 0;
       statisticsContainer.replaceChildren(
         ...fragment.querySelector('template[data-role="statistics"]').content.childNodes
       );
-      if (readingAnchor) {
-        entriesContainer.scrollTop += readingAnchor.getBoundingClientRect().top - anchorTopBeforeInsertion;
-      }
       showLiveState("En direct", "");
     } catch (fetchError) {
       showLiveState("Connexion perdue, nouvel essai...", "raw-feed-live-error");

@@ -190,20 +190,14 @@ def read_assistant_state(
         remaining_tokens = max(settings.ai_assistant_daily_token_budget - used_tokens, 0)
 
     if not is_worker_active:
-        message = (
-            "Le service IA (conteneur ia_worker) ne répond pas : les questions attendront son redémarrage. "
-            "Commande : docker compose up -d ia_worker"
-        )
+        # Message pour toute l'équipe : la commande de relance est dans docs/technical (pas à l'écran).
+        message = "L'assistant IA est momentanément indisponible : vos questions attendront son retour."
     elif not is_claude_code_configured:
-        message = (
-            "Claude Code n'est pas encore connecté à l'abonnement Claude (aucune clé API n'est utilisée). "
-            "L'administrateur lance « claude setup-token » dans son terminal, colle le jeton d'abonnement obtenu dans "
-            "CLAUDE_CODE_OAUTH_TOKEN (.env), puis relance ia_worker."
-        )
+        message = "L'assistant IA n'est pas encore configuré. Prévenez un administrateur."
     elif remaining_tokens == 0:
-        message = "Budget de jetons du jour épuisé (AI_ASSISTANT_DAILY_TOKEN_BUDGET) : réessayer demain."
+        message = "Limite d'utilisation du jour atteinte : réessayez demain."
     else:
-        message = f"Assistant prêt (Claude Code, {service_state.modele})."
+        message = "Assistant prêt."
     return AiAssistantStateRead(
         est_disponible=is_worker_active and is_claude_code_configured and remaining_tokens != 0,
         est_worker_actif=is_worker_active,
@@ -227,7 +221,7 @@ def _check_usage_limits(database_session: Session, user_identifier: str, setting
         used_tokens = repository.sum_tokens_used_since(database_session, _start_of_utc_day(now))
         if used_tokens >= settings.ai_assistant_daily_token_budget:
             raise BusinessRuleViolationError(
-                "Budget de jetons du jour épuisé pour l'équipe (AI_ASSISTANT_DAILY_TOKEN_BUDGET) : réessayer demain."
+                "Limite d'utilisation du jour atteinte pour l'équipe : réessayez demain."
             )
 
 

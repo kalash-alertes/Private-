@@ -393,3 +393,15 @@ body {
   background-image: linear-gradient(#11221ad9, #11221ad9), url("/static/images/application_background.jpg");
   background-size: cover; background-position: center; background-attachment: fixed;
 }
+/* Conteneurs de saisie (barre de l'IA, recherches, filtres) : l'anneau de focus est porté par le CONTENEUR, jamais
+   par le champ intérieur (sinon un second cadre apparaît dans le premier). */
+html .main-area .ai-composer-box textarea:focus, html .main-area .global-search input:focus,
+html .main-area .table-search input:focus, html .main-area .playbooks-search input:focus,
+html .main-area .raw-feed-search input:focus, html .main-area .filter-control select:focus,
+html .main-area .logs-filter select:focus, html .global-search input:focus {
+  box-shadow: none !important; outline: none !important; border: 0 !important;
+}
+.ai-composer-box:focus-within, .global-search:focus-within, .table-search:focus-within, .playbooks-search:focus-within,
+.raw-feed-search:focus-within, .filter-control:focus-within, .logs-filter:focus-within {
+  border-color: var(--accent-bright) !important; box-shadow: 0 0 0 3px #3f9a6333 !important;
+}

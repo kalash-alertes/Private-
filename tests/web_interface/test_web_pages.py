@@ -64,7 +64,7 @@ def test_dashboard_metric_cards_link_to_the_matching_pages(web_client) -> None:
 
     assert response.status_code == 200
     assert 'href="/incidents?vue=en_cours" aria-label="Voir les incidents ouverts"' in response.text
-    assert 'href="/alertes" aria-label="Voir toutes les alertes"' in response.text
+    assert 'class="summary-card alert-summary-total" href="/alertes"' in response.text
     assert 'href="/incidents?vue=traites" aria-label="Voir les incidents traités"' in response.text
     assert "Temps moyen de traitement" in response.text
 
@@ -120,28 +120,28 @@ def test_static_stylesheets_are_served(web_client) -> None:
     assert component_stylesheet.status_code == 200 and "severity-pill" in component_stylesheet.text
     assert light_theme.status_code == 200 and "body * { color: var(--text) !important; }" in light_theme.text
     assert "--sidebar: #11221a" in web_client.get("/static/css/foundation.css").text
-    assert alert_charts.status_code == 200 and ".alert-donut-chart" in alert_charts.text
+    assert alert_charts.status_code == 200 and ".alert-type-group" in alert_charts.text
+    assert ".alert-donut-chart" in dashboard_styles.text and ".dashboard-section-heading" in dashboard_styles.text
     assert dashboard_styles.status_code == 200 and ".stat-card-link" in dashboard_styles.text
     assert incident_styles.status_code == 200 and ".response-checklist-form" in incident_styles.text
 
 
-def test_alerts_page_shows_three_severity_groups_and_both_charts(web_client, database_session) -> None:
+def test_dashboard_shows_alert_rubrique_and_alerts_page_keeps_only_the_list(web_client, database_session) -> None:
+    """Le résumé des alertes (cartes, graphique circulaire) est dans le tableau de bord, plus sur la page Alertes."""
     for index, criticality in enumerate(CriticalityLevel):
         store_synthetic_source_log(database_session, identifier_suffix=f"severity-{index}", criticite_source=criticality)
 
     end_test_session_transaction(database_session)
+    dashboard = web_client.get("/")
     response = web_client.get("/alertes")
 
-    assert response.status_code == 200
-    assert 'class="alert-bar-chart"' in response.text
-    assert 'class="alert-donut-chart"' in response.text
-    assert "Répartition circulaire" in response.text
-    assert "Critique" in response.text and "Moyenne" in response.text and "Faible" in response.text
-    assert "Critiques et hautes" in response.text
-    # Seuil par défaut `moyenne` : la case Faible signale que ces niveaux ne sont pas collectés.
-    assert "Non collectées (seuil : Moyenne et plus)" in response.text
+    assert dashboard.status_code == 200 and response.status_code == 200
+    assert 'class="alert-donut-chart"' in dashboard.text and "Répartition par niveau" in dashboard.text
+    assert 'id="rubrique-incidents"' in dashboard.text and 'id="rubrique-alertes"' in dashboard.text
+    assert "Critique et haute" in dashboard.text and "Faible et information" in dashboard.text
+    assert 'class="dashboard-guide"' in dashboard.text
+    assert "alert-summary-cards" not in response.text and "alert-donut-chart" not in response.text
     assert "Source : Haute" in response.text and "Source : Information" in response.text
-    assert "2</strong>" in response.text and "5</strong>" in response.text
 
 
 @pytest.mark.parametrize("raw_fields", [
@@ -174,7 +174,7 @@ def test_alert_links_to_its_own_original_fields(web_client, database_session, ra
         raw_json = re.search(r'<pre class="raw-log-raw">(.*?)</pre>', response.text, re.S)
         assert raw_json is not None
         assert json.loads(html.unescape(raw_json.group(1))) == raw_fields
-    assert "Le texte syslog exact n'est pas conservé en base" in response.text
+    assert "Le texte syslog exact n'est pas conservé en base" not in response.text
 
 
 def test_original_log_links_to_the_matching_incident(web_client, database_session) -> None:
@@ -198,7 +198,7 @@ def test_original_log_reports_missing_or_invalid_identifier(web_client, log_id, 
 
 
 def read_alert_summary_card_count(page_html: str, card_class: str) -> int:
-    card_match = re.search(rf'<article class="summary-card {card_class}">.*?<strong>([\d\s ]+)</strong>', page_html, re.S)
+    card_match = re.search(rf'<(?:article|a) class="summary-card {card_class}"[^>]*>.*?<strong>([\d\s ]+)</strong>', page_html, re.S)
     assert card_match, card_class
     return int(re.sub(r"\D", "", card_match.group(1)))
 
@@ -234,16 +234,15 @@ def test_live_alert_charts_count_low_logs_without_storing_or_processing_them(
     )
     monkeypatch.setattr(raw_feed_service, "read_raw_syslog_statistics", lambda settings: statistics)
     try:
-        page = web_client.get("/alertes").text
+        page = web_client.get("/").text
+        alerts_page = web_client.get("/alertes").text
         assert read_alert_summary_card_count(page, "alert-summary-critical") == 10
         assert read_alert_summary_card_count(page, "alert-summary-medium") == 5
         assert read_alert_summary_card_count(page, "alert-summary-low") == 1512
         assert read_alert_summary_card_count(page, "alert-summary-total") == 1
         assert "1527</text>" in page and "logs reçus</text>" in page
-        # La note explicative sous les cartes a été retirée à la demande de l'équipe.
         assert "niveau inconnu" not in page and "remis à zéro au redémarrage" not in page
-        assert "non enregistrées" in page
-        assert page.count('class="incident-title"') == 1
+        assert alerts_page.count('class="incident-title"') == 1
         assert source_logs_service.count_all_source_logs(database_session) == 1
         assert incidents_service.list_incidents(
             database_session, IncidentListFilters(), PaginationParameters(limit=1),
@@ -251,9 +250,8 @@ def test_live_alert_charts_count_low_logs_without_storing_or_processing_them(
         statistics.repartition_par_niveau = []
         statistics.nb_messages_lisibles = 0
         statistics.est_a_l_ecoute = False
-        inactive = web_client.get("/alertes").text
+        inactive = web_client.get("/").text
         assert read_alert_summary_card_count(inactive, "alert-summary-low") == 0
-        assert "Réception syslog inactive" in inactive
     finally:
         get_application_settings.cache_clear()
 
@@ -275,12 +273,13 @@ def test_alerts_page_puts_every_source_level_in_its_severity_case(web_client, da
             )
     end_test_session_transaction(database_session)
 
+    dashboard = web_client.get("/").text
     page = web_client.get("/alertes").text
 
-    assert read_alert_summary_card_count(page, "alert-summary-critical") == 5
-    assert read_alert_summary_card_count(page, "alert-summary-medium") == 4
-    assert read_alert_summary_card_count(page, "alert-summary-low") == 7
-    assert read_alert_summary_card_count(page, "alert-summary-total") == 16
+    assert read_alert_summary_card_count(dashboard, "alert-summary-critical") == 5
+    assert read_alert_summary_card_count(dashboard, "alert-summary-medium") == 4
+    assert read_alert_summary_card_count(dashboard, "alert-summary-low") == 7
+    assert read_alert_summary_card_count(dashboard, "alert-summary-total") == 16
     # Chaque ligne : pastille de la case, et rappel du niveau source quand il est regroupé.
     rows = re.findall(r"<tr>\s*<td>\s*<div class=\"incident-title\">.*?</tr>", page, re.S)
     assert len(rows) == 16
@@ -291,17 +290,6 @@ def test_alerts_page_puts_every_source_level_in_its_severity_case(web_client, da
     for criticality, log_count in log_count_by_level.items():
         filtered_page = web_client.get(f"/alertes?criticite={criticality.value}").text
         assert f'<span class="table-count">{log_count}</span>' in filtered_page, criticality
-
-
-def test_low_case_is_labelled_normally_when_every_level_is_collected(web_client, monkeypatch) -> None:
-    monkeypatch.setenv("LOG_COLLECTION_MINIMUM_CRITICALITY", "information")
-    get_application_settings.cache_clear()
-    try:
-        page = web_client.get("/alertes").text
-    finally:
-        get_application_settings.cache_clear()
-
-    assert "Faibles et informatives" in page and "Non collectées" not in page
 
 
 def test_alert_type_groups_include_all_types_and_paginate_within_the_selected_type(
@@ -677,3 +665,24 @@ def test_playbook_files_are_synchronized_from_the_playbooks_page(web_client) -> 
     (directory / "invalide.json").write_text('{"nom": "Sans source", "etapes": []}', encoding="utf-8")
     refused = web_client.post("/parametres/playbooks/synchroniser")
     assert refused.status_code == 422 and "invalide.json" in refused.text
+
+
+def test_pages_no_longer_show_developer_details(web_client) -> None:
+    """Application déployée pour d'autres utilisateurs : ni variables d'environnement, ni détails techniques."""
+    pages = {url: web_client.get(url).text for url in ("/", "/journaux", "/logs-bruts", "/parametres/reponse-incidents",
+                                                        "/parametres/journal-audit", "/parametres/playbooks")}
+
+    for url, page in pages.items():
+        for developer_text in ("APP_IS_IN_DEMO", "LOG_COLLECTION_MINIMUM_CRITICALITY", ".env", "0.0.0.0",
+                               "wsl docker", "SOURCE DES ALERTES", "gardés en mémoire"):
+            assert developer_text not in page, (url, developer_text)
+    assert "Réception des logs FortiAnalyzer" in pages["/journaux"]
+    assert "Procédures sourcées" not in pages["/parametres/playbooks"]
+    assert "Comment fonctionnent les délais" not in pages["/parametres/reponse-incidents"]
+
+
+def test_raw_feed_script_holds_new_logs_while_the_user_reads(web_client) -> None:
+    script = web_client.get("/static/js/raw_syslog_feed.js").text
+
+    assert "function isUserReading()" in script and "nouveaux logs" in script
+    assert "pendingEntries" in script

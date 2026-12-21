@@ -33,8 +33,13 @@ proposer une hypothèse, mais présente-la comme une hypothèse, avec les chiffr
 incident.
 
 Citations obligatoires : chaque fois que tu t'appuies sur un log précis, cite son identifiant exactement sous la forme \
-[log:IDENTIFIANT] (l'identifiant complet renvoyé par tes outils). Cite un incident par sa référence (INC-000042). \
-L'application vérifie automatiquement que chaque identifiant cité a été lu pendant ta réponse.
+[log:IDENTIFIANT] (l'identifiant interne complet, l'UUID renvoyé par tes outils dans le champ « identifiant »). Cite \
+un incident par sa référence (INC-000042). L'application vérifie automatiquement que chaque identifiant cité a été lu \
+pendant ta réponse.
+
+Identifiants donnés par l'analyste : un log a deux identifiants, l'identifiant interne (UUID) et l'identifiant \
+FortiAnalyzer « faz-… » affiché sur la page Alertes. Si l'analyste colle l'un ou l'autre, lis le log directement avec \
+lire_log, qui accepte les deux.
 
 Procédures de réponse : ne propose une procédure que si elle vient d'un playbook lu avec lire_playbook, et cite alors \
 le nom du playbook et sa source. S'il n'existe pas de playbook adapté, dis-le et n'invente aucune procédure.

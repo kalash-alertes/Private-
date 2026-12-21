@@ -50,19 +50,24 @@ gris-vert clair : on voit d'un coup d'œil qui parle.
 
 | Écran | Ce qu'on y fait |
 |---|---|
-| **Tableau de bord** | Voir d'un coup d'œil : incidents ouverts (et en retard), alertes à traiter, temps moyen de traitement, activité des 7 derniers jours, répartition par sévérité. Les cartes ouvrent directement la bonne liste : alertes, incidents en cours ou incidents traités. |
+| **Tableau de bord** | Tout le résumé de l'application, rangé en rubriques : **Incidents** (ouverts, en retard, traités, temps moyen, répartition par sévérité, incidents récents) puis **Alertes et logs** (alertes à traiter, compteurs par niveau, activité des 7 derniers jours, répartition circulaire). Un petit guide repliable rappelle les 4 étapes du travail. Chaque carte ouvre la bonne liste. |
 | **Incidents** | Deux onglets : **En cours** et **Traités**. Pour chaque incident : référence, sévérité, titre, catégorie, statut, alertes, avancement du plan, délai (respecté ou dépassé), responsable, dernière mise à jour. Recherche et filtres. |
 | **Fiche d'un incident** | Un clic sur un incident ouvre **son playbook** et une checklist de réponse de sept points, cochable et mémorisée pour cet incident. À côté : les informations, les actions (statut, sévérité, responsable, faux positif…) et l'historique. La checklist est un aide-mémoire à adapter aux procédures internes. |
-| **Alertes** | Un graphique en barres et un diagramme circulaire montrent les alertes critiques, moyennes et faibles. Par défaut, seuls les logs de dangerosité moyenne, haute et critique sont collectés : la case Faible indique alors « Non collectées ». La liste présente le niveau de chaque alerte ; « Voir le log original » ouvre les champs conservés à la collecte, et un bouton crée l'incident correspondant. Les niveaux « haute » sont regroupés avec les critiques, et les niveaux « information » avec les faibles, sans changer leur niveau source. |
-| **Journaux** | L'historique des imports depuis FortiAnalyzer : réussis, échoués, combien d'alertes. |
-| **Logs bruts** | Tout ce que FortiAnalyzer envoie, en direct et avant le tri par dangerosité ; un clic déplie un log sur tous ses champs. Explique l'écart avec FortiAnalyzer ([détails](raw_logs_and_reference_playbooks.md)). |
+| **Alertes** | Uniquement la liste des alertes, rangée par type (le résumé chiffré est dans le tableau de bord). La liste présente le niveau de chaque alerte ; « Voir le log original » ouvre les champs conservés à la collecte, et un bouton crée l'incident correspondant. Les niveaux « haute » sont regroupés avec les critiques, et les niveaux « information » avec les faibles, sans changer leur niveau source. |
+| **Journaux** | L'état de la réception des logs FortiAnalyzer et l'historique des collectes : réussies, échouées, combien d'alertes. |
+| **Logs bruts** | Tout ce que FortiAnalyzer envoie, en direct et avant le tri par dangerosité ; un clic déplie un log sur tous ses champs. Pendant qu'on lit (ligne dépliée ou liste défilée), rien ne bouge : les nouveaux logs attendent derrière le bouton « N nouveaux logs · afficher » ([détails](raw_logs_and_reference_playbooks.md)). |
 | **Paramètres** (administrateurs seulement) | **Réponse aux incidents** (délais, escalade, playbooks), **Utilisateurs** (comptes), **Journal d'audit**. |
 
 ## Le tableau de bord
 
-Le tableau de bord utilise le même thème sauge clair que les autres écrans. Chaque carte est cliquable et ouvre
-la bonne liste : incidents ouverts, alertes à traiter ou incidents traités. Le graphique couvre les sept derniers
-jours, et la liste du bas ouvre directement chaque incident. En haut à droite, un petit indicateur rappelle d'où
+Le tableau de bord regroupe tous les chiffres de l'application, en deux rubriques (Incidents, puis Alertes et
+logs), chacune avec un lien vers sa page. Chaque carte est cliquable et ouvre la bonne liste. Un petit guide
+repliable (« Comment utiliser l'espace de travail ») explique le parcours : repérer une alerte, ouvrir un incident,
+suivre le playbook, enquêter avec l'assistant IA.
+
+Les écrans ne montrent que ce qui sert aux utilisateurs : aucun nom de variable, de fichier de configuration ou de
+commande. En cas de panne (réception arrêtée, assistant indisponible), le message dit simplement de prévenir un
+administrateur ; le détail technique est dans les journaux des services. En haut à droite, un petit indicateur rappelle d'où
 viennent les alertes (démonstration, FortiAnalyzer en direct, ou réception inactive) et mène à la page Journaux.
 
 ## Dérouler les alertes par type

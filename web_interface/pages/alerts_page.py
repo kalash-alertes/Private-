@@ -1,7 +1,7 @@
 """Page « Alertes » (`/alertes`) : logs importés de FortiAnalyzer (tous niveaux), avec leur incident éventuel.
 
-Les cinq niveaux source sont rangés dans trois cases (ALERT_SEVERITY_GROUP_LEVELS) : Critique = critique + haute,
-Moyenne = moyenne, Faible = faible + information. Le niveau source n'est jamais modifié, il reste affiché.
+La page ne montre que la liste : le résumé par niveau (cartes, graphiques) est dans le tableau de bord
+(web_interface/alert_severity_overview.py). Le niveau source n'est jamais modifié, il reste affiché.
 
 Une alerte sans incident est « à traiter » : un bouton crée l'incident (formulaire vers `POST /incidents`).
 
@@ -20,16 +20,12 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from backend.core.criticality import CriticalityLevel, is_at_least_as_severe
+from backend.core.criticality import CriticalityLevel
 from backend.core.database import get_database_session
 from backend.core.pagination import PaginatedResponse, PaginationParameters
-from backend.core.settings import get_application_settings
-from backend.features.dashboard import service as dashboard_service
 from backend.features.incidents import service as incidents_service
 from backend.features.source_logs import service as source_logs_service
 from backend.features.source_logs.schemas import SourceLogListFilters, SourceLogMetadataRead
-from web_interface.alert_charts_svg import AlertSeverityCounts, build_alert_chart_svgs
-from web_interface import backend_gateway
 from web_interface.application_layout import build_application_layout_context
 from web_interface.page_number_navigation import RequestedPageNumber, compute_page_offset
 from web_interface.template_rendering import page_templates, render_page
@@ -37,11 +33,6 @@ from web_interface.template_rendering import page_templates, render_page
 alerts_page_router = APIRouter()
 
 ALERTS_PER_PAGE = 25
-ALERT_SEVERITY_GROUP_LEVELS = {
-    "critique": (CriticalityLevel.CRITICAL, CriticalityLevel.HIGH),
-    "moyenne": (CriticalityLevel.MEDIUM,),
-    "faible": (CriticalityLevel.LOW, CriticalityLevel.INFORMATION),
-}
 
 
 @dataclass(frozen=True)
@@ -98,38 +89,6 @@ def show_alerts_page(
         for type_count in type_counts
     ]
     displayed_alert_ids = [alert.id for group in alert_groups for alert in group.page.items]
-    source_alert_counts = {
-        criticality: source_logs_service.list_source_logs(
-            database_session,
-            SourceLogListFilters(criticite_source=criticality),
-            PaginationParameters(limit=1),
-        ).total
-        for criticality in CriticalityLevel
-    }
-    severity_counts = AlertSeverityCounts(
-        critical=sum(source_alert_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["critique"]),
-        medium=sum(source_alert_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["moyenne"]),
-        low=sum(source_alert_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["faible"]),
-    )
-    settings = get_application_settings()
-    # Les compteurs de réception vivent dans le processus backend (qui écoute le syslog), pas dans ce conteneur.
-    reception_statistics = backend_gateway.read_raw_syslog_statistics()
-    charts_show_received_logs = not settings.app_is_in_demo
-    chart_counts = severity_counts
-    if charts_show_received_logs:
-        received_counts = {level: 0 for level in CriticalityLevel}
-        for distribution in reception_statistics.repartition_par_niveau:
-            if distribution.criticite_source is not None:
-                received_counts[distribution.criticite_source] += distribution.nombre
-        chart_counts = AlertSeverityCounts(
-            critical=sum(received_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["critique"]),
-            medium=sum(received_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["moyenne"]),
-            low=sum(received_counts[level] for level in ALERT_SEVERITY_GROUP_LEVELS["faible"]),
-        )
-    dashboard = dashboard_service.build_dashboard(database_session, activity_day_count=1)
-    # Seuil de collecte : la case Faible indique « non collectées » quand faible et information sont écartés
-    # (défaut `moyenne`), pour qu'un 0 ne soit pas pris pour une panne.
-    minimum_collected_criticality = CriticalityLevel(get_application_settings().log_collection_minimum_criticality)
     return render_page(
         request,
         "alerts.html",
@@ -145,17 +104,6 @@ def show_alerts_page(
             "expanded_group": groupe,
             **build_alert_rows_context(database_session, displayed_alert_ids),
             "selected_criticality": criticite,
-            "severity_counts": chart_counts,
-            "charts_show_received_logs": charts_show_received_logs,
-            "minimum_collected_criticality": minimum_collected_criticality,
-            "is_low_case_collected": is_at_least_as_severe(CriticalityLevel.LOW, minimum_collected_criticality),
-            "alert_charts": build_alert_chart_svgs(chart_counts, "logs reçus" if charts_show_received_logs else "alertes"),
-            "alert_counts": {
-                "total": dashboard.nombre_alertes,
-                "critiques": severity_counts.critical,
-                "a_traiter": dashboard.nombre_alertes_a_traiter,
-                "traitees": dashboard.nombre_alertes - dashboard.nombre_alertes_a_traiter,
-            },
         },
     )
 

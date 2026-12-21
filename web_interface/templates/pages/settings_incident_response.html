@@ -6,23 +6,10 @@
 {% block page_body %}
   {% include "partials/settings_tabs.html" %}
 
-  <div class="info-callout">
-    {{ icon("shield_check", 19) }}
-    <div>
-      <strong>Comment fonctionnent les délais et l'escalade</strong>
-      <p>
-        La <b>date limite</b> d'un incident = sa date de création + le délai de sa sévérité actuelle. Changer un délai ici
-        déplace les dates limites des incidents existants. Si l'<b>escalade automatique</b> est activée pour une sévérité,
-        un incident encore ouvert après sa date limite est escaladé une fois : il est marqué « escaladé », réattribué à
-        la cible indiquée (si renseignée) et l'événement est inscrit au journal d'audit. Rien n'est exécuté sur
-        l'infrastructure.
-      </p>
-    </div>
-  </div>
 
   <section class="panel settings-panel">
     <div class="panel-header">
-      <div><h2>Temps de réponse par sévérité</h2><p>Valeurs initiales indicatives : à ajuster selon les engagements de l'équipe.</p></div>
+      <div><h2>Temps de réponse par sévérité</h2></div>
       <form method="post" action="/parametres/reponse-incidents/escalade">
         <button class="button button-secondary button-small" type="submit">{{ icon("refresh_cw", 14) }} Lancer l'escalade maintenant</button>
       </form>

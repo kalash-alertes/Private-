@@ -1,4 +1,4 @@
-"""Service de l'assistant IA : dépôt des questions, garde-fous de coût, cloisonnement entre navigateurs, suivi."""
+﻿"""Service de l'assistant IA : dépôt des questions, garde-fous de coût, cloisonnement entre navigateurs, suivi."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -91,7 +91,7 @@ def test_daily_token_budget_is_shared_by_the_team(database_session):
     created = ask(database_session, settings=settings)
     finish_answer(database_session, created.reponse_message_id, tokens=1000)
 
-    with pytest.raises(BusinessRuleViolationError, match="jetons"):
+    with pytest.raises(BusinessRuleViolationError, match="pour l'équipe"):
         ask(database_session, "Encore", user=OTHER_USER_IDENTIFIER, settings=settings)
     ask(database_session, "Demain", settings=settings, now=NOW + timedelta(days=1))
 
@@ -129,7 +129,7 @@ def test_answer_progress_returns_fragments_then_final_message(database_session):
 def test_assistant_state_reports_missing_worker_then_ready(database_session):
     state = service.read_assistant_state(database_session, TEST_USER_IDENTIFIER, now=NOW)
     assert not state.est_disponible and not state.est_worker_actif
-    assert "ia_worker" in state.message
+    assert "indisponible" in state.message and "ia_worker" not in state.message
 
     repository.save_service_state(database_session, NOW, True, "claude-opus-5-5")
     database_session.commit()

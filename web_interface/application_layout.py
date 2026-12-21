@@ -133,14 +133,14 @@ def build_alert_source_indicator() -> AlertSourceIndicator:
     configuration = backend_gateway.read_collection_configuration()
     if configuration.est_en_mode_demo:
         return AlertSourceIndicator(
-            "demo", "MODE DÉMO", "Alertes inventées (APP_IS_IN_DEMO=true) : rien ne vient de FortiAnalyzer."
+            "demo", "MODE DÉMO", "Alertes fictives : rien ne vient de FortiAnalyzer."
         )
     if configuration.est_a_l_ecoute:
         return AlertSourceIndicator(
-            "live", "EN DIRECT", f"Alertes réelles reçues de FortiAnalyzer ({configuration.source})."
+            "live", "EN DIRECT", "Alertes réelles reçues de FortiAnalyzer."
         )
     return AlertSourceIndicator(
         "live-inactive",
         "SYSLOG INACTIF",
-        "Mode réel, mais aucune alerte ne peut arriver : la réception syslog n'écoute pas (voir Journaux).",
+        "La réception des logs est arrêtée : aucune nouvelle alerte ne peut arriver.",
     )

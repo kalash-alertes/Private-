@@ -50,11 +50,9 @@ QUEUE_FALLBACK_POLL_INTERVAL_SECONDS = 2.0
 HEARTBEAT_INTERVAL_SECONDS = 5.0
 SHUTDOWN_GRACE_PERIOD_SECONDS = 30.0
 HEARTBEAT_FILE_PATH = Path("/tmp/ia_worker_heartbeat")
-MISSING_CLAUDE_CODE_TOKEN_ERROR_MESSAGE = (
-    "Claude Code n'est pas encore connecté à l'abonnement Claude (aucune clé API n'est utilisée). L'administrateur "
-    "lance « claude setup-token » dans son terminal, colle le jeton d'abonnement obtenu dans CLAUDE_CODE_OAUTH_TOKEN "
-    "(.env), puis relance le service (docker compose up -d ia_worker)."
-)
+# Montré à l'utilisateur : langage simple. La consigne technique (« claude setup-token », CLAUDE_CODE_OAUTH_TOKEN dans
+# le .env, relance d'ia_worker) est écrite au démarrage dans les journaux du worker et dans docs/technical.
+MISSING_CLAUDE_CODE_TOKEN_ERROR_MESSAGE = "L'assistant IA n'est pas encore configuré. Prévenez un administrateur."
 
 
 class AssistantWorker:
@@ -114,6 +112,10 @@ class AssistantWorker:
                 if self._answer_context is None:
                     answer_message.statut = AiMessageStatus.FAILED.value
                     answer_message.message_erreur = MISSING_CLAUDE_CODE_TOKEN_ERROR_MESSAGE
+                    logger.warning(
+                        "Question refusée : Claude Code n'est pas connecté. Lancer « claude setup-token », mettre le "
+                        "jeton dans CLAUDE_CODE_OAUTH_TOKEN (.env), puis relancer ia_worker."
+                    )
                     answer_message.fin_traitement = datetime.now(UTC)
                     writer_session.commit()
                     continue

@@ -6,14 +6,6 @@
 {% block page_body %}
   {% include "partials/settings_tabs.html" %}
 
-  <div class="info-callout">
-    {{ icon("lock_keyhole", 19) }}
-    <div>
-      <strong>Journal en ajout seul</strong>
-      <p>Les événements ne peuvent être ni modifiés ni supprimés. Les connexions réussies et échouées y seront inscrites
-        dès que la connexion des utilisateurs sera mise en place.</p>
-    </div>
-  </div>
 
   <section class="panel incidents-panel">
     <form class="table-toolbar" method="get" action="/parametres/journal-audit">

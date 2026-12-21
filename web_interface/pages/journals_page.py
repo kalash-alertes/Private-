@@ -47,7 +47,7 @@ def show_journals_page(
                 database_session,
                 "journaux",
                 "Journaux",
-                "Source des alertes et historique des imports : réussites, échecs et nombre de logs traités.",
+                "Réception des logs FortiAnalyzer et historique des collectes.",
                 notice_key=notice,
             ),
             "collection_configuration": backend_gateway.read_collection_configuration(),
