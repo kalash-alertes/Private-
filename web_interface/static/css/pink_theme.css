@@ -265,7 +265,7 @@ td { font-size: 14px; padding-top: 16px; padding-bottom: 16px; }
 }
 @media (max-width: 700px) {
   .raw-log-entry > summary { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  .raw-log-fields th { width: auto; max-width: 40vw; white-space: normal; overflow-wrap: anywhere; }
+  .raw-log-fields th { width: auto; max-width: calc(40vw / var(--interface-zoom)); white-space: normal; overflow-wrap: anywhere; }
   .raw-feed-live-controls { flex-wrap: wrap; }
 }
 @media (max-width: 650px) {
@@ -393,7 +393,11 @@ html:not([data-theme="dark"]) .sidebar .alert-source-live-inactive { color: #a43
 }
 .topbar { gap: 12px; }
 .topbar-left { min-width: 0; }
-.topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+.topbar-actions { flex-wrap: nowrap; flex: none; justify-content: flex-end; }
+/* Barre du haut sur une ligne malgré l'agrandissement (--interface-zoom) : fil d'Ariane sans retour à la ligne, champ de
+   recherche qui rétrécit avec la largeur réellement disponible. Les petits écrans gardent le passage à la ligne (@media). */
+.breadcrumb, .breadcrumb > span { white-space: nowrap; }
+.global-search { width: clamp(150px, calc(22vw / var(--interface-zoom)), 245px); }
 
 /* Lisibilité sur la photographie : aucun texte ne repose directement sur l'image, les surfaces de verre sont
    presque opaques (le flou reste visible sur les bords sans brouiller les lettres) et le texte secondaire est

@@ -25,6 +25,12 @@
   color-scheme: light;
 }
 
+/* Taille de toute l'interface : textes, icônes, espacements (1.2 = +20 %). Le CSS est en px fixes ; un facteur
+   unique garde les proportions. Les hauteurs en vh/vw sont divisées par ce facteur (sinon elles débordent de 20 %),
+   et les scripts qui positionnent un élément le lisent (static/js/sidebar_popup_list.js). */
+:root { --interface-zoom: 1.2; }
+html { zoom: var(--interface-zoom); }
+
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: var(--bg); font-size: 15px; line-height: 1.5; }
 a { color: inherit; }

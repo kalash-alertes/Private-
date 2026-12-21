@@ -23,6 +23,12 @@
     openButton = null;
   }
 
+  // Facteur de taille de l'interface (`zoom` sur <html>, foundation.css). Les mesures (getBoundingClientRect,
+  // innerWidth) sont en pixels de l'écran ; left/top s'écrivent en pixels CSS, multipliés par ce facteur.
+  function readInterfaceZoom() {
+    return parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  }
+
   function placePopupNextToButton(popup, button) {
     const buttonBox = button.getBoundingClientRect();
     const popupBox = popup.getBoundingClientRect();
@@ -33,8 +39,9 @@
     }
     const maximumTop = window.innerHeight - popupBox.height - VIEWPORT_MARGIN_PIXELS;
     const top = Math.max(VIEWPORT_MARGIN_PIXELS, Math.min(buttonBox.top - 8, maximumTop));
-    popup.style.left = left + "px";
-    popup.style.top = top + "px";
+    const interfaceZoom = readInterfaceZoom();
+    popup.style.left = left / interfaceZoom + "px";
+    popup.style.top = top / interfaceZoom + "px";
   }
 
   function buildPopup(button) {

@@ -151,6 +151,8 @@ html[data-theme="dark"] .ai-message-body strong { color: #ffffff !important; }
 .ai-composer textarea {
   flex: 1; min-width: 0; resize: none; min-height: 40px; max-height: 220px; padding: 9px 0; border: 0; outline: none;
   background: transparent; font-size: 15px; line-height: 1.5; color: var(--text);
+  /* Pas de barre de défilement tant que le texte tient (le script ajuste la hauteur) ; elle revient au-delà de 220 px. */
+  overflow-y: hidden;
 }
 .ai-composer textarea:focus-visible { outline: none; }
 .ai-send-button {

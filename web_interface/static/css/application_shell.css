@@ -1,6 +1,6 @@
 /* Ossature de l'application : menu latéral, barre du haut, en-tête et pied de page. */
 
-.app-shell { min-height: 100vh; }
+.app-shell { min-height: calc(100vh / var(--interface-zoom)); }
 
 /* --- Menu latéral --- */
 .sidebar { width: 244px; position: fixed; inset: 0 auto 0 0; background: var(--sidebar); border-right: 1px solid #202c3e; display: flex; flex-direction: column; padding: 22px 14px 13px; z-index: 20; }
@@ -30,18 +30,19 @@
 .nav-dropdown > summary::-webkit-details-marker { display: none; }
 .nav-dropdown-chevron { flex: none; margin-left: auto; transition: transform .18s ease; }
 .nav-dropdown[open] > summary .nav-dropdown-chevron { transform: rotate(180deg); }
-.nav-sub-buttons { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px 12px; }
+.nav-sub-buttons { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 8px 8px; }
 .nav-sub-button {
   display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
   text-decoration: none; border: 1px solid #8a9a8e66; background: #ffffff14; transition: background .15s, border-color .15s;
 }
 .nav-sub-button svg { flex: none; }
+.nav-sub-button span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-sub-button:hover, .nav-sub-button.is-open { background: #8a9a8e33; border-color: #8a9a8e99; }
 .nav-sub-button.active { background: #8a9a8e40; border-color: #8a9a8eaa; }
 
 /* Mini-fenêtre ouverte par un bouton de sous-menu (static/js/sidebar_popup_list.js), à droite du menu. */
 .sidebar-popup {
-  position: fixed; z-index: 60; width: 320px; max-width: calc(100vw - 24px); max-height: min(460px, calc(100vh - 24px));
+  position: fixed; z-index: 60; width: 320px; max-width: calc(100vw / var(--interface-zoom) - 24px); max-height: min(460px, calc(100vh / var(--interface-zoom) - 24px));
   display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--border);
   background: var(--panel); box-shadow: 0 18px 48px #14201940; overflow: hidden; animation: sidebar-popup-appear .14s ease-out both;
 }
@@ -65,11 +66,11 @@ html[data-theme="dark"] .sidebar-popup-header a { color: #c2e3ac !important; }
 .status-check { margin-left: auto; color: #40c79e; }
 
 /* --- Zone principale et barre du haut --- */
-.main-area { margin-left: 244px; min-height: 100vh; }
+.main-area { margin-left: 244px; min-height: calc(100vh / var(--interface-zoom)); }
 .topbar { height: 65px; border-bottom: 1px solid #202c3e; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; background: #0d1523; }
 .topbar-left, .topbar-actions, .breadcrumb { display: flex; align-items: center; }
 .breadcrumb { gap: 10px; color: #8190a6; font-size: 12px; min-width: 0; }
-.breadcrumb strong { color: #dbe4f2; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.breadcrumb strong { color: #dbe4f2; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(40vw / var(--interface-zoom)); }
 .topbar-actions { gap: 14px; }
 .global-search { display: flex; align-items: center; gap: 9px; width: 245px; height: 34px; padding: 0 9px; border: 1px solid #29364a; border-radius: 7px; color: #8290a5; background: #111b2b; margin: 0; }
 .global-search input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; color: #e7edf7; font-size: 11px; }
@@ -95,7 +96,7 @@ html[data-theme="dark"] .sidebar-popup-header a { color: #c2e3ac !important; }
 
 /* --- Page plein écran (Assistant IA) : le contenu occupe toute la hauteur sous la barre du haut, sans défilement
    de la page ; c'est la page qui fait défiler ses propres zones. --- */
-.is-full-height-page .main-area { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.is-full-height-page .main-area { height: calc(100vh / var(--interface-zoom)); height: calc(100dvh / var(--interface-zoom)); display: flex; flex-direction: column; overflow: hidden; }
 .is-full-height-page .page-content { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; display: flex; flex-direction: column; }
 
 /* --- Menu mobile sans JavaScript : case à cocher #sidebar-toggle --- */

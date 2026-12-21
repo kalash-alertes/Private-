@@ -68,7 +68,7 @@ html[data-theme="dark"] .alert-type-group > summary:hover { background: #42634a;
 .alert-type-group-body { transition: opacity .2s ease; }
 .alert-type-group-body.is-loading { opacity: .45; pointer-events: none; }
 .alert-group-scroll {
-  max-height: min(72vh, 820px); min-height: 220px;
+  max-height: min(calc(72vh / var(--interface-zoom)), 820px); min-height: 220px;
   overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
   border-left: 3px solid var(--accent); scroll-behavior: smooth;
 }
@@ -86,7 +86,7 @@ html[data-theme="dark"] .alert-group-scroll thead th { background: #22362b; }
 .side-drawer-backdrop.is-open { opacity: 1; }
 .side-drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 61;
-  width: min(620px, 100vw); display: flex; flex-direction: column;
+  width: min(620px, calc(100vw / var(--interface-zoom))); display: flex; flex-direction: column;
   background: #fcfdfa; border-left: 1px solid var(--border);
   box-shadow: -18px 0 48px #142c2430;
   transform: translateX(100%); transition: transform .32s cubic-bezier(.2, .8, .2, 1);

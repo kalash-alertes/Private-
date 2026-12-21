@@ -504,6 +504,7 @@
   function resizeQuestionInput() {
     questionInput.style.height = "auto";
     questionInput.style.height = Math.min(questionInput.scrollHeight, 220) + "px";
+    questionInput.style.overflowY = questionInput.scrollHeight > 220 ? "auto" : "hidden";
   }
 
   composer.addEventListener("submit", function (event) {

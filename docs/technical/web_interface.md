@@ -64,7 +64,14 @@ et son bouton est masqué.
   (`static/js/sidebar_popup_list.js`, chargé par le gabarit commun) à droite du menu : la liste
   `[{url, titre, detail}]` est relue à chaque ouverture (Historique : `GET /ia/historique/liste`) et affichée avec
   textContent. Fermeture : second clic, clic dehors, Échap. Sans JavaScript, le bouton mène à `url` (`/ia/historique`).
-  Les boutons n'imposent pas de couleur de texte (le thème force `.sidebar * { color: inherit }`).- **Pages plein écran** : le gabarit commun expose les blocs `body_classes`, `page_heading` et `page_footer`. Une page
+  Les boutons n'imposent pas de couleur de texte (le thème force `.sidebar * { color: inherit }`).
+- **Taille de l'interface** : `--interface-zoom` (`foundation.css`, 1.2 = +20 %) agrandit tout (textes, icônes,
+  espacements) par `html { zoom: … }` : le CSS est en px fixes, un facteur unique garde les proportions. Pièges traités :
+  les tailles en `vh`/`vw` sont divisées par le facteur (sans quoi `100vh` déborde de 20 %) ; les scripts qui placent un
+  élément en px (mini-fenêtre du menu) divisent leurs mesures par le facteur ; la barre du haut reste sur une ligne
+  (fil d'Ariane sans retour à la ligne, recherche à largeur variable). Les `@media` restent en px d'écran : ils se
+  déclenchent un peu plus tard qu'avant. Pour revenir à la taille d'origine : `--interface-zoom: 1`.
+- **Pages plein écran** : le gabarit commun expose les blocs `body_classes`, `page_heading` et `page_footer`. Une page
   qui ajoute `is-full-height-page` et vide les deux autres occupe toute la hauteur sous la barre du haut
   (`application_shell.css`), sans défilement de la page ; ses zones internes défilent seules. Utilisé par `/ia`
   (discussion façon ChatGPT : fil centré de 800 px, bulle à droite pour la question, réponse sans bulle, zone de
