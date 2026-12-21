@@ -19,9 +19,10 @@ Conséquences :
 - l'API JSON reste sous **`/api`** sur le backend ; la racine `/` appartient au frontend ;
 - les pages accèdent aux données PostgreSQL par les `service.py` publics, sans HTTP interne ; seules les données
   propres au processus backend passent par `backend_gateway.py` (en-tête `X-Service-Interne`, voir
-  [user_accounts.md](user_accounts.md)). Le thème global « Intell_Fanalyzer » (menu bleu nuit, accent orange) et les
+  [user_accounts.md](user_accounts.md)). Le thème global « Intell_Fanalyzer » (menu vert foncé, accent vert) et les
   graphiques de synthèse sont des SVG produits en Python, sans JavaScript ;
-- toutes les pages sauf `/connexion` exigent une session ; Paramètres > Utilisateurs exige le rôle administrateur.
+- toutes les pages sauf `/connexion` exigent une session ; toute la section Paramètres (`/parametres/...`) exige le
+  rôle administrateur.
 
 ## Routes des pages
 
@@ -40,7 +41,6 @@ Conséquences :
 | Assistant IA | `/ia?conversation=` (plein écran) ; `/ia/historique` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; pages à CSP stricte ; conversations rattachées au compte connecté |
 | Connexion | `/connexion?suivant=` (seule page publique) | `/connexion`, `/deconnexion` — voir [user_accounts.md](user_accounts.md) |
 | Utilisateurs (administrateur) | `/parametres/utilisateurs` | `/parametres/utilisateurs`, `/{id}/mot-de-passe`, `/{id}/suppression` |
-| Clients | `/parametres/clients` (section prévue, non prioritaire) | — |
 
 Colonnes de la liste des incidents (demande de l'équipe) : référence, sévérité, titre/catégorie, statut + ouvert/traité,
 alertes, plan (étapes réalisées / total), délai (dépassé, respecté, date limite), responsable, mis à jour. Un clic sur
@@ -80,8 +80,8 @@ et son bouton est masqué.
   (`application_shell.css`), sans défilement de la page ; ses zones internes défilent seules. Utilisé par `/ia`
   (discussion façon ChatGPT : fil centré de 800 px, bulle à droite pour la question, réponse sans bulle, zone de
   saisie arrondie avec bouton rond, titre de conversation et état du worker dans une barre fine). Deux couleurs
-  distinctes : question de l'analyste en bulle orange (`--accent`, texte blanc) à droite, réponse de Claude dans une
-  carte bleu-gris clair (`#f2f5fa`, `#1a2333` en sombre) avec l'avatar orange.
+  distinctes : question de l'analyste en bulle verte (`--accent`, texte blanc) à droite, réponse de Claude dans une
+  carte gris-vert clair (`#eef5f0`, `#1a2a21` en sombre) avec l'avatar vert.
 - **Formulaire de playbook** : « Ajouter une étape » / « Supprimer » sont des boutons d'envoi `action=...` ; le
   serveur réaffiche le formulaire modifié sans enregistrer. Un bouton « Enregistrer » caché est placé en premier pour
   que la touche Entrée enregistre. Chaque étape garde son `id` caché (préserve son suivi dans les incidents).
@@ -106,7 +106,8 @@ page administrateur ⇒ 403.
 - Pas de JavaScript métier ni de nouvelle dépendance externe ; Google Fonts reste utilisé comme dans la maquette.
   Le script du thème gère l'apparence locale, sans requête réseau ni écriture métier.
 - **Authentification par session** (cookie `soc_session` HttpOnly, SameSite=Lax) : `require_signed_in_user` est posé
-  au niveau de chaque routeur de pages, `require_administrator` sur les routes Utilisateurs. Le contrôle est fait côté
+  au niveau de chaque routeur de pages, `require_administrator` sur tous les routeurs de la section Paramètres
+  (`ADMINISTRATOR_PAGE_ROUTERS`). Le contrôle est fait côté
   serveur ; masquer l'onglet n'est qu'un confort. Détails : [user_accounts.md](user_accounts.md).
 - **CSRF** : tout POST/PUT/PATCH/DELETE dont l'`Origin` (ou le `Referer`) ne correspond pas à l'hôte est refusé (403).
 - En-têtes `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` sur toutes les
@@ -168,16 +169,17 @@ page administrateur ⇒ 403.
 
 ### Charte « Intell_Fanalyzer » (2026-12-21)
 
-Inspirée de deux maquettes de tableau de bord fournies par l'équipe (`interface_design.jpg`,
+Mise en page inspirée de deux maquettes de tableau de bord fournies par l'équipe (`interface_design.jpg`,
 `interface_design2.jpg`) : seul le **visuel** est repris, pas leur contenu ; menus, pages et options restent ceux de
-l'application.
+l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier essai orange/bleu nuit a été abandonné).
 
-- Jetons (`foundation.css`) : fond gris-bleu clair `--bg: #eef1f6`, cartes blanches (`--panel`), bordures `#e3e8ef`,
-  texte `#1f2937`, accent orange `--accent: #c2570c` (porte du texte blanc, contraste ≥ 4,5:1) et `--accent-bright:
-  #ec7d2c` (élément actif du menu, texte gras), `--accent-soft: #fff1e6` (fonds légers), ombre douce
-  `--shadow-panel`, angle `--radius-panel: 16px`.
-- Menu latéral `--sidebar: #0f1623` (bleu nuit) **dans les deux modes**, textes clairs, élément actif en dégradé
-  orange avec texte blanc, compteurs en pastilles sombres. Logo Intelligentsia (`static/images/intelligentsia_emblem.png`,
+- Jetons (`foundation.css`) : fond gris-vert clair `--bg: #eef3ef`, cartes blanches (`--panel`), bordures `#e0e9e3`,
+  texte `#1f2a23`, accent vert `--accent: #2f7a4d` (porte du texte blanc, contraste ≥ 4,5:1) et `--accent-bright:
+  #3f9a63` (élément actif du menu, texte gras), `--accent-soft: #e6f3ea` (fonds légers), ombre douce
+  `--shadow-panel`, angle `--radius-panel: 16px`. La criticité « haute » et l'icône orange gardent leur orange
+  (couleurs de sens, pas de charte).
+- Menu latéral `--sidebar: #11221a` (vert forêt foncé) **dans les deux modes**, textes clairs, élément actif en dégradé
+  vert avec texte blanc, compteurs en pastilles sombres. Logo Intelligentsia (`static/images/intelligentsia_emblem.png`,
   recadré depuis le logo officiel du site intelligentsia.biz) sur une tuile blanche ; favicon
   `intelligentsia_favicon.png`. Nom affiché : `APPLICATION_NAME = "Intell_Fanalyzer"` (`application_layout.py`).
 - Bas du menu : utilisateur connecté (`.sidebar-user` : initiales, nom affiché, rôle) et bouton de déconnexion
@@ -186,7 +188,7 @@ l'application.
 - Croix de fermeture du menu et bouton ☰ : réservés à l'affichage mobile (≤ 900 px). `components.css` donnait
   `display: grid` à tout `.icon-button` et les affichait aussi sur grand écran ; `application_shell.css` les masque
   désormais par des sélecteurs à deux classes (`.topbar .mobile-menu`, `.sidebar .sidebar-close`).
-- Boutons primaires orange (`--accent`), secondaires blancs bordés ; onglets actifs soulignés d'orange ; pastilles
+- Boutons primaires verts (`--accent`), secondaires blancs bordés ; onglets actifs soulignés de vert ; pastilles
   de sévérité et de statut sur fonds teintés clairs (texte foncé de la même teinte).
 - Plus de photographie de fond ni d'effet verre (`backdrop-filter`) : surfaces opaques, donc lisibles partout.
   `static/images/application_background.jpg` n'est plus utilisé.
@@ -201,7 +203,7 @@ l'application.
 - Texte courant/descriptions : 15 px ; tableaux/champs : 14 px ; détails des logs : 13 px et police monospace ;
   titres de panneaux : 16 px, titres de page : 26–32 px ; plancher de 13 px pour les textes restés aux tailles de
   l'ancien thème. Le tout est agrandi de 20 % par `--interface-zoom`.
-- Boutons : hauteur minimale 40 px (36 px pour les petits). Champs de recherche et de filtrage : focus orange visible
+- Boutons : hauteur minimale 40 px (36 px pour les petits). Champs de recherche et de filtrage : focus vert visible
   sur leur conteneur. `prefers-reduced-motion` supprime les animations de pulsation et d'apparition.
 - Mobile : barre supérieure sur deux lignes si nécessaire, recherche toujours disponible, tableaux larges défilant
   dans leur conteneur. `pages/error.html` charge aussi le thème, sans requête en base.
@@ -213,8 +215,8 @@ l'application.
 - `application_theme.js` est chargé dans le `<head>` avant les styles : il lit `fAnalyzerInterfaceTheme` dans
   `localStorage` et applique `html[data-theme="light|dark"]` avant le rendu (pas d'éclair clair). Par défaut : clair.
   Stockage indisponible : avertissement en console, le bouton marche dans la page et son titre le signale.
-- `dark_theme.css`, chargé en dernier : contenu bleu nuit (`--bg: #0b111a`, cartes `#141c28`, champs `#1d2738`),
-  texte `#e6ebf3`, même accent orange (texte d'accent éclairci `#f5a35f`), pastilles sur fonds sombres teintés. Le menu
+- `dark_theme.css`, chargé en dernier : contenu vert très foncé (`--bg: #0c1510`, cartes `#13201a`, champs `#1d2e24`),
+  texte `#e5efe8`, même accent vert (texte d'accent éclairci `#7fd19b`), pastilles sur fonds sombres teintés. Le menu
   latéral ne change pas.
 - Tests : toutes les pages en clair **et sombre** à 320/390/1440 px, contrastes, clavier, navigation/rechargement,
   page d'erreur, stockage bloqué et bouton absent visuellement sans JavaScript.
@@ -258,7 +260,7 @@ vs JSON, messages limités aux clés connues.
 (polices distantes bloquées, repli typographique testé). Il couvre les pages peuplées, formulaires et erreurs à
 320/390/1440 px : débordement global ≤ 1 px, texte courant ≥ 15 px, boutons ≥ 36 px et ≥ 13 px,
 contraste primaire ≥ 4,5:1, recherche et navigation mobiles conservées, croix et ☰ masqués sur grand écran, menu
-bleu nuit avec élément actif orange lisible, absence de pied de page.
+vert foncé avec élément actif lisible, absence de pied de page.
 `test_raw_syslog_feed_browser.py` vérifie l'ancrage et la pause avec les feuilles de style réellement chargées.
 Exécution : `$env:PLAYWRIGHT_BROWSER_CHANNEL = "chrome"; python -m pytest tests/web_interface` si Chrome est installé,
 sinon Chromium Playwright. Sans Playwright ou moteur disponible, seuls les tests navigateur sont ignorés.

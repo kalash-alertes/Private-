@@ -25,7 +25,7 @@
 .users-identity strong { display: block; font-weight: 700; }
 .users-identity small { display: block; font-size: 13px; color: var(--muted) !important; }
 .role-pill { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.role-administrateur { background: #fff1e6; color: #a9480b !important; }
+.role-administrateur { background: #e6f3ea; color: #a9480b !important; }
 .role-analyste { background: #e8eef8; color: #2f4b7a !important; }
 .users-actions-heading { width: 1%; }
 .users-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
@@ -37,6 +37,6 @@
 .users-create-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 18px; margin-top: 14px; align-items: start; }
 .users-create-form .field-label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .users-create-form .button { grid-column: 1 / -1; justify-self: start; }
-html[data-theme="dark"] .role-administrateur { background: #3a2412; color: #f5a35f !important; }
+html[data-theme="dark"] .role-administrateur { background: #173826; color: #7fd19b !important; }
 html[data-theme="dark"] .role-analyste { background: #1d2b44; color: #a9c2ee !important; }
 

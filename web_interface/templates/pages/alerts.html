@@ -35,15 +35,6 @@
     </article>
   </section>
 
-  {% if charts_show_received_logs %}
-    <p class="page-note">Compteurs et graphiques : messages reçus de niveau reconnu depuis le démarrage de l'écoute,
-      avant filtrage, remis à zéro au redémarrage. Les faibles sont comptés à titre informatif ; le seuil de stockage
-      et les actions de traitement ne changent pas. La liste et le total en base restent limités aux alertes enregistrées.
-      {% if not reception_is_listening %}Réception syslog inactive : les compteurs ne progressent pas.{% endif %}
-      {% if unclassified_received_count %}{{ unclassified_received_count | number }} message(s) de niveau inconnu non représenté(s).{% endif %}
-      <a class="text-button" href="/logs-bruts?criticite=faible">Consulter les logs faibles</a>
-    </p>
-  {% endif %}
   <section class="alert-charts-grid" aria-label="Graphiques des alertes">
     <article class="panel alert-chart-panel">
       <div class="panel-header">

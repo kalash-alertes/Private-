@@ -41,18 +41,18 @@
 .ai-message { display: flex; gap: 14px; animation: ai-message-appear .28s ease-out both; }
 @keyframes ai-message-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* Deux couleurs distinctes pour savoir d'un coup d'œil qui parle :
-   - question de l'analyste : bulle orange (couleur d'accent), à droite ;
-   - réponse de Claude : carte bleu-gris clair sur toute la largeur du fil, avec l'avatar orange. */
+   - question de l'analyste : bulle verte (couleur d'accent), à droite ;
+   - réponse de Claude : carte gris-vert clair sur toute la largeur du fil, avec l'avatar vert. */
 .ai-message-analyst { align-self: flex-end; max-width: min(640px, 85%); }
 .ai-message-analyst .ai-message-body {
   background: var(--accent); border: 1px solid var(--accent); padding: 10px 16px; border-radius: 20px 20px 6px 20px;
-  font-size: 15px; line-height: 1.6; box-shadow: 0 4px 14px #c2570c2e;
+  font-size: 15px; line-height: 1.6; box-shadow: 0 4px 14px #2f7a4d2e;
 }
 .ai-message-analyst .ai-message-body, .ai-message-analyst .ai-message-body * { color: #ffffff !important; }
 .ai-plain-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-message-assistant { align-self: stretch; }
 .ai-message-assistant .ai-message-content {
-  background: #f2f5fa; border: 1px solid #e1e7f0; border-radius: 6px 18px 18px 18px; padding: 14px 18px;
+  background: #eef5f0; border: 1px solid #d9e7dd; border-radius: 6px 18px 18px 18px; padding: 14px 18px;
 }
 .ai-message-avatar { width: 28px; height: 28px; margin-top: 1px; }
 .ai-message-content { flex: 1; min-width: 0; }
@@ -87,10 +87,10 @@ html[data-theme="dark"] .ai-message-body strong { color: #ffffff !important; }
 .ai-message-body tr:last-child td { border-bottom: 0; }
 .ai-log-reference {
   display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; margin: 0 1px; border-radius: 6px;
-  border: 1px solid #f3c7a2; background: var(--accent-soft); font: 600 12.5px 'Cascadia Mono', Consolas, monospace;
-  cursor: pointer; vertical-align: baseline; color: #9a3f06 !important;
+  border: 1px solid #b9e0c6; background: var(--accent-soft); font: 600 12.5px 'Cascadia Mono', Consolas, monospace;
+  cursor: pointer; vertical-align: baseline; color: #1d5c36 !important;
 }
-.ai-log-reference:hover { background: #ffe3cc; }
+.ai-log-reference:hover { background: #d3ecdc; }
 .ai-log-reference.is-unverified { border-color: #e3b77a; background: #fbefdc; color: #7a5016 !important; }
 
 /* Pendant la rédaction */
@@ -134,7 +134,7 @@ html[data-theme="dark"] .ai-message-body strong { color: #ffffff !important; }
 
 /* --- Accueil (conversation vide) : centré dans le fil --- */
 .ai-welcome { margin: auto; max-width: 680px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0; }
-.ai-welcome-mark { width: 52px; height: 52px; box-shadow: 0 10px 26px #ec7d2c40; }
+.ai-welcome-mark { width: 52px; height: 52px; box-shadow: 0 10px 26px #3f9a6340; }
 .ai-welcome h3 { margin: 8px 0 0; font: 800 26px Manrope, 'Segoe UI', sans-serif; letter-spacing: -.5px; }
 .ai-welcome p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted) !important; }
 .ai-welcome p strong { color: var(--text) !important; }
@@ -143,16 +143,16 @@ html[data-theme="dark"] .ai-message-body strong { color: #ffffff !important; }
   text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-raised);
   font-size: 14px; line-height: 1.45; cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.ai-example-question:hover { transform: translateY(-2px); border-color: var(--accent-bright); box-shadow: 0 8px 20px #0f162314; }
+.ai-example-question:hover { transform: translateY(-2px); border-color: var(--accent-bright); box-shadow: 0 8px 20px #11221a14; }
 
 /* --- Zone de saisie : boîte arrondie, bouton d'envoi rond à l'intérieur --- */
 .ai-composer { padding: 6px var(--ai-side-padding) 14px; display: flex; flex-direction: column; gap: 8px; }
 .ai-composer-box {
   display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 18px; border-radius: 26px;
-  border: 1px solid var(--border); background: var(--surface-raised); box-shadow: 0 6px 24px #0f162312;
+  border: 1px solid var(--border); background: var(--surface-raised); box-shadow: 0 6px 24px #11221a12;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
-.ai-composer-box:focus-within { border-color: var(--accent-bright); box-shadow: 0 0 0 3px #ec7d2c26, 0 6px 24px #0f162312; }
+.ai-composer-box:focus-within { border-color: var(--accent-bright); box-shadow: 0 0 0 3px #3f9a6326, 0 6px 24px #11221a12; }
 .ai-composer textarea {
   flex: 1; min-width: 0; resize: none; min-height: 40px; max-height: 220px; padding: 9px 0; border: 0; outline: none;
   background: transparent; font-size: 15px; line-height: 1.5; color: var(--text);
@@ -182,8 +182,8 @@ html[data-theme="dark"] .ai-message-body strong { color: #ffffff !important; }
 .ai-history-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 12px; }
 .ai-history-empty p { margin: 0; color: var(--muted) !important; }
 /* Thème sombre */
-html[data-theme="dark"] .ai-message-assistant .ai-message-content { background: #1a2333; border-color: #283347; }
-html[data-theme="dark"] .ai-log-reference { background: #3a2412; border-color: #7a4317; color: #ffc89b !important; }
+html[data-theme="dark"] .ai-message-assistant .ai-message-content { background: #1a2a21; border-color: #2a3d31; }
+html[data-theme="dark"] .ai-log-reference { background: #173826; border-color: #2f6b47; color: #a7e6bd !important; }
 html[data-theme="dark"] .ai-log-reference.is-unverified { background: #3a2c17; border-color: #8a6a35; color: #f4d9a8 !important; }
 html[data-theme="dark"] .ai-citation-check, html[data-theme="dark"] .ai-citation-check svg { color: #6ee7b7 !important; }
 html[data-theme="dark"] .ai-citation-check.has-unknown, html[data-theme="dark"] .ai-citation-check.has-unknown * { color: #f0c47e !important; }

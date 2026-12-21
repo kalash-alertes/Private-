@@ -147,11 +147,6 @@ def show_alerts_page(
             "selected_criticality": criticite,
             "severity_counts": chart_counts,
             "charts_show_received_logs": charts_show_received_logs,
-            "reception_is_listening": reception_statistics.est_a_l_ecoute,
-            "unclassified_received_count": (
-                reception_statistics.nb_messages_lisibles - chart_counts.total
-                if charts_show_received_logs else 0
-            ),
             "minimum_collected_criticality": minimum_collected_criticality,
             "is_low_case_collected": is_at_least_as_severe(CriticalityLevel.LOW, minimum_collected_criticality),
             "alert_charts": build_alert_chart_svgs(chart_counts, "logs reçus" if charts_show_received_logs else "alertes"),

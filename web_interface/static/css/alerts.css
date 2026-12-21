@@ -40,9 +40,9 @@
 .alert-type-group > summary {
   display: flex; align-items: center; gap: 12px; padding: 16px 18px;
   min-height: 64px; color: var(--text); cursor: pointer; list-style: none;
-  background: #f5f7fb; border-left: 5px solid var(--accent);
+  background: #f4f8f5; border-left: 5px solid var(--accent);
 }
-.alert-type-group > summary:hover { background: #fff1e6; }
+.alert-type-group > summary:hover { background: #e6f3ea; }
 .alert-type-group[open] > summary { border-bottom: 1px solid var(--border); }
 .alert-type-group > summary::-webkit-details-marker { display: none; }
 .alert-type-group > summary:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; }
@@ -57,14 +57,14 @@
 }
 .alert-type-group[open] > summary .alert-type-chevron { transform: rotate(90deg); }
 .alert-type-group .incident-title { font-weight: 500; }
-html[data-theme="dark"] .alert-type-group > summary { background: #1a2333; border-left-color: #ec7d2c; }
-html[data-theme="dark"] .alert-type-group > summary:hover { background: #222d40; }
+html[data-theme="dark"] .alert-type-group > summary { background: #1a2a21; border-left-color: #3f9a63; }
+html[data-theme="dark"] .alert-type-group > summary:hover { background: #22352a; }
 
 /* Rubrique dépliée : grand panneau à défilement propre. La molette dans le panneau fait défiler ses alertes
    (overscroll-behavior : arrivé en bout, la page ne prend pas le relais) ; hors du panneau, elle fait défiler la page.
    L'en-tête du tableau reste visible pendant le défilement interne. */
 .alert-type-chevron { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
-.alert-type-group[open] { box-shadow: 0 14px 38px #0f162318; }
+.alert-type-group[open] { box-shadow: 0 14px 38px #11221a18; }
 .alert-type-group-body { transition: opacity .2s ease; }
 .alert-type-group-body.is-loading { opacity: .45; pointer-events: none; }
 .alert-group-scroll {
@@ -74,13 +74,13 @@ html[data-theme="dark"] .alert-type-group > summary:hover { background: #222d40;
 }
 .alert-group-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .alert-group-scroll table { min-width: 900px; }
-.alert-group-scroll thead th { position: sticky; top: 0; z-index: 1; background: #f5f7fb; }
-html[data-theme="dark"] .alert-group-scroll thead th { background: #1a2333; }
+.alert-group-scroll thead th { position: sticky; top: 0; z-index: 1; background: #f4f8f5; }
+html[data-theme="dark"] .alert-group-scroll thead th { background: #1a2a21; }
 .alert-type-group .table-footer { background: var(--panel); }
 
 /* Panneau latéral droit : log original d'une alerte, sans quitter la liste. */
 .side-drawer-backdrop {
-  position: fixed; inset: 0; z-index: 60; background: #0f162355;
+  position: fixed; inset: 0; z-index: 60; background: #11221a55;
   opacity: 0; transition: opacity .3s ease;
 }
 .side-drawer-backdrop.is-open { opacity: 1; }
@@ -88,7 +88,7 @@ html[data-theme="dark"] .alert-group-scroll thead th { background: #1a2333; }
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 61;
   width: min(620px, calc(100vw / var(--interface-zoom))); display: flex; flex-direction: column;
   background: #ffffff; border-left: 1px solid var(--border);
-  box-shadow: -18px 0 48px #0f162330;
+  box-shadow: -18px 0 48px #11221a30;
   transform: translateX(100%); transition: transform .32s cubic-bezier(.2, .8, .2, 1);
 }
 .side-drawer.is-open { transform: translateX(0); }
@@ -103,13 +103,13 @@ html[data-theme="dark"] .alert-group-scroll thead th { background: #1a2333; }
 .side-drawer-section-title { margin: 22px 0 10px; font-size: 15px; }
 .side-drawer .raw-log-raw {
   margin: 0; padding: 14px; border-radius: 10px; border: 1px solid var(--border);
-  background: #f5f7fb; font: 13px/1.7 'Cascadia Mono', Consolas, monospace;
+  background: #f4f8f5; font: 13px/1.7 'Cascadia Mono', Consolas, monospace;
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .side-drawer-loading { color: var(--muted); }
 body.has-side-drawer-open { overflow: hidden; }
-html[data-theme="dark"] .side-drawer { background: #141c28; }
-html[data-theme="dark"] .side-drawer .raw-log-raw { background: #1a2333; }
+html[data-theme="dark"] .side-drawer { background: #13201a; }
+html[data-theme="dark"] .side-drawer .raw-log-raw { background: #1a2a21; }
 @media (prefers-reduced-motion: reduce) {
   .side-drawer, .side-drawer-backdrop, .alert-type-chevron { transition: none; }
 }

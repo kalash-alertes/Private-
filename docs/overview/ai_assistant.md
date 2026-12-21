@@ -42,8 +42,8 @@ internet. Il lit la base avec un compte en lecture seule, limité aux logs, inci
 
 Chaque analyste se connecte avec son propre compte (voir [user_accounts.md](./user_accounts.md)) et ne voit que ses
 propres conversations, quel que soit le navigateur utilisé. Les conversations créées avant l'arrivée des comptes
-(rattachées à un navigateur) ne sont plus affichées. Vos questions apparaissent dans une bulle orange, les réponses
-de Claude dans une carte bleu-gris.
+(rattachées à un navigateur) ne sont plus affichées. Vos questions apparaissent dans une bulle verte, les réponses
+de Claude dans une carte gris-vert clair.
 
 ## Comment ça marche, en coulisses
 

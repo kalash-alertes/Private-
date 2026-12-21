@@ -25,6 +25,7 @@ from web_interface.authentication import (
     AdministratorRoleRequiredError,
     CrossSiteRequestRejectedError,
     SignInRequiredError,
+    require_administrator,
     require_signed_in_user,
 )
 from web_interface.pages.ai_assistant_page import ai_assistant_page_router
@@ -37,7 +38,6 @@ from web_interface.pages.playbooks_pages import playbooks_pages_router
 from web_interface.pages.raw_syslog_feed_page import raw_syslog_feed_page_router
 from web_interface.pages.settings_audit_journal_page import settings_audit_journal_page_router
 from web_interface.pages.settings_incident_response_page import settings_incident_response_page_router
-from web_interface.pages.settings_placeholder_pages import settings_placeholder_pages_router
 from web_interface.pages.settings_users_page import settings_users_page_router
 from web_interface.pages.sign_in_page import sign_in_page_router
 from web_interface.template_rendering import page_templates
@@ -57,6 +57,7 @@ class RevalidatedStaticFiles(StaticFiles):
         response.headers["Cache-Control"] = "no-cache"
         return response
 
+# Pages ouvertes à tout compte connecté (administrateur ou analyste).
 PAGE_ROUTERS = [
     dashboard_page_router,
     incidents_page_router,
@@ -64,12 +65,16 @@ PAGE_ROUTERS = [
     alerts_page_router,
     journals_page_router,
     raw_syslog_feed_page_router,
+    ai_assistant_page_router,
+]
+
+# Toute la section Paramètres (/parametres/...) : administrateurs seulement. Un analyste reçoit 403, qu'il passe par
+# un lien, tape l'adresse ou envoie un formulaire à la main. Le menu masque aussi ces entrées, mais par simple confort.
+ADMINISTRATOR_PAGE_ROUTERS = [
     settings_incident_response_page_router,
     playbooks_pages_router,
     settings_audit_journal_page_router,
-    settings_placeholder_pages_router,
     settings_users_page_router,
-    ai_assistant_page_router,
 ]
 
 # En-têtes ajoutés à toutes les réponses : pas d'affichage dans un cadre d'un autre site (clic piégé), pas de
@@ -96,6 +101,10 @@ def register_web_interface(application: FastAPI, api_path_prefix: str) -> None:
     application.include_router(sign_in_page_router, include_in_schema=False)
     for page_router in PAGE_ROUTERS:
         application.include_router(page_router, include_in_schema=False, dependencies=[Depends(require_signed_in_user)])
+    for administrator_page_router in ADMINISTRATOR_PAGE_ROUTERS:
+        application.include_router(
+            administrator_page_router, include_in_schema=False, dependencies=[Depends(require_administrator)]
+        )
 
     @application.middleware("http")
     async def add_security_headers(request: Request, call_next):

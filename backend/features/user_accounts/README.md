@@ -1,7 +1,8 @@
 # Fonctionnalité `user_accounts` : comptes, rôles et sessions
 
 Rôle : savoir **qui** utilise l'application et **ce qu'il a le droit de faire**.
-Deux rôles : `administrateur` (tout, y compris la gestion des comptes) et `analyste` (tout sauf la gestion des comptes).
+Deux rôles : `administrateur` (tout, y compris la section Paramètres et la gestion des comptes) et `analyste` (tout
+sauf la section Paramètres, refusée par le serveur : pages `/parametres/...` et API `/api/parametres/...`).
 Doc détaillée : [docs/technical/user_accounts.md](../../../docs/technical/user_accounts.md) ·
 vue d'ensemble : [docs/overview/user_accounts.md](../../../docs/overview/user_accounts.md).
 
@@ -14,7 +15,7 @@ vue d'ensemble : [docs/overview/user_accounts.md](../../../docs/overview/user_ac
 | `password_hashing.py` | Empreintes scrypt (bibliothèque standard) et comparaison à temps constant |
 | `repository.py` | Accès base (comptes, sessions) ; aucune règle métier |
 | `service.py` | Connexion, verrouillage, déconnexion, création/suppression de comptes, changement de mot de passe, premier administrateur |
-| `authentication_dependencies.py` | Dépendance FastAPI qui protège l'API `/api` (session OU jeton interne du frontend) |
+| `authentication_dependencies.py` | Dépendances FastAPI de l'API `/api` : session OU jeton interne du frontend ; `/api/parametres/...` refuse en plus les analystes |
 
 Pas de `router.py` : les pages (`/connexion`, `/parametres/utilisateurs`) vivent dans `web_interface/` et appellent `service.py`.
 

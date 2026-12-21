@@ -136,8 +136,15 @@ FastAPI → interface web (`web_interface/`, à la racine) et API JSON (`/api`).
   ```
 - **Sur ce poste, Docker est installé dans WSL** (distribution `Ubuntu-SOC`, par défaut, Docker et Compose des
   dépôts Ubuntu) : préfixer par `wsl --cd /mnt/c/Users/saoul/folder/Intelligentsia_SOC`. Le projet est sur `C:` ;
-  l'ancienne distribution `Ubuntu-F` est inutilisable (son disque virtuel est sur un disque `F:` aux secteurs
-  défectueux). WSL arrête sa machine virtuelle (et les conteneurs) dès qu'aucune session `wsl` n'est active ; le
+  la distribution aussi (`C:\WSL\UbuntuSOC`, Ubuntu 24.04, utilisateur `raoul` du groupe `docker`, systemd actif),
+  réinstallée le 2026-12-21. Elle était avant sur `F:` (disque dur TOSHIBA aux secteurs défectueux) : son disque
+  virtuel est devenu illisible deux fois en deux jours (« Data error (cyclic redundancy check) », lenteurs puis perte
+  de la base). **Ne plus installer de distribution sur `F:`.** L'ancienne `Ubuntu-F` y est inutilisable.
+  Réinstallation : `wsl --install Ubuntu-24.04 --name Ubuntu-SOC --location C:\WSL\UbuntuSOC --no-launch`, puis en
+  root : utilisateur `raoul`, `/etc/wsl.conf` (`[boot] systemd=true`, `[user] default=raoul`), `apt-get install
+  docker.io docker-compose-v2 python3`, `usermod -aG docker raoul`, `wsl --terminate`, `wsl --set-default Ubuntu-SOC`,
+  puis `docker compose up --build -d` et relance des deux proxys Windows. La base repart vide (le premier
+  administrateur est recréé depuis le `.env`). WSL arrête sa machine virtuelle (et les conteneurs) dès qu'aucune session `wsl` n'est active ; le
   proxy d'accès ci-dessous en garde toujours une ouverte.
 
 ### Proxy d'accès Windows (`scripts/windows_access_proxy.py`)

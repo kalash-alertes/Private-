@@ -1,15 +1,13 @@
 {#
   Onglets de la section Paramètres. `active_settings_section` est fourni par chaque page de paramètres.
-  « Utilisateurs » n'est montré qu'aux administrateurs ; la page elle-même refuse les analystes (403) côté serveur.
+  Toute la section est réservée aux administrateurs (routes protégées dans web_interface_registration.py).
 #}
-{% set is_administrator = request.state.signed_in_user and request.state.signed_in_user.is_administrator %}
 <nav class="settings-tabs" aria-label="Sections des paramètres">
   {% for section_key, section_label, section_url, section_icon in [
-      ("clients", "Clients", "/parametres/clients", "users"),
       ("reponse_incidents", "Réponse aux incidents", "/parametres/reponse-incidents", "shield_alert"),
       ("utilisateurs", "Utilisateurs", "/parametres/utilisateurs", "user"),
       ("journal_audit", "Journal d'audit", "/parametres/journal-audit", "file_text"),
-  ] if section_key != "utilisateurs" or is_administrator %}
+  ] %}
     <a href="{{ section_url }}" class="settings-tab{% if active_settings_section == section_key %} active{% endif %}">{{ icon(section_icon, 15) }} {{ section_label }}</a>
   {% endfor %}
 </nav>

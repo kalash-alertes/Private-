@@ -40,6 +40,8 @@ class NavigationItem:
     icon_name: str
     url: str
     sub_items: tuple[NavigationSubItem, ...] = ()
+    # Vrai pour les pages sous /parametres, réservées aux administrateurs : l'entrée n'est pas montrée aux analystes.
+    is_administrator_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -91,10 +93,15 @@ NAVIGATION_GROUPS = [
                     ),
                 ),
             ),
-            NavigationItem("playbooks", "Playbooks", "clipboard_list", "/parametres/playbooks"),
+            NavigationItem(
+                "playbooks", "Playbooks", "clipboard_list", "/parametres/playbooks", is_administrator_only=True
+            ),
         ],
     ),
-    NavigationGroup("ADMINISTRATION", [NavigationItem("parametres", "Paramètres", "settings", "/parametres")]),
+    NavigationGroup(
+        "ADMINISTRATION",
+        [NavigationItem("parametres", "Paramètres", "settings", "/parametres", is_administrator_only=True)],
+    ),
 ]
 
 

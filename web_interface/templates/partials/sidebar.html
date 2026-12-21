@@ -15,10 +15,17 @@
   </div>
 
   <nav class="side-nav" aria-label="Navigation principale">
+    {#
+      Entrées « administrateur seulement » (Paramètres, Playbooks) retirées pour un analyste. Ce n'est qu'un confort :
+      les routes /parametres/* refusent elles-mêmes les analystes (403, web_interface_registration.py).
+    #}
+    {% set can_see_administration = signed_in_user and signed_in_user.is_administrator %}
     {% for navigation_group in navigation_groups %}
+      {% set visible_navigation_items = navigation_group.items if can_see_administration else navigation_group.items | rejectattr("is_administrator_only") | list %}
+      {% if visible_navigation_items %}
       <section class="nav-group">
         <p class="nav-label">{{ navigation_group.label }}</p>
-        {% for navigation_item in navigation_group.items %}
+        {% for navigation_item in visible_navigation_items %}
           {% set is_active_item = navigation_item.key == active_navigation_key %}
           {% set navigation_count = navigation_counts.get(navigation_item.key) %}
           {% if navigation_item.sub_items %}
@@ -59,6 +66,7 @@
           {% endif %}
         {% endfor %}
       </section>
+      {% endif %}
     {% endfor %}
   </nav>
 

@@ -275,7 +275,8 @@ Correspondance pages ↔ fichiers :
 | `/parametres/reponse-incidents` | `settings_incident_response_page.py` | `settings_incident_response.html` |
 | `/parametres/playbooks…` | `playbooks_pages.py` | `playbooks.html`, `playbook_form.html` |
 | `/parametres/journal-audit` | `settings_audit_journal_page.py` | `settings_audit_journal.html` |
-| `/parametres/clients`, `/utilisateurs` | `settings_placeholder_pages.py` | `settings_placeholder.html` |
+| `/parametres/utilisateurs` (administrateurs) | `settings_users_page.py` | `settings_users.html` |
+| `/connexion` | `sign_in_page.py` | `sign_in.html` |
 
 ### 4.6 `db/migrations/` — l'histoire du schéma
 

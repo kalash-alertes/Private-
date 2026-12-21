@@ -41,7 +41,7 @@ def test_common_theme_keeps_pages_readable_and_controls_accessible(
         "/", "/alertes", f"/alertes/{storage.source_log_id}", "/incidents", f"/incidents/{incident.id}",
         "/logs-bruts", "/journaux", "/parametres/reponse-incidents", "/parametres/playbooks",
         "/parametres/playbooks/nouveau", f"/parametres/playbooks/{playbook.id}/modifier",
-        "/parametres/journal-audit", "/parametres/clients", "/parametres/utilisateurs", "/page-inconnue",
+        "/parametres/journal-audit", "/parametres/utilisateurs", "/page-inconnue",
     ]
     page = theme_browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
     page.add_init_script(f"localStorage.setItem('fAnalyzerInterfaceTheme', '{theme}');")
@@ -164,8 +164,8 @@ def test_alert_type_dropdowns_work_without_javascript(theme_browser, web_client,
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_sidebar_is_navy_with_a_readable_orange_active_item(theme_browser, web_client, theme) -> None:
-    """Charte Intell_Fanalyzer : menu bleu nuit dans les deux modes, élément actif orange lisible, cartes opaques."""
+def test_sidebar_is_dark_green_with_a_readable_active_item(theme_browser, web_client, theme) -> None:
+    """Charte Intell_Fanalyzer : menu vert foncé dans les deux modes, élément actif vert lisible, cartes opaques."""
     page = theme_browser.new_page()
     page.add_init_script(f"localStorage.setItem('fAnalyzerInterfaceTheme', '{theme}');")
 
@@ -189,7 +189,7 @@ def test_sidebar_is_navy_with_a_readable_orange_active_item(theme_browser, web_c
                   activeImage: active.backgroundImage, cardBackground: card.backgroundColor, cardText: card.color,
                   footer: document.querySelectorAll('.page-footer').length};
         }""")
-        assert styles["sidebar"] == "rgb(15, 22, 35)"
+        assert styles["sidebar"] == "rgb(17, 34, 26)"
         assert contrast_ratio(styles["itemText"], styles["sidebar"]) >= 4.5
         assert "linear-gradient" in styles["activeImage"] and styles["activeText"] == "rgb(255, 255, 255)"
         assert contrast_ratio(styles["cardText"], styles["cardBackground"]) >= 4.5

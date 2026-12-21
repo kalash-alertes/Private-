@@ -33,7 +33,10 @@ from backend.features.playbooks import service as playbooks_service
 from backend.features.playbooks.router import playbooks_router
 from backend.features.source_logs.router import source_logs_router
 from backend.features.user_accounts import service as user_accounts_service
-from backend.features.user_accounts.authentication_dependencies import require_authenticated_api_caller
+from backend.features.user_accounts.authentication_dependencies import (
+    require_administrator_api_caller,
+    require_authenticated_api_caller,
+)
 
 API_PATH_PREFIX = "/api"
 
@@ -121,14 +124,12 @@ def create_application() -> FastAPI:
     register_domain_error_handlers(application)
     # Toute route de l'API exige une session ouverte (cookie) ou le jeton interne du frontend (en-tête X-Service-Interne) :
     # voir backend/features/user_accounts/authentication_dependencies.py. Seul /api/health reste ouvert.
+    # Les routes de paramètres (/api/parametres/...) refusent en plus les sessions d'analyste, comme l'interface.
     # L'API JSON vit sous /api ; l'interface web est un processus séparé.
     for feature_router in [
         import_runs_router,
         source_logs_router,
         incidents_router,
-        playbooks_router,
-        incident_response_settings_router,
-        audit_journal_router,
         dashboard_router,
         log_collection_router,
         raw_syslog_feed_router,
@@ -136,6 +137,10 @@ def create_application() -> FastAPI:
     ]:
         application.include_router(
             feature_router, prefix=API_PATH_PREFIX, dependencies=[Depends(require_authenticated_api_caller)]
+        )
+    for settings_router in [playbooks_router, incident_response_settings_router, audit_journal_router]:
+        application.include_router(
+            settings_router, prefix=API_PATH_PREFIX, dependencies=[Depends(require_administrator_api_caller)]
         )
 
     @application.get(f"{API_PATH_PREFIX}/health", tags=["system"])

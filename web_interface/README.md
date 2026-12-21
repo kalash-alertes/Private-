@@ -32,7 +32,7 @@ adaptés au clavier et au mobile. Elle tourne dans le conteneur Docker `frontend
 `/` tableau de bord · `/incidents` (onglets En cours / Traités) · `/incidents/{id}` (playbook de l'incident + actions)
 · `/alertes` · `/alertes/{source_log_id}` (champs originaux conservés, en lecture seule) · `/logs-bruts` (flux en direct)
 · `/journaux` (imports) · `/parametres/reponse-incidents` · `/parametres/playbooks` ·
-`/parametres/journal-audit` · `/parametres/utilisateurs` (administrateurs) · `/parametres/clients` (prévu) ·
+`/parametres/journal-audit` · `/parametres/utilisateurs` (toute la section Paramètres : administrateurs) ·
 `/connexion` (seule page publique).
 
 ## Principes
@@ -76,13 +76,13 @@ Les régressions navigateur utilisent Playwright avec Chromium et du HTTP simul�
 Si seul Chrome est installé : `$env:PLAYWRIGHT_BROWSER_CHANNEL = "chrome"` avant la commande.
 Sans Playwright ou moteur disponible, ces seuls tests sont ignorés.
 `test_application_theme_browser.py` vérifie toutes les pages avec des données synthétiques à 320, 390 et 1440 px :
-absence de débordement global, lisibilité, boutons, contrastes, navigation mobile, menu bleu nuit et élément actif orange.
+absence de débordement global, lisibilité, boutons, contrastes, navigation mobile, menu vert foncé et élément actif vert.
 Il teste aussi les rubriques Alertes au clavier et à la souris, sans JavaScript, en clair/sombre à 320 et 1440 px.
 `test_web_pages.py` couvre les types hors première page, la pagination par type, les filtres et l'échappement HTML.
 
 ## Apparence
 
-Charte « Intell_Fanalyzer » : menu bleu nuit, élément actif orange, contenu gris clair, cartes blanches. Jetons dans
+Charte « Intell_Fanalyzer » : menu vert forêt foncé, élément actif vert, contenu gris clair, cartes blanches. Jetons dans
 `static/css/foundation.css`, application à toutes les pages par `static/css/application_theme.css`, variante sombre
 dans `static/css/dark_theme.css` (bouton `templates/partials/application_theme_toggle.html`, choix mémorisé par
 `static/js/application_theme.js`). Logo : `static/images/intelligentsia_emblem.png` ; favicon :
@@ -91,8 +91,9 @@ dans `static/css/dark_theme.css` (bouton `templates/partials/application_theme_t
 ## Connexion et rôles
 
 Toutes les pages sauf `/connexion` demandent une session (`authentication.py`, `require_signed_in_user` posé sur
-chaque routeur de `PAGE_ROUTERS`). Paramètres > Utilisateurs (`pages/settings_users_page.py`) exige le rôle
-administrateur (`require_administrator`) : un analyste reçoit 403, même en tapant l'adresse.
+chaque routeur de `PAGE_ROUTERS`). Toute la section Paramètres (`ADMINISTRATOR_PAGE_ROUTERS` : réponse aux incidents,
+playbooks, journal d'audit, utilisateurs) exige le rôle administrateur (`require_administrator`) : un analyste reçoit
+403, même en tapant l'adresse, et ne voit pas ces entrées dans le menu.
 Doc : [docs/technical/user_accounts.md](../docs/technical/user_accounts.md).
 
 **Doc** : [docs/technical/web_interface.md](../docs/technical/web_interface.md).

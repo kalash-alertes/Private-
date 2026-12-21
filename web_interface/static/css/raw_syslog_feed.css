@@ -10,8 +10,8 @@
 .raw-feed-loss-detail { font-size: 10px; margin: 0 0 12px; color: var(--muted) !important; }
 .raw-feed-levels { min-width: 620px; }
 .raw-feed-levels code { font-size: 10px; }
-.raw-feed-bar { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: #e6eaf1; vertical-align: middle; overflow: hidden; }
-.raw-feed-bar span { display: block; height: 100%; background: #ec7d2c; }
+.raw-feed-bar { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: #e3ebe5; vertical-align: middle; overflow: hidden; }
+.raw-feed-bar span { display: block; height: 100%; background: #3f9a63; }
 
 .raw-feed-live-controls { display: flex; align-items: center; gap: 10px; }
 .raw-feed-live-state { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 600; white-space: nowrap; }
@@ -31,14 +31,14 @@
   padding: 7px 14px;
 }
 /* Même gouttière de barre de défilement que la liste : les colonnes restent alignées. */
-.raw-feed-list-header { overflow-y: hidden; scrollbar-gutter: stable; font-size: 9px; font-weight: 700; letter-spacing: .6px; color: var(--muted) !important; border-bottom: 1px solid var(--border); background: #f5f7fb; }
+.raw-feed-list-header { overflow-y: hidden; scrollbar-gutter: stable; font-size: 9px; font-weight: 700; letter-spacing: .6px; color: var(--muted) !important; border-bottom: 1px solid var(--border); background: #f4f8f5; }
 /* Le script conserve la ligne lue ; l'ancrage natif ferait une seconde compensation. */
 .raw-feed-entries { max-height: calc(70vh / var(--interface-zoom)); overflow-y: auto; scrollbar-gutter: stable; overflow-anchor: none; }
-.raw-log-entry { border-bottom: 1px solid #e6eaf1; }
+.raw-log-entry { border-bottom: 1px solid #e3ebe5; }
 .raw-log-entry > summary { cursor: pointer; list-style: none; font-size: 10px; }
 .raw-log-entry > summary::-webkit-details-marker { display: none; }
-.raw-log-entry > summary:hover { background: #f8fafc; }
-.raw-log-entry[open] > summary { background: #f3f5f9; }
+.raw-log-entry > summary:hover { background: #f7faf8; }
+.raw-log-entry[open] > summary { background: #f1f6f2; }
 .raw-log-entry[open] .raw-log-chevron svg { transform: rotate(90deg); }
 .raw-log-chevron svg { transition: transform .15s; }
 .raw-log-discarded > summary { opacity: .72; }
@@ -50,10 +50,10 @@
 .raw-log-outcome-stored { background: #e3f6ee; }
 .raw-log-outcome-discarded { background: #eceeea; }
 
-.raw-log-details { padding: 6px 14px 14px 40px; background: #fafbfd; }
+.raw-log-details { padding: 6px 14px 14px 40px; background: #fafcfa; }
 .raw-log-meta, .raw-log-raw-title { font-size: 10px; margin: 6px 0; color: var(--muted) !important; }
 .raw-log-fields { width: 100%; min-width: 0; border-collapse: collapse; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; }
-.raw-log-fields th, .raw-log-fields td { padding: 3px 8px; border-bottom: 1px solid #e6eaf1; text-align: left; vertical-align: top; }
+.raw-log-fields th, .raw-log-fields td { padding: 3px 8px; border-bottom: 1px solid #e3ebe5; text-align: left; vertical-align: top; }
 .raw-log-fields th { width: 180px; font-weight: 600; white-space: nowrap; }
 .raw-log-fields td { word-break: break-all; white-space: normal; }
 .raw-log-raw { margin: 0; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 10px; white-space: pre-wrap; word-break: break-all; }

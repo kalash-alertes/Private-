@@ -8,10 +8,11 @@ une vraie personne.
 
 ## Deux types de comptes
 
-- **Administrateur** : accès à tout, y compris **Paramètres > Utilisateurs** pour créer des comptes, en supprimer et
-  changer leurs mots de passe.
-- **Analyste** : accès à tout le reste (tableau de bord, incidents, alertes, logs, assistant IA, playbooks…), mais pas
-  à la gestion des comptes. L'onglet n'apparaît pas pour lui et, même en tapant l'adresse, le serveur refuse.
+- **Administrateur** : accès à tout, y compris toute la section **Paramètres** (délais, escalade, playbooks, journal
+  d'audit et **Utilisateurs** pour créer des comptes, en supprimer et changer leurs mots de passe).
+- **Analyste** : tableau de bord, incidents (avec leur playbook), alertes, journaux, logs bruts et assistant IA. **Aucun
+  accès aux Paramètres** ni à la liste des playbooks : ces entrées n'apparaissent pas dans son menu et, même en tapant
+  l'adresse, le serveur refuse.
 
 ## Au quotidien
 

@@ -7,11 +7,15 @@ Fonctionnalité : `backend/features/user_accounts/` · pages : `web_interface/pa
 
 | Rôle (`utilisateurs.role`) | Accès |
 |---|---|
-| `administrateur` | Toutes les pages, plus **Paramètres > Utilisateurs** (créer, supprimer, changer un mot de passe) |
-| `analyste` | Toutes les pages sauf Paramètres > Utilisateurs |
+| `administrateur` | Toutes les pages, y compris toute la section **Paramètres** (`/parametres/...` : délais, escalade, playbooks, journal d'audit, Utilisateurs) |
+| `analyste` | Toutes les pages **hors `/parametres/...`** : tableau de bord, incidents (avec leur playbook), alertes, journaux, logs bruts, assistant IA |
 
-Le contrôle est **côté serveur**. L'onglet est aussi masqué pour un analyste, mais par confort : un analyste qui tape
-l'adresse ou envoie le formulaire à la main reçoit **403** (`require_administrator` sur chaque route, GET et POST).
+Le contrôle est **côté serveur** : les routeurs de la section Paramètres sont branchés avec
+`Depends(require_administrator)` (`ADMINISTRATOR_PAGE_ROUTERS`, `web_interface_registration.py`). Un analyste qui
+tape l'adresse ou envoie un formulaire à la main reçoit **403**. Les entrées « Playbooks » et « Paramètres » du menu
+portent `is_administrator_only=True` et ne lui sont pas montrées, mais ce n'est qu'un confort.
+Côté API, `/api/parametres/...` utilise `require_administrator_api_caller` : session d'analyste → 403 ; le service
+frontend (jeton interne) reste admis.
 
 ## Tables (migration `0007_add_user_accounts_and_sessions`)
 
@@ -75,10 +79,11 @@ n'apparaît jamais dans le journal ni dans les logs.
 |---|---|---|
 | `GET/POST /connexion` | public | formulaire ; `suivant` validé par `is_safe_redirect_target` (pas de redirection vers un autre site) |
 | `POST /deconnexion` | connecté | supprime la session et le cookie |
+| toutes les pages `/parametres/...` | administrateur | délais, escalade, playbooks, journal d'audit |
 | `GET/POST /parametres/utilisateurs` | administrateur | liste + création |
 | `POST /parametres/utilisateurs/{id}/mot-de-passe` | administrateur | changement (avec confirmation) |
 | `POST /parametres/utilisateurs/{id}/suppression` | administrateur | suppression |
-| toutes les autres pages | connecté | `Depends(require_signed_in_user)` au niveau du routeur |
+| toutes les autres pages | connecté (analyste ou administrateur) | `Depends(require_signed_in_user)` au niveau du routeur |
 
 Réponses quand l'accès est refusé (gestionnaires dans `web_interface_registration.py`) :
 

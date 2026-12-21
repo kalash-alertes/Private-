@@ -29,16 +29,16 @@ un rechargement forcé du navigateur (**Ctrl+F5**) permet de charger le nouveau 
 L'application s'appelle désormais **Intell_Fanalyzer** et porte le logo d'Intelligentsia en haut du menu. Son allure
 s'inspire de deux maquettes de tableau de bord choisies par l'équipe, sans changer les menus ni les pages :
 
-- un **menu à gauche bleu nuit**, avec la rubrique ouverte surlignée en **orange** ;
+- un **menu à gauche vert forêt foncé**, avec la rubrique ouverte surlignée en **vert** (l'équipe a gardé ses couleurs vertes) ;
 - un fond gris clair et des **cartes blanches** aux coins arrondis, avec une ombre légère ;
 - **votre nom et votre rôle** en bas du menu, avec le bouton de déconnexion juste à côté.
 
-Le bouton **Mode sombre / Mode clair**, en haut de l'écran, passe le contenu en bleu nuit (le menu reste identique).
+Le bouton **Mode sombre / Mode clair**, en haut de l'écran, passe le contenu en vert très foncé (le menu reste identique).
 Votre choix est mémorisé sur ce navigateur. Sans JavaScript, l'interface reste en clair et ce bouton n'apparaît pas.
 
 La croix et le bouton ☰ du menu n'apparaissent que sur petit écran (téléphone, fenêtre étroite), là où le menu se
-replie. Dans l'assistant IA, vos questions s'affichent dans une bulle orange et les réponses de Claude dans une carte
-bleu-gris : on voit d'un coup d'œil qui parle.
+replie. Dans l'assistant IA, vos questions s'affichent dans une bulle verte et les réponses de Claude dans une carte
+gris-vert clair : on voit d'un coup d'œil qui parle.
 
 ## Les écrans
 
@@ -50,7 +50,7 @@ bleu-gris : on voit d'un coup d'œil qui parle.
 | **Alertes** | Un graphique en barres et un diagramme circulaire montrent les alertes critiques, moyennes et faibles. Par défaut, seuls les logs de dangerosité moyenne, haute et critique sont collectés : la case Faible indique alors « Non collectées ». La liste présente le niveau de chaque alerte ; « Voir le log original » ouvre les champs conservés à la collecte, et un bouton crée l'incident correspondant. Les niveaux « haute » sont regroupés avec les critiques, et les niveaux « information » avec les faibles, sans changer leur niveau source. |
 | **Journaux** | L'historique des imports depuis FortiAnalyzer : réussis, échoués, combien d'alertes. |
 | **Logs bruts** | Tout ce que FortiAnalyzer envoie, en direct et avant le tri par dangerosité ; un clic déplie un log sur tous ses champs. Explique l'écart avec FortiAnalyzer ([détails](raw_logs_and_reference_playbooks.md)). |
-| **Paramètres** | Clients (prévu), **Réponse aux incidents** (délais, escalade, playbooks), Utilisateurs (prévu), **Journal d'audit**. |
+| **Paramètres** (administrateurs seulement) | **Réponse aux incidents** (délais, escalade, playbooks), **Utilisateurs** (comptes), **Journal d'audit**. |
 
 ## Le tableau de bord
 
@@ -101,10 +101,7 @@ Un liseré de la même couleur borde le haut de la fenêtre, et le bas du menu r
 
 ## Ce qui manque encore
 
-- La **connexion des utilisateurs** : pour l'instant, tout le monde arrive directement sur l'application, et le
-  responsable d'un incident est un nom saisi librement. Ne pas ouvrir l'application en dehors d'un poste de
-  développement.
-- Les sections Paramètres > Clients et Utilisateurs (jugées non prioritaires).
+- Le responsable d'un incident est encore un nom saisi librement (pas encore relié aux comptes de connexion).
 - Les vraies alertes : elles arriveront quand le collecteur FortiAnalyzer sera branché. En attendant, des données de
   démonstration (inventées) peuvent être chargées pour voir les écrans remplis.
 Les rubriques se distinguent par un bandeau coloré, un titre plus grand et une flèche encadrée.

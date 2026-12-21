@@ -83,9 +83,9 @@ FortiAnalyzer → collecteur (`integrations/fortianalyzer` + feature d'import) �
 ## Décisions et points ouverts
 
 - **Statuts d'incident** et **niveaux de criticité** : valeurs provisoires (voir `backend/core/criticality.py`, `incidents/models.py`). À confirmer avec les niveaux réels de FortiAnalyzer ; tout changement = migration.
-- **Utilisateurs / authentification** non décidés : `incidents.assigne_a` est du texte libre ; le journal d'audit ne
-  connaît pas encore l'auteur des actions ; protection CSRF à ajouter avec l'authentification.
-- **Paramètres Clients et Utilisateurs** : sections présentes dans l'interface, jugées non prioritaires (vides).
+- **Utilisateurs** : comptes et rôles en place ([user_accounts.md](user_accounts.md)), mais `incidents.assigne_a`
+  reste du texte libre et le journal d'audit ne connaît l'auteur que des actions sur les comptes.
+- **Section Clients** : supprimée (vide, sans usage prévu).
 - **Clé de déduplication** : `logs.identifiant_source` est obligatoire et unique ; le collecteur devra le calculer de façon déterministe si FortiAnalyzer n'en fournit pas.
 - **Base de données** : PostgreSQL est la seule base de l'application. SQLite ne sert qu'aux tests rapides de logique.
 - **Tests** : tests PostgreSQL (`tests/postgresql_integration/`) exécutés si `TEST_POSTGRESQL_DATABASE_URL` est défini ;

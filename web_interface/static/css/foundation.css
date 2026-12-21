@@ -1,31 +1,32 @@
 /*
   Fondations : couleurs (jetons), typographie, remise à zéro.
-  Charte « Intell_Fanalyzer » : menu latéral bleu nuit, accent orange, contenu gris clair et cartes blanches.
-  `--accent` (orange foncé) porte du texte blanc lisible (contraste ≥ 4,5:1) ; `--accent-bright` sert aux surfaces
+  Charte « Intell_Fanalyzer » : menu latéral vert forêt foncé, accent vert, contenu gris clair et cartes blanches
+  (mise en page inspirée des maquettes de l'équipe, couleurs vertes conservées à sa demande).
+  `--accent` (vert foncé) porte du texte blanc lisible (contraste ≥ 4,5:1) ; `--accent-bright` sert aux surfaces
   sans petit texte (élément actif du menu, en gras) ; `--accent-soft` aux fonds légers.
 */
 :root {
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  color: #1f2937;
-  background: #eef1f6;
+  color: #1f2a23;
+  background: #eef3ef;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #eef1f6;
-  --sidebar: #0f1623;
+  --bg: #eef3ef;
+  --sidebar: #11221a;
   --panel: #ffffff;
-  --panel2: #f5f7fb;
-  --border: #e3e8ef;
-  --muted: #5b6577;
-  --text: #1f2937;
+  --panel2: #f4f8f5;
+  --border: #e0e9e3;
+  --muted: #56665b;
+  --text: #1f2a23;
   --blue: #3b6fd8;
   --teal: #1f9d74;
   --danger: #d14343;
-  --accent: #c2570c;
-  --accent-bright: #ec7d2c;
-  --accent-soft: #fff1e6;
+  --accent: #2f7a4d;
+  --accent-bright: #3f9a63;
+  --accent-soft: #e6f3ea;
   --surface-raised: #ffffff;
-  --shadow-panel: 0 1px 2px #0f16230a, 0 8px 24px #0f16230d;
+  --shadow-panel: 0 1px 2px #11221a0a, 0 8px 24px #11221a0d;
   --radius-panel: 16px;
   color-scheme: light;
 }

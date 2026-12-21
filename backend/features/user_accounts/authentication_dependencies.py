@@ -4,7 +4,8 @@ Deux façons d'être admis :
 1. un cookie de session valide (le même que celui de l'interface : un analyste connecté peut appeler l'API) ;
 2. l'en-tête `X-Service-Interne` portant le jeton interne (read_internal_service_token) : utilisé par le conteneur
    frontend pour ses appels au backend (web_interface/backend_gateway.py), qui ne passent pas par le navigateur.
-Sinon : 401. Aucune route de l'API ne gère les comptes : la gestion des comptes (réservée aux administrateurs) n'existe
+Sinon : 401. Les routes de paramètres (`/api/parametres/...`) utilisent require_administrator_api_caller : une session
+d'analyste y reçoit 403, comme dans l'interface. Aucune route de l'API ne gère les comptes : la gestion des comptes (réservée aux administrateurs) n'existe
 que dans l'interface, où elle est protégée par web_interface/authentication.py.
 """
 
@@ -36,6 +37,18 @@ def require_authenticated_api_caller(
     if signed_in_user is None:
         raise HTTPException(status_code=401, detail="Authentification requise.")
     return signed_in_user
+
+
+def require_administrator_api_caller(
+    caller: Annotated[SignedInUser | None, Depends(require_authenticated_api_caller)],
+) -> SignedInUser | None:
+    """Comme require_authenticated_api_caller, mais une session d'analyste est refusée. Lève HTTPException 401/403.
+
+    Le service frontend (caller None) est admis : il ne relaie que des actions déjà autorisées par l'interface.
+    """
+    if caller is not None and not caller.is_administrator:
+        raise HTTPException(status_code=403, detail="Réservé aux administrateurs.")
+    return caller
 
 
 def is_internal_service_request(request: Request) -> bool:

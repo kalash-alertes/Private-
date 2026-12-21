@@ -1,42 +1,42 @@
 /* Page de connexion : panneau de marque sombre (couleurs du menu latéral) et carte de formulaire claire. */
-.sign-in-body { min-height: calc(100vh / var(--interface-zoom)); margin: 0; background: #eef1f6; color: #1f2937; }
+.sign-in-body { min-height: calc(100vh / var(--interface-zoom)); margin: 0; background: #eef3ef; color: #1f2a23; }
 .sign-in-layout {
   min-height: calc(100vh / var(--interface-zoom)); display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 520px);
 }
 .sign-in-brand {
   display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 48px 56px;
-  background: radial-gradient(circle at 20% 15%, #1d2a3f 0, transparent 55%), #0f1623; color: #e6ebf3;
+  background: radial-gradient(circle at 20% 15%, #1d3427 0, transparent 55%), #11221a; color: #e5efe8;
 }
 .sign-in-brand-mark { width: 84px; height: 84px; display: grid; place-items: center; border-radius: 22px; background: #fff; margin-bottom: 14px; box-shadow: 0 10px 30px #0006; }
 .sign-in-brand strong { font: 800 34px Manrope, 'DM Sans', sans-serif; letter-spacing: -.5px; }
-.sign-in-brand span { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #f0913f; }
-.sign-in-brand p { max-width: 42ch; margin: 10px 0 0; font-size: 15px; line-height: 1.7; color: #aeb8c8; }
+.sign-in-brand span { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #7fd19b; }
+.sign-in-brand p { max-width: 42ch; margin: 10px 0 0; font-size: 15px; line-height: 1.7; color: #b0c4b6; }
 
 .sign-in-card { align-self: center; justify-self: center; width: min(420px, calc(100% - 48px)); padding: 34px 32px; margin: 32px 0;
-  background: #fff; border: 1px solid #e3e8ef; border-radius: 18px; box-shadow: 0 2px 6px #0f16230a, 0 18px 44px #0f162314; }
+  background: #fff; border: 1px solid #e0e9e3; border-radius: 18px; box-shadow: 0 2px 6px #11221a0a, 0 18px 44px #11221a14; }
 .sign-in-card-heading { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 22px; }
-.sign-in-card-icon { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px; background: #fff1e6; color: #c2570c; }
+.sign-in-card-icon { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px; background: #e6f3ea; color: #2f7a4d; }
 .sign-in-card h1 { margin: 0 0 4px; font: 800 24px Manrope, 'DM Sans', sans-serif; letter-spacing: -.4px; }
-.sign-in-card-heading p { margin: 0; font-size: 14px; color: #5b6577; line-height: 1.5; }
+.sign-in-card-heading p { margin: 0; font-size: 14px; color: #56665b; line-height: 1.5; }
 
 .sign-in-error { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; margin-bottom: 16px; border-radius: 10px;
   background: #fdecee; border: 1px solid #f5c2c9; color: #9b1c31; font-size: 14px; line-height: 1.5; }
 .sign-in-error svg { flex: none; margin-top: 2px; }
 .sign-in-form { display: flex; flex-direction: column; gap: 16px; }
 .sign-in-form label { display: flex; flex-direction: column; gap: 7px; font-size: 14px; font-weight: 600; color: #374151; }
-.sign-in-form input { height: 46px; padding: 0 14px; border: 1px solid #d5dbe5; border-radius: 10px; background: #f8fafc; font-size: 15px; color: #111827; }
-.sign-in-form input:focus { outline: 2px solid #e8792b; outline-offset: 1px; border-color: #e8792b; background: #fff; }
+.sign-in-form input { height: 46px; padding: 0 14px; border: 1px solid #d3ddd6; border-radius: 10px; background: #f7faf8; font-size: 15px; color: #111827; }
+.sign-in-form input:focus { outline: 2px solid #3f9a63; outline-offset: 1px; border-color: #3f9a63; background: #fff; }
 .sign-in-submit { height: 48px; margin-top: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border: 0; border-radius: 10px; background: #c8601a; color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px #c8601a40; }
-.sign-in-submit:hover { background: #b0520f; }
-.sign-in-help { margin: 18px 0 0; font-size: 13px; line-height: 1.6; color: #5b6577; }
+  border: 0; border-radius: 10px; background: #2f7a4d; color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px #2f7a4d40; }
+.sign-in-submit:hover { background: #276a42; }
+.sign-in-help { margin: 18px 0 0; font-size: 13px; line-height: 1.6; color: #56665b; }
 
-html[data-theme="dark"] .sign-in-body { background: #0b111a; color: #e6ebf3; }
-html[data-theme="dark"] .sign-in-card { background: #151d2a; border-color: #2a3548; box-shadow: 0 18px 44px #0008; }
-html[data-theme="dark"] .sign-in-card-heading p, html[data-theme="dark"] .sign-in-help { color: #9aa6b8; }
-html[data-theme="dark"] .sign-in-form label { color: #d7deea; }
-html[data-theme="dark"] .sign-in-form input { background: #1b2535; border-color: #33405a; color: #e6ebf3; }
-html[data-theme="dark"] .sign-in-card-icon { background: #3a2412; color: #f5a35f; }
+html[data-theme="dark"] .sign-in-body { background: #0c1510; color: #e5efe8; }
+html[data-theme="dark"] .sign-in-card { background: #14211a; border-color: #2a3d31; box-shadow: 0 18px 44px #0008; }
+html[data-theme="dark"] .sign-in-card-heading p, html[data-theme="dark"] .sign-in-help { color: #a3b8aa; }
+html[data-theme="dark"] .sign-in-form label { color: #d4e0d8; }
+html[data-theme="dark"] .sign-in-form input { background: #1a2a21; border-color: #34503f; color: #e5efe8; }
+html[data-theme="dark"] .sign-in-card-icon { background: #173826; color: #7fd19b; }
 
 @media (max-width: 820px) {
   .sign-in-layout { grid-template-columns: 1fr; }

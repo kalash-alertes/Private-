@@ -103,6 +103,35 @@ def test_analyst_is_refused_on_every_users_management_address(unauthenticated_we
     assert user_accounts_service.sign_in(database_session, "chef", PASSWORD).user.nom_utilisateur == "chef"
 
 
+def test_analyst_is_refused_on_the_whole_settings_section(unauthenticated_web_client, accounts) -> None:
+    """Paramètres entier réservé aux administrateurs : pages, formulaires et entrées du menu."""
+    sign_in(unauthenticated_web_client, "alice")
+
+    refused_pages = [
+        unauthenticated_web_client.get(address, headers=HTML_ACCEPT)
+        for address in (
+            "/parametres", "/parametres/reponse-incidents", "/parametres/playbooks", "/parametres/playbooks/nouveau",
+            "/parametres/journal-audit",
+        )
+    ]
+    refused_forms = [
+        unauthenticated_web_client.post(address, data=form, headers=HTML_ACCEPT)
+        for address, form in (
+            ("/parametres/reponse-incidents/delais/critique", {"delai_heures": "1"}),
+            ("/parametres/reponse-incidents/escalade", {}),
+            ("/parametres/playbooks/synchroniser", {}),
+            ("/parametres/playbooks/nouveau", {"nom": "Intrus"}),
+        )
+    ]
+    dashboard = unauthenticated_web_client.get("/", headers=HTML_ACCEPT)
+
+    assert {response.status_code for response in refused_pages + refused_forms} == {403}
+    assert dashboard.status_code == 200
+    assert 'href="/parametres' not in dashboard.text
+    assert unauthenticated_web_client.get("/ia", headers=HTML_ACCEPT).status_code == 200
+    assert unauthenticated_web_client.get("/alertes", headers=HTML_ACCEPT).status_code == 200
+
+
 def test_administrator_creates_changes_password_and_deletes_an_account(
     unauthenticated_web_client, accounts, database_session
 ) -> None:
@@ -193,3 +222,40 @@ def test_backend_api_requires_a_session_or_the_internal_token(database_session_f
 
     assert anonymous.status_code == 401 and forged.status_code == 401
     assert internal.status_code == 200 and health.status_code == 200
+
+
+def test_backend_settings_api_refuses_an_analyst_session(database_session_factory, accounts, database_session) -> None:
+    """/api/parametres/... : session d'analyste refusée (403), administrateur et service frontend admis."""
+    from fastapi.testclient import TestClient
+
+    from backend.core.database import get_database_session
+    from backend.features.user_accounts.authentication_dependencies import SESSION_COOKIE_NAME
+    from backend.main import application
+
+    analyst_token = user_accounts_service.sign_in(database_session, "alice", PASSWORD).session_token
+    administrator_token = user_accounts_service.sign_in(database_session, "chef", PASSWORD).session_token
+    database_session.rollback()
+
+    def open_test_database_session():
+        with database_session_factory() as session:
+            yield session
+
+    application.dependency_overrides[get_database_session] = open_test_database_session
+    try:
+        with TestClient(application, base_url="http://testserver/api") as api_client:
+            api_client.cookies.set(SESSION_COOKIE_NAME, analyst_token)
+            analyst_incidents = api_client.get("/incidents")
+            analyst_playbooks = api_client.get("/parametres/playbooks")
+            analyst_audit = api_client.get("/parametres/journal-audit")
+            api_client.cookies.set(SESSION_COOKIE_NAME, administrator_token)
+            administrator_playbooks = api_client.get("/parametres/playbooks")
+            api_client.cookies.clear()
+            internal_playbooks = api_client.get(
+                "/parametres/playbooks", headers={INTERNAL_SERVICE_HEADER_NAME: read_internal_service_token()}
+            )
+    finally:
+        application.dependency_overrides.clear()
+
+    assert analyst_incidents.status_code == 200
+    assert analyst_playbooks.status_code == 403 and analyst_audit.status_code == 403
+    assert administrator_playbooks.status_code == 200 and internal_playbooks.status_code == 200

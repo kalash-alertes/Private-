@@ -45,7 +45,6 @@ PAGE_URLS = [
     "/parametres/playbooks",
     "/parametres/playbooks/nouveau",
     "/parametres/journal-audit",
-    "/parametres/clients",
     "/parametres/utilisateurs",
     "/ia",
     "/ia/historique",
@@ -120,7 +119,7 @@ def test_static_stylesheets_are_served(web_client) -> None:
 
     assert component_stylesheet.status_code == 200 and "severity-pill" in component_stylesheet.text
     assert light_theme.status_code == 200 and "body * { color: var(--text) !important; }" in light_theme.text
-    assert "--sidebar: #0f1623" in web_client.get("/static/css/foundation.css").text
+    assert "--sidebar: #11221a" in web_client.get("/static/css/foundation.css").text
     assert alert_charts.status_code == 200 and ".alert-donut-chart" in alert_charts.text
     assert dashboard_styles.status_code == 200 and ".stat-card-link" in dashboard_styles.text
     assert incident_styles.status_code == 200 and ".response-checklist-form" in incident_styles.text
@@ -241,8 +240,9 @@ def test_live_alert_charts_count_low_logs_without_storing_or_processing_them(
         assert read_alert_summary_card_count(page, "alert-summary-low") == 1512
         assert read_alert_summary_card_count(page, "alert-summary-total") == 1
         assert "1527</text>" in page and "logs reçus</text>" in page
-        assert "3 message(s) de niveau inconnu" in page
-        assert "non enregistrées" in page and "remis à zéro au redémarrage" in page
+        # La note explicative sous les cartes a été retirée à la demande de l'équipe.
+        assert "niveau inconnu" not in page and "remis à zéro au redémarrage" not in page
+        assert "non enregistrées" in page
         assert page.count('class="incident-title"') == 1
         assert source_logs_service.count_all_source_logs(database_session) == 1
         assert incidents_service.list_incidents(

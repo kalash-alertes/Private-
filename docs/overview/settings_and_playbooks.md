@@ -1,5 +1,8 @@
 # Paramètres, playbooks, délais et journal d'audit — vue d'ensemble
 
+Toute la section **Paramètres** (et la liste des playbooks) est réservée aux **administrateurs** : un analyste ne la
+voit pas dans le menu et le serveur la lui refuse. Il voit toujours le playbook de chaque incident dans sa fiche.
+
 ## Réponse aux incidents
 
 ### Délais de traitement
@@ -37,9 +40,9 @@ référence).
 ## Journal d'audit
 
 La liste de tout ce qui s'est passé : incident créé ou modifié, étape cochée, escalade, playbook créé, paramètre
-changé. On ne peut ni modifier ni effacer un événement. Les **connexions réussies et échouées** y apparaîtront quand
-la connexion des utilisateurs sera en place.
+changé, compte créé ou supprimé, mot de passe modifié. On ne peut ni modifier ni effacer un événement.
 
-## Clients et Utilisateurs
+## Utilisateurs
 
-Ces deux sections existent dans le menu mais sont vides pour l'instant : l'équipe les a jugées non prioritaires.
+Création, suppression et changement de mot de passe des comptes : voir [user_accounts.md](./user_accounts.md).
+L'ancienne section « Clients », vide et sans usage prévu, a été supprimée.
