@@ -6,7 +6,7 @@
   "source": "CERT aDvens, d'après les fiches IRM du CERT Société Générale — IRM-11 « Fuite de données », version du 2025-10-27. Fichier : https://github.com/cert-advens/IRM/blob/HEAD/FR/IRM-11-Fuite_informations.pdf (original : https://github.com/certsocietegenerale/IRM). Licence Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). Modifications : texte extrait du PDF et découpé par phase, mise en forme adaptée ; contenu non réécrit.",
   "etapes": [
     {
-      "id": "c179c393-73f9-4d48-b1ad-e59b2db7758c",
+      "id": "62e27109-4d14-49df-845d-cc61a1b6fe2f",
       "titre": "Préparation",
       "description": [
         "Objectif : Établir des contacts, définir des procédures, recueillir des informations et se familiariser avec les outils de détection d’intrusion pour gagner du temps lors d’une attaque.",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "id": "3cc98ba9-d17b-4af6-b8b8-7969a5c0284b",
+      "id": "837683fc-e449-4b20-9326-034fe70f0092",
       "titre": "Identification",
       "description": [
         "Objectif : Détecter l’incident, déterminer son ampleur et impliquer les acteurs appropriés.",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "id": "130decaf-66af-4f9b-9963-ed1307662ff8",
+      "id": "5e2a6eef-4a35-4d6f-bb3f-b8df5acf8c02",
       "titre": "Confinement",
       "description": [
         "Objectif : Atténuer les effets de l’attaque sur l’environnement ciblé.",
@@ -92,7 +92,7 @@
       ]
     },
     {
-      "id": "7138a767-d3c0-4e1a-b82a-8e04bffd3297",
+      "id": "363d3d1f-5573-4ca3-a359-497090b89054",
       "titre": "Remédiation",
       "description": [
         "Objectif : Prendre des mesures pour arrêter l’attaque.",
@@ -106,7 +106,7 @@
       ]
     },
     {
-      "id": "5dca17ec-1a5f-4219-a2d6-cdd90fd9f9ae",
+      "id": "ad5566eb-21fd-450b-ab33-34c35279aae5",
       "titre": "Récupération",
       "description": [
         "Objectif : Restaurer le fonctionnement normal du système.",
@@ -116,7 +116,7 @@
       ]
     },
     {
-      "id": "0b63a05f-ecfe-4170-b8ff-827aca970e7c",
+      "id": "b8d1f6c0-c251-44fc-9ada-9ae5682112f7",
       "titre": "Capitalisation et apprentissage",
       "description": [
         "Objectif : Documenter les détails de l’incident, discuter des leçons apprises et améliorer les dispositifs et stratégies de défense.",
