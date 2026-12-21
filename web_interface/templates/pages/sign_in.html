@@ -1,0 +1,58 @@
+{#
+  Page de connexion : autonome (sans menu ni données de la base), seule page de l'interface accessible sans session.
+  Le formulaire renvoie l'adresse demandée (`suivant`) pour y revenir après connexion (chemin interne uniquement).
+#}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1623">
+  <meta name="robots" content="noindex">
+  <title>Connexion | {{ application_name }}</title>
+  <link rel="icon" type="image/png" href="/static/images/intelligentsia_favicon.png">
+  <script src="/static/js/application_theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/static/css/foundation.css">
+  <link rel="stylesheet" href="/static/css/sign_in.css">
+</head>
+<body class="sign-in-body">
+  <main class="sign-in-layout">
+    <section class="sign-in-brand" aria-hidden="true">
+      <div class="sign-in-brand-mark"><img src="/static/images/intelligentsia_emblem.png" alt="" width="64" height="64"></div>
+      <strong>{{ application_name }}</strong>
+      <span>Réponse aux incidents de sécurité</span>
+      <p>Alertes FortiAnalyzer, incidents, playbooks et assistant d'investigation, dans un seul espace.</p>
+    </section>
+
+    <section class="sign-in-card" aria-labelledby="sign-in-title">
+      <div class="sign-in-card-heading">
+        <span class="sign-in-card-icon">{{ icon("lock_keyhole", 20) }}</span>
+        <div>
+          <h1 id="sign-in-title">Connexion</h1>
+          <p>Identifiez-vous pour accéder à l'espace de travail.</p>
+        </div>
+      </div>
+
+      {% if error_message %}
+        <div class="sign-in-error" role="alert">{{ icon("circle_alert", 17) }}<span>{{ error_message }}</span></div>
+      {% endif %}
+
+      <form method="post" action="/connexion" class="sign-in-form">
+        <input type="hidden" name="suivant" value="{{ redirect_target }}">
+        <label>Identifiant
+          <input name="nom_utilisateur" value="{{ typed_user_name }}" autocomplete="username" autocapitalize="none"
+                 spellcheck="false" maxlength="64" required {% if not typed_user_name %}autofocus{% endif %}>
+        </label>
+        <label>Mot de passe
+          <input type="password" name="mot_de_passe" autocomplete="current-password" maxlength="128" required
+                 {% if typed_user_name %}autofocus{% endif %}>
+        </label>
+        <button type="submit" class="sign-in-submit">Se connecter {{ icon("chevron_right", 16) }}</button>
+      </form>
+      <p class="sign-in-help">Pas de compte ou mot de passe oublié ? Un administrateur gère les comptes dans Paramètres › Utilisateurs.</p>
+    </section>
+  </main>
+</body>
+</html>

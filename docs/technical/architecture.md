@@ -72,7 +72,9 @@ Conventions transverses :
 - **Pagination** : `limit` (1–200, défaut 50) et `offset` ; réponse `{items, total, limit, offset}` ; tri déterministe
   (date desc puis id desc).
 - **Dates** : refus des dates entrantes sans fuseau, conversion en UTC ; les dates sortantes portent toujours un fuseau.
-- **Pas d'authentification** pour l'instant : l'API ne doit pas être exposée hors d'un poste de développement.
+- **Authentification** : toutes les routes `/api` (sauf `/api/health`) exigent une session utilisateur ou l'en-tête
+  `X-Service-Interne` du frontend ; voir [user_accounts.md](user_accounts.md). Pas encore de durcissement pour une
+  exposition sur internet (HTTPS à mettre devant, `SESSION_COOKIE_IS_SECURE=true`).
 
 ## Flux cible (cf. explain_project.md)
 

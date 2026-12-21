@@ -1,6 +1,6 @@
-"""Paramètres > Clients et Paramètres > Utilisateurs : sections prévues mais jugées non prioritaires par l'équipe.
+"""Paramètres > Clients : section prévue mais jugée non prioritaire par l'équipe (Utilisateurs : settings_users_page.py).
 
-Elles existent dans la navigation pour que la structure des Paramètres soit complète ; leur contenu viendra plus tard.
+Elle existe dans la navigation pour que la structure des Paramètres soit complète ; son contenu viendra plus tard.
 """
 
 from typing import Annotated
@@ -20,11 +20,6 @@ PLACEHOLDER_SECTIONS = {
         "Clients",
         "La gestion des clients (organisations suivies) n'est pas encore développée.",
     ),
-    "utilisateurs": (
-        "Utilisateurs",
-        "La gestion des comptes et la connexion des utilisateurs ne sont pas encore développées. En attendant, le "
-        "responsable d'un incident est un nom saisi librement.",
-    ),
 }
 
 
@@ -33,13 +28,6 @@ def show_clients_settings_page(
     request: Request, database_session: Annotated[Session, Depends(get_database_session)]
 ) -> HTMLResponse:
     return _render_placeholder_section(request, database_session, "clients")
-
-
-@settings_placeholder_pages_router.get("/parametres/utilisateurs", response_class=HTMLResponse)
-def show_users_settings_page(
-    request: Request, database_session: Annotated[Session, Depends(get_database_session)]
-) -> HTMLResponse:
-    return _render_placeholder_section(request, database_session, "utilisateurs")
 
 
 def _render_placeholder_section(request: Request, database_session: Session, section_key: str) -> HTMLResponse:

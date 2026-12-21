@@ -27,6 +27,8 @@ même seconde (précision de SQLite en test) n'ont pas d'ordre garanti entre eux
 
 ## Limite actuelle
 
-Sans authentification, `acteur` reste vide pour les actions faites depuis l'interface : l'application ne sait pas
-encore qui agit (sauf « réalisée par » d'une étape, saisi librement). Les connexions réussies/échouées apparaîtront
-quand la connexion des utilisateurs existera.
+Les événements de gestion des comptes (`utilisateur_cree`, `utilisateur_supprime`, `mot_de_passe_modifie`,
+migration `0007`) portent l'identifiant de l'administrateur dans `acteur`. Pour les autres actions faites depuis
+l'interface, `acteur` reste vide pour l'instant (sauf « réalisée par » d'une étape, saisi librement) : la connexion
+existe désormais, mais les services métier ne reçoivent pas encore l'utilisateur connecté. Les connexions
+réussies/échouées ne sont pas journalisées ici (compteur d'échecs et date de dernière connexion sur le compte).

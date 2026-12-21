@@ -1,12 +1,31 @@
-"""Onglet Assistant IA : page, cookie d'identification, envoi d'une question, flux de la réponse (SSE)."""
+"""Onglet Assistant IA : page, conversations propres à chaque compte, envoi d'une question, flux de la réponse (SSE)."""
 
 import json
 import re
 from uuid import UUID
 
+from fastapi import Request
+
 from backend.features.ai_assistant import repository
 from backend.features.ai_assistant.models import AiMessage, AiMessageStatus
-from web_interface.pages.ai_assistant_page import USER_IDENTIFIER_COOKIE_NAME
+from backend.features.user_accounts.models import UserRole
+from backend.features.user_accounts.schemas import SignedInUser
+from web_interface.authentication import require_signed_in_user
+from web_interface.main import application as frontend_application
+
+OTHER_ANALYST = SignedInUser(
+    id=UUID("00000000-0000-4000-8000-000000000002"), nom_utilisateur="autre.analyste", nom_affiche="Autre", role=UserRole.ANALYST
+)
+
+
+def sign_in_as_other_analyst() -> None:
+    """Les requêtes suivantes du client de test sont faites par un autre compte (analyste)."""
+
+    def use_other_analyst(request: Request) -> SignedInUser:
+        request.state.signed_in_user = OTHER_ANALYST
+        return OTHER_ANALYST
+
+    frontend_application.dependency_overrides[require_signed_in_user] = use_other_analyst
 
 
 def read_server_sent_events(response_text: str) -> list[tuple[str, dict]]:
@@ -18,12 +37,13 @@ def read_server_sent_events(response_text: str) -> list[tuple[str, dict]]:
     return events
 
 
-def test_page_sets_browser_cookie_and_strict_content_security_policy(web_client) -> None:
+def test_page_has_strict_content_security_policy_and_sets_no_identity_cookie(web_client) -> None:
     response = web_client.get("/ia")
 
     assert response.status_code == 200
     assert "Assistant IA" in response.text and "ai_assistant_page.js" in response.text
-    assert USER_IDENTIFIER_COOKIE_NAME in response.cookies
+    # L'identité vient de la session : plus de cookie propre à l'assistant.
+    assert "soc_ia_utilisateur" not in response.cookies
     assert "connect-src 'self'" in response.headers["content-security-policy"]
     assert "img-src 'self' data:" in response.headers["content-security-policy"]
     # Sans worker actif, l'analyste le voit tout de suite.
@@ -51,10 +71,10 @@ def test_question_is_stored_and_answer_streamed_until_finished(web_client, datab
     assert events[0][1]["contenu"] == "Aucun échec trouvé."
     assert events[1][1]["statut"] == "termine"
 
-    # La conversation apparaît dans la page, et pas pour un autre navigateur (cookie différent).
+    # La conversation apparaît dans la page, et pas pour un autre compte.
     conversation_id = created.json()["conversation_id"]
     assert "Combien d&#39;échecs VPN ?" in web_client.get(f"/ia?conversation={conversation_id}").text
-    web_client.cookies.clear()
+    sign_in_as_other_analyst()
     other_browser_page = web_client.get(f"/ia?conversation={conversation_id}")
     assert "Combien d&#39;échecs VPN ?" not in other_browser_page.text
     assert web_client.get(f"/ia/reponses/{answer_message_id}/progression").status_code == 404
@@ -120,7 +140,7 @@ def test_conversation_is_listed_in_history_popup_and_history_page(web_client) ->
     assert history_page.status_code == 200
     assert "Quels incidents sont ouverts ?" in history_page.text
     assert "connect-src 'self'" in history_page.headers["content-security-policy"]
-    # Un autre navigateur (autre cookie) ne voit rien.
-    web_client.cookies.clear()
+    # Un autre compte ne voit rien.
+    sign_in_as_other_analyst()
     assert web_client.get("/ia/historique/liste").json() == []
     assert "Quels incidents sont ouverts ?" not in web_client.get("/ia/historique").text

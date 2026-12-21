@@ -21,5 +21,6 @@ from backend.features.incidents.models import (  # noqa: F401
 )
 from backend.features.playbooks.models import Playbook, PlaybookStep  # noqa: F401
 from backend.features.source_logs.models import SourceLog  # noqa: F401
+from backend.features.user_accounts.models import UserAccount, UserSession  # noqa: F401
 
 __all__ = ["DatabaseModelBase"]

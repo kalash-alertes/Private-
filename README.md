@@ -43,19 +43,21 @@ python -m pytest
 Les tests PostgreSQL (`tests/postgresql_integration/`) sont ignorés tant que `TEST_POSTGRESQL_DATABASE_URL` n'est pas
 défini : voir [docs/technical/testing.md](./docs/technical/testing.md).
 
-## API disponible (sans authentification : usage local uniquement)
+## API disponible (session ou jeton interne du frontend requis)
 
 Sous `/api` : `/executions-import` (imports), `/logs` (alertes), `/incidents` (création, suivi, playbook, escalade),
 `/parametres/playbooks`, `/parametres/reponse-incidents/delais`, `/parametres/journal-audit`, `/tableau-de-bord`,
 `/collecte` (collecte des alertes).
-Détail interactif : `/docs`. **Pas prêt pour la production** (ni authentification, ni autorisations, ni durcissement).
+Détail interactif : `/docs`. Connexion par compte (rôles administrateur / analyste) : voir
+[docs/overview/user_accounts.md](./docs/overview/user_accounts.md). **Pas prêt pour une exposition sur internet** (HTTPS à
+mettre devant, durcissement à compléter).
 
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
 | `backend/core/` | Configuration, connexion DB, valeurs communes |
-| `backend/features/` | Une fonctionnalité = un module indépendant (`import_runs`, `source_logs`, `incidents`, `playbooks`, `incident_response_settings`, `audit_journal`, `dashboard`, `log_collection`) |
+| `backend/features/` | Une fonctionnalité = un module indépendant (`import_runs`, `source_logs`, `incidents`, `playbooks`, `incident_response_settings`, `audit_journal`, `dashboard`, `log_collection`, `user_accounts`, `ai_assistant`) |
 | `web_interface/` | Interface analystes en Python, exécutée dans le conteneur `frontend` : pages, gabarits et CSS |
 | `scripts/` | Outils de développement (données de démonstration synthétiques) |
 | `backend/integrations/` | Adaptateurs externes : `fortianalyzer/` (client réel + démonstration) |

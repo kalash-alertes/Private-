@@ -1,4 +1,7 @@
-{# Barre du haut : fil d'Ariane et recherche globale (cherche dans les incidents). #}
+{#
+  Barre du haut : fil d'Ariane, thème, source des alertes, recherche d'incidents, alertes.
+  Le bouton ☰ n'existe que sur petit écran (menu latéral escamotable) ; l'utilisateur connecté est en bas du menu.
+#}
 <header class="topbar">
   <div class="topbar-left">
     <label for="sidebar-toggle" class="icon-button mobile-menu" aria-label="Ouvrir le menu">{{ icon("menu", 20) }}</label>
@@ -22,6 +25,5 @@
       {{ icon("bell", 18) }}
       {% if navigation_counts.alertes %}<i></i>{% endif %}
     </a>
-    <a class="top-avatar" href="/parametres/utilisateurs" aria-label="Utilisateurs">{{ icon("user", 18) }}</a>
   </div>
 </header>

@@ -8,8 +8,9 @@ Paramètres > Journal d'audit et via `GET /api/parametres/journal-audit`.
 **Utiliser depuis une autre feature** : `service.record_audit_event(session, NewAuditEventData(...))` ajoute l'événement
 à la transaction de l'appelant **sans commit** : il est enregistré seulement si l'action l'est aussi.
 
-**Connexions** : les types `connexion_reussie` / `connexion_echouee` / `deconnexion` existent ; ils seront écrits par la
-future authentification (aucune connexion n'existe encore). Ne jamais y mettre un mot de passe.
+**Comptes** : `utilisateur_cree`, `utilisateur_supprime`, `mot_de_passe_modifie` (migration `0007`) sont écrits par la
+fonctionnalité `user_accounts`, avec l'administrateur dans `acteur`. Les types `connexion_reussie` / `connexion_echouee`
+/ `deconnexion` existent mais ne sont pas encore écrits. Ne jamais y mettre un mot de passe.
 
 **Tester** : `python -m pytest tests/features/audit_journal`.
 

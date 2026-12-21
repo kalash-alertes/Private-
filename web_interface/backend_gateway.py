@@ -12,6 +12,10 @@ from backend.features.raw_syslog_feed.schemas import (
     RawSyslogFeedRead,
     RawSyslogFeedStatisticsRead,
 )
+from backend.features.user_accounts.authentication_dependencies import (
+    INTERNAL_SERVICE_HEADER_NAME,
+    read_internal_service_token,
+)
 
 BACKEND_REQUEST_TIMEOUT_SECONDS = 10.0
 
@@ -48,7 +52,9 @@ def _request_backend(method: str, path: str, **request_arguments: Any) -> httpx.
     """Exécute une requête interne et rend les indisponibilités backend explicites dans l'interface."""
     backend_url = get_application_settings().backend_api_url.rstrip("/")
     try:
-        with httpx.Client(timeout=BACKEND_REQUEST_TIMEOUT_SECONDS) as client:
+        # L'API exige une session ou le jeton interne : le frontend s'identifie comme service (pas comme l'utilisateur).
+        internal_service_headers = {INTERNAL_SERVICE_HEADER_NAME: read_internal_service_token()}
+        with httpx.Client(timeout=BACKEND_REQUEST_TIMEOUT_SECONDS, headers=internal_service_headers) as client:
             response = client.request(method, f"{backend_url}{path}", **request_arguments)
             response.raise_for_status()
             return response

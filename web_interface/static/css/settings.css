@@ -17,3 +17,26 @@
 
 @media (max-width: 1200px) { .deadline-rule-row { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 650px) { .deadline-rule-row { grid-template-columns: 1fr; } }
+
+/* Paramètres > Utilisateurs : tableau des comptes à gauche, création à droite ; actions dépliées sous leur bouton. */
+/* Une seule colonne : la table (5 colonnes + actions) a besoin de toute la largeur, surtout avec le zoom de 20 %. */
+.users-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.users-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.users-identity strong { display: block; font-weight: 700; }
+.users-identity small { display: block; font-size: 13px; color: var(--muted) !important; }
+.role-pill { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.role-administrateur { background: #fff1e6; color: #a9480b !important; }
+.role-analyste { background: #e8eef8; color: #2f4b7a !important; }
+.users-actions-heading { width: 1%; }
+.users-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.users-action > summary { list-style: none; cursor: pointer; }
+.users-action > summary::-webkit-details-marker { display: none; }
+.users-action[open] > summary { box-shadow: inset 0 0 0 2px var(--accent); }
+.users-action-form { display: flex; flex-direction: column; gap: 10px; width: min(300px, 70vw); margin-top: 10px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel2); }
+.users-action-form p { margin: 0; font-size: 14px; line-height: 1.55; }
+.users-create-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 18px; margin-top: 14px; align-items: start; }
+.users-create-form .field-label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.users-create-form .button { grid-column: 1 / -1; justify-self: start; }
+html[data-theme="dark"] .role-administrateur { background: #3a2412; color: #f5a35f !important; }
+html[data-theme="dark"] .role-analyste { background: #1d2b44; color: #a9c2ee !important; }
+

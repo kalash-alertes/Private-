@@ -33,8 +33,8 @@ ajouter `CLAUDE_CODE_OAUTH_TOKEN=...` dans le `.env` (aucune clé API)
 **Ouvrir l'application aux autres postes du réseau** (pour que d'autres analystes utilisent l'assistant IA, par exemple) :
 depuis Windows, dans un PowerShell **administrateur** :
 `powershell -ExecutionPolicy Bypass -File scripts\start_windows_access_proxy.ps1 -ExposeOnNetwork -AllowedRemoteAddresses "192.168.1.0/24"`
-(adapter au réseau de l'équipe). Les autres postes ouvrent `http://<adresse de ce PC>:8090`. L'application n'a pas
-encore de comptes : ne l'ouvrir qu'au réseau de confiance de l'équipe.
+(adapter au réseau de l'équipe). Les autres postes ouvrent `http://<adresse de ce PC>:8090`. Chacun se connecte avec
+son compte ; les échanges ne sont pas chiffrés (HTTP) : ne l'ouvrir qu'au réseau de confiance de l'équipe.
 
 ## 1. La toute première fois (une seule fois)
 
@@ -50,6 +50,12 @@ wsl docker compose up --build -d
 ```
 
 Au démarrage, l'application **crée ou met à jour les tables automatiquement** (migrations Alembic) : rien à faire.
+
+**Premier compte** : avant l'étape 3, remplir dans le `.env` `INITIAL_ADMINISTRATOR_USERNAME`,
+`INITIAL_ADMINISTRATOR_DISPLAY_NAME` et `INITIAL_ADMINISTRATOR_PASSWORD` (10 caractères minimum). Au démarrage, si
+aucun compte n'existe, cet administrateur est créé ; se connecter avec, puis créer les comptes de l'équipe dans
+**Paramètres > Utilisateurs** (voir [user_accounts.md](./user_accounts.md)). Changer ensuite son mot de passe dans
+l'application et le retirer du `.env`.
 
 > **Pourquoi l'étape 2 ?** Depuis Docker sous WSL, les téléchargements Python (PyPI) se coupent en plein fichier.
 > Windows, lui, télécharge sans problème : le script met les paquets dans `docker_wheels/`, et Docker les installe

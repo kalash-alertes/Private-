@@ -64,7 +64,7 @@ def raw_feed_browser_page():
         page.goto("http://raw-feed.test/")
         page.add_style_tag(path=str(PROJECT_ROOT / "web_interface" / "static" / "css" / "foundation.css"))
         page.add_style_tag(path=str(PROJECT_ROOT / "web_interface" / "static" / "css" / "raw_syslog_feed.css"))
-        page.add_style_tag(path=str(PROJECT_ROOT / "web_interface" / "static" / "css" / "pink_theme.css"))
+        page.add_style_tag(path=str(PROJECT_ROOT / "web_interface" / "static" / "css" / "application_theme.css"))
         page.clock.install()
         page.add_script_tag(path=str(PROJECT_ROOT / "web_interface" / "static" / "js" / "raw_syslog_feed.js"))
         yield page

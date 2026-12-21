@@ -57,7 +57,7 @@ def test_every_page_renders_on_an_empty_database(web_client, page_url) -> None:
     response = web_client.get(page_url)
 
     assert response.status_code == 200
-    assert "FAnalyzer IR" in response.text and "<svg" in response.text
+    assert "Intell_Fanalyzer" in response.text and "<svg" in response.text
 
 
 def test_dashboard_metric_cards_link_to_the_matching_pages(web_client) -> None:
@@ -113,14 +113,14 @@ def test_settings_root_redirects_to_incident_response(web_client) -> None:
 
 def test_static_stylesheets_are_served(web_client) -> None:
     component_stylesheet = web_client.get("/static/css/components.css")
-    light_theme = web_client.get("/static/css/pink_theme.css")
+    light_theme = web_client.get("/static/css/application_theme.css")
     alert_charts = web_client.get("/static/css/alerts.css")
     dashboard_styles = web_client.get("/static/css/dashboard.css")
     incident_styles = web_client.get("/static/css/incidents.css")
 
     assert component_stylesheet.status_code == 200 and "severity-pill" in component_stylesheet.text
     assert light_theme.status_code == 200 and "body * { color: var(--text) !important; }" in light_theme.text
-    assert "--sidebar: #edf2eb" in web_client.get("/static/css/foundation.css").text
+    assert "--sidebar: #0f1623" in web_client.get("/static/css/foundation.css").text
     assert alert_charts.status_code == 200 and ".alert-donut-chart" in alert_charts.text
     assert dashboard_styles.status_code == 200 and ".stat-card-link" in dashboard_styles.text
     assert incident_styles.status_code == 200 and ".response-checklist-form" in incident_styles.text
@@ -390,10 +390,10 @@ def test_alert_type_groups_escape_names_and_keep_exact_types_separate(web_client
 
 
 def test_dashboard_uses_global_theme_and_shows_alert_source(web_client) -> None:
-    """Le dashboard suit le thème sauge commun (plus de thème noir/blanc dédié) et garde l'indicateur de source."""
+    """Le dashboard suit le thème commun (plus de thème noir/blanc dédié) et garde l'indicateur de source."""
     dashboard = web_client.get("/").text
 
-    assert "pink_theme.css" in dashboard and "dashboard.css" in dashboard
+    assert "application_theme.css" in dashboard and "dashboard.css" in dashboard
     assert "dashboard_theme" not in dashboard and "data-dashboard-theme" not in dashboard
     assert 'class="source-context alert-source-' in dashboard
     assert web_client.get("/static/css/dashboard_theme.css").status_code == 404

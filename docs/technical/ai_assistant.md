@@ -80,7 +80,7 @@ levée en français (`ClaudeCodeUnavailableError`) ; elle apparaît sur la répo
 
 | Table | Rôle | Points notables |
 |---|---|---|
-| `ia_conversations` | Une conversation par navigateur | `identifiant_utilisateur` = cookie `soc_ia_utilisateur` |
+| `ia_conversations` | Conversations d'un compte | `identifiant_utilisateur` = UUID du compte connecté (`utilisateurs.id`) ; avant la migration `0007`, c'était un cookie de navigateur (`soc_ia_utilisateur`), ces anciennes conversations ne sont plus rattachées à personne |
 | `ia_messages` | Questions et réponses | `statut` ∈ en_attente, en_cours, termine, erreur (CHECK) ; `contenu_api` = trace de la session (moteur, identifiant de session, tours, recherches) ; jetons ; `references_verifiees` / `references_inconnues` |
 | `ia_fragments_message` | Morceaux diffusés | `id` BIGINT auto-incrémenté = curseur du flux ; `type` ∈ texte, recherche, etat |
 | `ia_appels_outils` | Audit de chaque recherche | outil, paramètres, nombre de résultats, identifiants de logs renvoyés, durée, erreur |
@@ -117,9 +117,9 @@ Entrées validées par Pydantic (`extra="forbid"`, bornes) ; une erreur est rend
 | Claude Code agit hors de son périmètre | Outils intégrés coupés (4 barrières, § 3) ; ses seules actions sont nos 7 recherches. Il **écrit** seulement à travers le worker (fragments et réponse, rôle `soc_ia_redacteur`) et **lit** la question qu'on lui donne et les vues `ia_lecture` (rôle `soc_ia_lecteur`, sans écriture). Conteneur `ia_worker` : `read_only`, `/tmp` en mémoire (256 Mo), `cap_drop: ALL`, `no-new-privileges`, non-root, sans port, **sans `.env`** et sans accès aux fichiers du PC (seul `./backend` est monté, en lecture seule, en développement). |
 | Injection de prompt via un log | Données encadrées `{"donnees_non_fiables": …}` + consigne système ; valeurs tronquées ; citations `[log:UUID]` comparées aux identifiants réellement renvoyés (référence inconnue en orange) ; procédures uniquement depuis les playbooks ; audit de chaque recherche. |
 | Fuite par le navigateur | Rendu Markdown en `textContent` : aucun lien ni image créé. CSP : `connect-src 'self'`, `img-src 'self' data:`. |
-| Consommation du quota | Questions/heure/navigateur, jetons/jour pour l'équipe, longueur de question, questions par conversation, nombre de tours. |
+| Consommation du quota | Questions/heure/compte, jetons/jour pour l'équipe, longueur de question, questions par conversation, nombre de tours. |
 | Jeton de l'abonnement | Uniquement dans le `.env`, transmis au seul `ia_worker` (vidé pour backend et frontend) ; jamais journalisé (journaux du SDK au niveau WARNING). Révocable depuis le compte Claude. |
-| Accès d'autres postes | Pas d'authentification dans l'application : le cookie sépare les conversations mais **n'authentifie pas**. N'ouvrir qu'à un réseau de confiance (`-AllowedRemoteAddresses`). |
+| Accès d'autres postes | Connexion obligatoire (session par compte, voir [user_accounts.md](user_accounts.md)) : chacun ne voit que ses conversations. N'ouvrir qu'à un réseau de confiance (`-AllowedRemoteAddresses`) et en HTTPS avant toute exposition plus large. |
 
 Les extraits de logs lus par Claude (IP, utilisateurs…) partent vers les serveurs d'Anthropic.
 
@@ -135,9 +135,9 @@ Les extraits de logs lus par Claude (IP, utilisateurs…) partent vers les serve
 
 | Route | Rôle |
 |---|---|
-| `GET /ia[?conversation=…]` | Page plein écran (sans en-tête de page) ; cookie `soc_ia_utilisateur` (HttpOnly, SameSite=Strict) ; CSP stricte |
-| `GET /ia/historique` | Toutes les conversations du navigateur (50 au plus, `CONVERSATIONS_LISTED_MAXIMUM`) ; mêmes en-têtes. Repli sans JavaScript du bouton « Historique » |
-| `GET /ia/historique/liste` | JSON `[{url, titre, detail}]` pour la mini-fenêtre « Historique » du menu (toutes les pages) ; liste vide sans cookie |
+| `GET /ia[?conversation=…]` | Page plein écran (sans en-tête de page) ; session obligatoire, conversations du compte connecté ; CSP stricte |
+| `GET /ia/historique` | Toutes les conversations du compte (50 au plus, `CONVERSATIONS_LISTED_MAXIMUM`) ; mêmes en-têtes. Repli sans JavaScript du bouton « Historique » |
+| `GET /ia/historique/liste` | JSON `[{url, titre, detail}]` pour la mini-fenêtre « Historique » du menu (toutes les pages) ; 401 sans session |
 | `POST /ia/questions` (JSON) | 201 + identifiants ; 404 / 409 / 422 avec `{detail}` |
 | `GET /ia/reponses/{id}/flux?apres=N` | SSE réveillé par les signaux : `fragment` …, puis `fin` ; commentaire toutes les 15 s |
 | `GET /ia/reponses/{id}/progression?apres=N` | Même contenu en JSON (repli) |

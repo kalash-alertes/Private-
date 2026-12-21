@@ -63,6 +63,21 @@ class ApplicationSettings(BaseSettings):
     # Fuseau des champs `date` + `time` d'un log, quand il n'a ni `eventtime`, ni `itime`, ni `tz`.
     fortianalyzer_timezone: str = "UTC"
 
+    # --- Comptes et connexion (backend/features/user_accounts) ---
+    # Durée d'une session après connexion, en heures (au-delà : retour à la page de connexion).
+    user_session_duration_hours: float = 12
+    # true quand l'application est servie en HTTPS : le navigateur n'envoie alors le cookie de session qu'en HTTPS.
+    # false en local (http://localhost), sinon le cookie ne serait jamais renvoyé.
+    session_cookie_is_secure: bool = False
+    # Premier démarrage uniquement : administrateur créé si AUCUN compte n'existe. Sans effet ensuite (changer ces
+    # valeurs ne réinitialise rien). Le mot de passe n'est jamais écrit dans les journaux.
+    initial_administrator_username: str = ""
+    initial_administrator_display_name: str = ""
+    initial_administrator_password: str = ""
+    # Secret partagé frontend -> backend (en-tête X-Service-Interne) pour les appels de l'interface à l'API. Vide = dérivé
+    # de DATABASE_URL, identique dans les deux conteneurs (backend/features/user_accounts/authentication_dependencies.py).
+    internal_service_token: str = ""
+
     @field_validator("log_collection_minimum_criticality")
     @classmethod
     def check_minimum_criticality_is_known(cls, minimum_criticality: str) -> str:

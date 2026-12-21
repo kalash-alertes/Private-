@@ -18,8 +18,10 @@ Conséquences :
 - les autres pages exécutent les services publics Python avec leur propre connexion PostgreSQL ;
 - l'API JSON reste sous **`/api`** sur le backend ; la racine `/` appartient au frontend ;
 - les pages accèdent aux données PostgreSQL par les `service.py` publics, sans HTTP interne ; seules les données
-  propres au processus backend passent par `backend_gateway.py`. Le thème global est sauge clair et les graphiques de
-  synthèse sont des SVG produits en Python, sans JavaScript.
+  propres au processus backend passent par `backend_gateway.py` (en-tête `X-Service-Interne`, voir
+  [user_accounts.md](user_accounts.md)). Le thème global « Intell_Fanalyzer » (menu bleu nuit, accent orange) et les
+  graphiques de synthèse sont des SVG produits en Python, sans JavaScript ;
+- toutes les pages sauf `/connexion` exigent une session ; Paramètres > Utilisateurs exige le rôle administrateur.
 
 ## Routes des pages
 
@@ -35,8 +37,10 @@ Conséquences :
 | Paramètres | `/parametres` → `/parametres/reponse-incidents` | `/parametres/reponse-incidents/delais/{criticite}`, `/parametres/reponse-incidents/escalade` |
 | Playbooks | `/parametres/playbooks`, `/nouveau`, `/{id}/modifier` | `/nouveau`, `/{id}/modifier`, `/{id}/supprimer`, `/synchroniser` (relit les fichiers JSON) |
 | Journal d'audit | `/parametres/journal-audit?type_evenement=&offset=` | — |
-| Assistant IA | `/ia?conversation=` (plein écran) ; `/ia/historique` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; pages à CSP stricte, cookie `soc_ia_utilisateur` |
-| Clients, Utilisateurs | `/parametres/clients`, `/parametres/utilisateurs` (sections prévues, non prioritaires) | — |
+| Assistant IA | `/ia?conversation=` (plein écran) ; `/ia/historique` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; pages à CSP stricte ; conversations rattachées au compte connecté |
+| Connexion | `/connexion?suivant=` (seule page publique) | `/connexion`, `/deconnexion` — voir [user_accounts.md](user_accounts.md) |
+| Utilisateurs (administrateur) | `/parametres/utilisateurs` | `/parametres/utilisateurs`, `/{id}/mot-de-passe`, `/{id}/suppression` |
+| Clients | `/parametres/clients` (section prévue, non prioritaire) | — |
 
 Colonnes de la liste des incidents (demande de l'équipe) : référence, sévérité, titre/catégorie, statut + ouvert/traité,
 alertes, plan (étapes réalisées / total), délai (dépassé, respecté, date limite), responsable, mis à jour. Un clic sur
@@ -75,7 +79,9 @@ et son bouton est masqué.
   qui ajoute `is-full-height-page` et vide les deux autres occupe toute la hauteur sous la barre du haut
   (`application_shell.css`), sans défilement de la page ; ses zones internes défilent seules. Utilisé par `/ia`
   (discussion façon ChatGPT : fil centré de 800 px, bulle à droite pour la question, réponse sans bulle, zone de
-  saisie arrondie avec bouton rond, titre de conversation et état du worker dans une barre fine). La discussion est une\n  carte à fond **opaque** (ar(--panel)) : posé directement sur la photographie de fond, le texte était illisible.
+  saisie arrondie avec bouton rond, titre de conversation et état du worker dans une barre fine). Deux couleurs
+  distinctes : question de l'analyste en bulle orange (`--accent`, texte blanc) à droite, réponse de Claude dans une
+  carte bleu-gris clair (`#f2f5fa`, `#1a2333` en sombre) avec l'avatar orange.
 - **Formulaire de playbook** : « Ajouter une étape » / « Supprimer » sont des boutons d'envoi `action=...` ; le
   serveur réaffiche le formulaire modifié sans enregistrer. Un bouton « Enregistrer » caché est placé en premier pour
   que la touche Entrée enregistre. Chaque étape garde son `id` caché (préserve son suivi dans les incidents).
@@ -90,16 +96,21 @@ et son bouton est masqué.
 ## Erreurs
 
 `web_interface_registration.py` remplace les gestionnaires d'erreurs : chemins sous `/api` (et `/static`) ⇒ JSON
-habituel ; pages ⇒ `templates/pages/error.html` (404, 409, 422). La page d'erreur n'interroge pas la base.
+habituel ; pages ⇒ `templates/pages/error.html` (403, 404, 409, 422). La page d'erreur n'interroge pas la base.
+Accès refusé : non connecté ⇒ 303 vers `/connexion` (navigation) ou 401 JSON (fetch, SSE, POST) ; analyste sur une
+page administrateur ⇒ 403.
 
 ## Sécurité
 
 - Échappement HTML automatique de Jinja2 : titres, logs, descriptions sont toujours affichés comme du texte.
 - Pas de JavaScript métier ni de nouvelle dépendance externe ; Google Fonts reste utilisé comme dans la maquette.
   Le script du thème gère l'apparence locale, sans requête réseau ni écriture métier.
-- **Aucune authentification** pour l'instant (comme l'API) : ne pas exposer hors d'un poste de développement.
-- Pas de jeton anti-CSRF : sans authentification ni cookie de session, il n'y a pas de session à détourner. **À
-  ajouter avec l'authentification** (sinon un site tiers pourrait déclencher des actions au nom d'un analyste connecté).
+- **Authentification par session** (cookie `soc_session` HttpOnly, SameSite=Lax) : `require_signed_in_user` est posé
+  au niveau de chaque routeur de pages, `require_administrator` sur les routes Utilisateurs. Le contrôle est fait côté
+  serveur ; masquer l'onglet n'est qu'un confort. Détails : [user_accounts.md](user_accounts.md).
+- **CSRF** : tout POST/PUT/PATCH/DELETE dont l'`Origin` (ou le `Referer`) ne correspond pas à l'hôte est refusé (403).
+- En-têtes `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` sur toutes les
+  réponses. Servir l'application en HTTPS et passer `SESSION_COOKIE_IS_SECURE=true` avant toute exposition réseau.
 
 ## Affichage
 
@@ -151,68 +162,60 @@ habituel ; pages ⇒ `templates/pages/error.html` (404, 409, 422). La page d'err
     tableau collant, pied de pagination toujours visible sous la zone.
 - Fichiers statiques servis avec `Cache-Control: no-cache` (`RevalidatedStaticFiles`) : le navigateur revalide par ETag
   (304) et ne garde plus une ancienne feuille de style après une mise à jour.
-- `static/css/pink_theme.css`, chargée en dernier dans le layout commun, applique les surfaces sauge pâle et les
-  couleurs de texte à contraste élevé sur toutes les pages. Les indicateurs de criticité conservent leurs couleurs
-  sémantiques.
+- `static/css/application_theme.css` (ex-`pink_theme.css`), chargée en dernier dans le layout commun (avant
+  `dark_theme.css`), applique la charte et les couleurs de texte à contraste élevé sur toutes les pages. Les
+  indicateurs de criticité conservent leurs couleurs sémantiques.
 
-### Thème commun et lisibilité
+### Charte « Intell_Fanalyzer » (2026-12-21)
+
+Inspirée de deux maquettes de tableau de bord fournies par l'équipe (`interface_design.jpg`,
+`interface_design2.jpg`) : seul le **visuel** est repris, pas leur contenu ; menus, pages et options restent ceux de
+l'application.
+
+- Jetons (`foundation.css`) : fond gris-bleu clair `--bg: #eef1f6`, cartes blanches (`--panel`), bordures `#e3e8ef`,
+  texte `#1f2937`, accent orange `--accent: #c2570c` (porte du texte blanc, contraste ≥ 4,5:1) et `--accent-bright:
+  #ec7d2c` (élément actif du menu, texte gras), `--accent-soft: #fff1e6` (fonds légers), ombre douce
+  `--shadow-panel`, angle `--radius-panel: 16px`.
+- Menu latéral `--sidebar: #0f1623` (bleu nuit) **dans les deux modes**, textes clairs, élément actif en dégradé
+  orange avec texte blanc, compteurs en pastilles sombres. Logo Intelligentsia (`static/images/intelligentsia_emblem.png`,
+  recadré depuis le logo officiel du site intelligentsia.biz) sur une tuile blanche ; favicon
+  `intelligentsia_favicon.png`. Nom affiché : `APPLICATION_NAME = "Intell_Fanalyzer"` (`application_layout.py`).
+- Bas du menu : utilisateur connecté (`.sidebar-user` : initiales, nom affiché, rôle) et bouton de déconnexion
+  (formulaire POST `/deconnexion`). L'ancien avatar de la barre du haut et le pied de page « FAnalyzer IR • Centre de
+  réponse aux incidents » ont été retirés (le bloc `page_footer` du gabarit reste disponible mais vide).
+- Croix de fermeture du menu et bouton ☰ : réservés à l'affichage mobile (≤ 900 px). `components.css` donnait
+  `display: grid` à tout `.icon-button` et les affichait aussi sur grand écran ; `application_shell.css` les masque
+  désormais par des sélecteurs à deux classes (`.topbar .mobile-menu`, `.sidebar .sidebar-close`).
+- Boutons primaires orange (`--accent`), secondaires blancs bordés ; onglets actifs soulignés d'orange ; pastilles
+  de sévérité et de statut sur fonds teintés clairs (texte foncé de la même teinte).
+- Plus de photographie de fond ni d'effet verre (`backdrop-filter`) : surfaces opaques, donc lisibles partout.
+  `static/images/application_background.jpg` n'est plus utilisé.
+- `body * { color: var(--text) !important; }` reste en tête de `application_theme.css` : les anciennes feuilles
+  (thème sombre d'origine) imposaient des couleurs claires ; les exceptions (menu, pastilles, boutons) sont rétablies
+  ensuite, elles aussi en `!important`.
+
+### Typographie et tailles
 
 - `foundation.css` conserve DM Sans pour le texte, avec repli Segoe UI/sans-serif si la police distante est
   indisponible ; Manrope reste la police des titres. Aucun nouveau téléchargement ni dépendance.
-- Les jetons communs `--accent`, `--surface-raised`, `--shadow-panel` et `--radius-panel` regroupent les accents
-  sauge, surfaces, ombres discrètes et angles de cartes. `pink_theme.css` garde son nom historique et sa place en
-  dernier : il harmonise les anciens styles de pages sans changer leur structure ou leurs règles métier.
 - Texte courant/descriptions : 15 px ; tableaux/champs : 14 px ; détails des logs : 13 px et police monospace ;
-  titres de panneaux : 16 px, titres de page : 26–34 px. Les badges restent compacts mais lisibles.
-- Boutons : hauteur minimale 40 px (36 px pour les petits). Leurs icônes héritent de leur couleur ; le bouton
-  primaire blanc sur sauge est vérifié à un contraste WCAG d'au moins 4,5:1. Les champs de recherche et de filtrage
-  ont un focus visible sur leur conteneur, même si l'ancien champ interne désactive son contour.
-- Le bandeau de surveillance reçoit une surface claire. Les alertes, erreurs et criticités conservent leurs
-  couleurs sémantiques. `prefers-reduced-motion` supprime également les animations de pulsation et d'apparition.
-- Mobile : barre supérieure sur deux lignes si nécessaire, recherche toujours disponible, contrôles et formulaires
-  repliables, tableaux larges défilant dans leur conteneur. Les colonnes des logs restent alignées entre en-tête et
-  lignes ; les champs longs se replient. `overflow-anchor: none` et l'algorithme de lecture stable restent inchangés.
-- `pages/error.html` charge également le thème, mais reste autonome et sans requête en base.
+  titres de panneaux : 16 px, titres de page : 26–32 px ; plancher de 13 px pour les textes restés aux tailles de
+  l'ancien thème. Le tout est agrandi de 20 % par `--interface-zoom`.
+- Boutons : hauteur minimale 40 px (36 px pour les petits). Champs de recherche et de filtrage : focus orange visible
+  sur leur conteneur. `prefers-reduced-motion` supprime les animations de pulsation et d'apparition.
+- Mobile : barre supérieure sur deux lignes si nécessaire, recherche toujours disponible, tableaux larges défilant
+  dans leur conteneur. `pages/error.html` charge aussi le thème, sans requête en base.
 
-### Photographie locale et effet verre
+### Mode sombre
 
-- Fond unique : `web_interface/static/images/application_background.jpg`, vraie photographie JPEG (1920 × 1279,
-  environ 780 Kio), servie par la route statique existante. Source :
-  [Unsplash](https://images.unsplash.com/photo-1441974231531-c6227db76b6e), sous
-  [licence Unsplash](https://unsplash.com/license), autorisant usage et redistribution. Pas de SVG de fond,
-  génération à l'exécution ni requête vers un fournisseur d'images depuis le navigateur.
-- Remplacement : écraser ce fichier par une photo JPEG de même nom puis rechargement forcé ; si un autre format
-  ou nom est souhaité, adapter uniquement l'URL dans `pink_theme.css`. `cover`, centrage et attachement fixe
-  permettent le recadrage selon la fenêtre. Les caches navigateur nécessitent Ctrl+F5.
-- Un voile clair fixe couvre la photo, y compris très sombre. Les surfaces ont un fond à environ 85 % d'opacité
-  et `backdrop-filter: blur(18px)` (avec préfixe WebKit). Aucun changement des éléments HTML, des routes, des
-  formulaires, de l'ordre des panneaux, de la collecte ou de l'ancrage des logs.
-- Le bloc `@supports` applique la transparence uniquement quand le flou est disponible ; sinon les surfaces
-  restent opaques. Une photo absente conserve la couleur de fond sauge. En-tête et pied de page reçoivent eux aussi
-  une surface lisible. Les couleurs des criticités, états et boutons primaires sont conservées.
-- Tests : décodage effectif du JPEG local, dimensions, verre sur toutes les pages, contraste du texte ≥ 4,5:1
-  sur les surfaces principales même avec un arrière-plan noir, photo indisponible et repli sans filtre.
-- Sidebar : même JPEG local, voile vert sombre à 80 %, flou de 3 px (photo plus visible que sous les panneaux),
-  textes/icônes clairs, entrée active verte. Surcharges limitées à `.sidebar` pour préserver les autres pages.
-  Sans flou, fond sombre opaque. Tests de contraste sur fond noir **et blanc**, et sur l'entrée active ; liens,
-  compteurs et états de réception inchangés.
-
-### Contour de sidebar et bouton clair/sombre
-
-- Sidebar : contour blanc translucide de 2 px et léger reflet intérieur, sans modifier sa largeur extérieure ni les liens.
-  Elle suit le choix du thème : voile sauge clair et textes foncés en clair, voile sombre et textes blancs en sombre.
-  La photographie, l'entrée active verte et les indicateurs sont conservés dans les deux modes.
-- `partials/application_theme_toggle.html` est inclus dans la barre supérieure et la page d'erreur. Bouton natif,
-  utilisable au clavier, `aria-pressed` indique le mode sombre ; son libellé annonce le mode à activer.
+- `partials/application_theme_toggle.html` (barre du haut et page d'erreur) : bouton natif, `aria-pressed` indique le
+  mode sombre ; son libellé annonce le mode à activer.
 - `application_theme.js` est chargé dans le `<head>` avant les styles : il lit `fAnalyzerInterfaceTheme` dans
-  `localStorage` et applique `html[data-theme="light|dark"]` avant le rendu pour éviter un éclair clair sur un choix
-  sombre. Par défaut : clair ; seules les valeurs `dark`/`light` sont reconnues. Le choix suit la navigation,
-  le rechargement et les autres onglets de la même origine (`storage`).
-- `dark_theme.css`, chargé après `pink_theme.css`, ajuste les surfaces, champs, textes et axes de graphiques.
-  Photo, dimensions, défilement des logs et criticités sont conservés ; notices et badges gardent leurs couleurs.
-  Les surfaces sombres restent opaques si le flou est indisponible.
-- Stockage indisponible : avertissement explicite en console ; le bouton fonctionne dans la page courante et son
-  titre signale si le choix n'a pas pu être mémorisé. Aucun accès aux données métier ni nouvelle dépendance.
+  `localStorage` et applique `html[data-theme="light|dark"]` avant le rendu (pas d'éclair clair). Par défaut : clair.
+  Stockage indisponible : avertissement en console, le bouton marche dans la page et son titre le signale.
+- `dark_theme.css`, chargé en dernier : contenu bleu nuit (`--bg: #0b111a`, cartes `#141c28`, champs `#1d2738`),
+  texte `#e6ebf3`, même accent orange (texte d'accent éclairci `#f5a35f`), pastilles sur fonds sombres teintés. Le menu
+  latéral ne change pas.
 - Tests : toutes les pages en clair **et sombre** à 320/390/1440 px, contrastes, clavier, navigation/rechargement,
   page d'erreur, stockage bloqué et bouton absent visuellement sans JavaScript.
 
@@ -223,12 +226,12 @@ habituel ; pages ⇒ `templates/pages/error.html` (404, 409, 422). La page d'err
   liste des incidents ouverts. Aucun chiffre, tendance ou statut de connexion n'est inventé.
 - Le bandeau de contexte affiche `alert_source_indicator` (`.source-context.alert-source-<mode>`) : les trois modes
   de source (démo, écoute active, écoute inactive) restent visibles sur le dashboard comme sur les autres pages.
-- `static/css/dashboard.css` porte la composition responsive ; les couleurs viennent de `pink_theme.css`
+- `static/css/dashboard.css` porte la composition responsive ; les couleurs viennent de `application_theme.css`
   (thème global). L'ancien thème noir/blanc propre au dashboard (`dashboard_theme.css`/`.js`, blocs
   `document_attributes` et `page_head_scripts` du layout) a été retiré lors de la fusion des branches
   `analyzer_connected` et `feature/fortianalyzer-collector` : il entrait en conflit avec le thème global
-  (`pink_theme.css` force les couleurs avec `!important`).
-- `pink_theme.css` contient aussi les versions claires de l'indicateur de source (bandeau démo, badge du haut,
+  (`application_theme.css` force les couleurs avec `!important`).
+- `application_theme.css` contient aussi les versions claires de l'indicateur de source (bandeau démo, badge du haut,
   statut du menu), définies d'abord en sombre dans `application_shell.css`.
 
 ## Indicateur de source des alertes
@@ -254,7 +257,8 @@ vs JSON, messages limités aux clés connues.
 `test_application_theme_browser.py` charge les réponses du client de test dans Chromium, sans réseau réel
 (polices distantes bloquées, repli typographique testé). Il couvre les pages peuplées, formulaires et erreurs à
 320/390/1440 px : débordement global ≤ 1 px, texte courant ≥ 15 px, boutons ≥ 36 px et ≥ 13 px,
-contraste primaire ≥ 4,5:1, recherche et navigation mobiles conservées.
+contraste primaire ≥ 4,5:1, recherche et navigation mobiles conservées, croix et ☰ masqués sur grand écran, menu
+bleu nuit avec élément actif orange lisible, absence de pied de page.
 `test_raw_syslog_feed_browser.py` vérifie l'ancrage et la pause avec les feuilles de style réellement chargées.
 Exécution : `$env:PLAYWRIGHT_BROWSER_CHANNEL = "chrome"; python -m pytest tests/web_interface` si Chrome est installé,
 sinon Chromium Playwright. Sans Playwright ou moteur disponible, seuls les tests navigateur sont ignorés.
@@ -270,12 +274,3 @@ sinon Chromium Playwright. Sans Playwright ou moteur disponible, seuls les tests
   Le total en base, les rubriques et les actions restent fondés sur les logs stockés. En mode démo,
   les graphiques gardent leurs comptes historiques en base. Aucun abaissement du seuil, aucune nouvelle écriture,
   aucune création automatique d'incident. Les faibles ne deviennent pas des alertes à traiter.
-
-### Lisibilité sur la photographie (2026-12-18)
-
-- Aucun texte ne repose directement sur la photo : onglets des paramètres, sous-onglets (`.view-tabs`) et notes de page
-  (`.page-note`) ont une bande de verre.
-- Surfaces de verre presque opaques en clair (`#fcfdfaf2`) : le flou reste visible sur les bords sans brouiller les
-  lettres. Texte secondaire plus foncé (`--muted: #3d4d42`).
-- Plancher de 13 px pour les textes restés aux tailles de l'ancien thème (9 à 12 px), chiffres tabulaires, titres en
-  Manrope.

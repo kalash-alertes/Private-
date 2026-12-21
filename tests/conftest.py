@@ -4,12 +4,15 @@ Ces tests valident la logique sur SQLite. Ils ne valident PAS le comportement Po
 types natifs) : voir `tests/postgresql_integration/`.
 """
 
+import contextlib
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import Request
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
@@ -19,11 +22,24 @@ from backend.core.settings import get_application_settings
 from backend.features.ai_assistant.ai_assistant_settings import get_ai_assistant_settings
 from backend.features.log_collection import service as log_collection_service
 from backend.features.raw_syslog_feed import service as raw_syslog_feed_service
+from backend.features.user_accounts.authentication_dependencies import require_authenticated_api_caller
+from backend.features.user_accounts.models import UserRole
+from backend.features.user_accounts.schemas import SignedInUser
 from backend.main import application
 from web_interface import backend_gateway
+from web_interface.authentication import require_signed_in_user
 from web_interface.main import application as frontend_application
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Utilisateur des clients de test `web_client` et `api_client` : la connexion y est court-circuitée pour tester les
+# pages elles-mêmes. La vraie authentification est testée avec `unauthenticated_web_client` (aucun court-circuit).
+TEST_ADMINISTRATOR = SignedInUser(
+    id=UUID("00000000-0000-4000-8000-000000000001"),
+    nom_utilisateur="admin.test",
+    nom_affiche="Admin Test",
+    role=UserRole.ADMINISTRATOR,
+)
 
 
 def make_sqlite_transactions_reliable(sqlite_engine: Engine) -> None:
@@ -115,6 +131,7 @@ def api_client(database_session_factory) -> Iterator[TestClient]:
             yield session
 
     application.dependency_overrides[get_database_session] = open_test_database_session
+    application.dependency_overrides[require_authenticated_api_caller] = lambda: TEST_ADMINISTRATOR
     # httpx ajoute les chemins relatifs à base_url : `api_client.get("/incidents")` appelle /api/incidents.
     with TestClient(application, base_url="http://testserver/api") as client:
         yield client
@@ -123,10 +140,23 @@ def api_client(database_session_factory) -> Iterator[TestClient]:
 
 @pytest.fixture
 def web_client(database_session_factory, monkeypatch) -> Iterator[TestClient]:
-    """Client HTTP de l'interface web (pages HTML à la racine), sur la base SQLite de test.
+    """Client HTTP de l'interface web (pages HTML à la racine), sur la base SQLite de test, connecté en administrateur.
 
     Les redirections ne sont pas suivies automatiquement : les tests vérifient la redirection (303) puis la page.
     """
+    with _open_web_client(database_session_factory, monkeypatch, signed_in_user=TEST_ADMINISTRATOR) as client:
+        yield client
+
+
+@pytest.fixture
+def unauthenticated_web_client(database_session_factory, monkeypatch) -> Iterator[TestClient]:
+    """Client de l'interface SANS court-circuit de connexion : sessions, rôles et redirections réels."""
+    with _open_web_client(database_session_factory, monkeypatch, signed_in_user=None) as client:
+        yield client
+
+
+@contextlib.contextmanager
+def _open_web_client(database_session_factory, monkeypatch, signed_in_user: SignedInUser | None):
 
     def open_test_database_session() -> Iterator[Session]:
         with database_session_factory() as session:
@@ -150,6 +180,13 @@ def web_client(database_session_factory, monkeypatch) -> Iterator[TestClient]:
     monkeypatch.setattr(backend_gateway, "read_raw_syslog_statistics", read_raw_syslog_statistics)
     monkeypatch.setattr(backend_gateway, "run_log_collection", run_log_collection)
     frontend_application.dependency_overrides[get_database_session] = open_test_database_session
+    if signed_in_user is not None:
+
+        def use_test_signed_in_user(request: Request) -> SignedInUser:
+            request.state.signed_in_user = signed_in_user
+            return signed_in_user
+
+        frontend_application.dependency_overrides[require_signed_in_user] = use_test_signed_in_user
     with TestClient(frontend_application, follow_redirects=False) as client:
         yield client
     frontend_application.dependency_overrides.clear()

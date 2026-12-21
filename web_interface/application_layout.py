@@ -15,7 +15,7 @@ from backend.features.dashboard import service as dashboard_service
 from web_interface import backend_gateway
 from web_interface.page_notices import find_page_notice_message
 
-APPLICATION_NAME = "FAnalyzer IR"
+APPLICATION_NAME = "Intell_Fanalyzer"
 
 
 @dataclass(frozen=True)

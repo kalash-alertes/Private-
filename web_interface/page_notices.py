@@ -16,6 +16,9 @@ PAGE_NOTICE_MESSAGES_BY_KEY = {
     "delai_modifie": "Délai de réponse enregistré.",
     "escalade_executee": "Escalade automatique exécutée.",
     "collecte_executee": "Collecte terminée : voir son résultat en tête de l'historique.",
+    "utilisateur_cree": "Compte créé.",
+    "utilisateur_supprime": "Compte supprimé : ses sessions ouvertes sont fermées.",
+    "mot_de_passe_modifie": "Mot de passe modifié : les autres sessions de ce compte sont fermées.",
 }
 
 

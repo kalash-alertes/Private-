@@ -12,7 +12,7 @@ import contextlib
 import logging
 from collections.abc import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.core.database import get_database_session_factory
@@ -32,6 +32,8 @@ from backend.features.raw_syslog_feed.router import raw_syslog_feed_router
 from backend.features.playbooks import service as playbooks_service
 from backend.features.playbooks.router import playbooks_router
 from backend.features.source_logs.router import source_logs_router
+from backend.features.user_accounts import service as user_accounts_service
+from backend.features.user_accounts.authentication_dependencies import require_authenticated_api_caller
 
 API_PATH_PREFIX = "/api"
 
@@ -41,6 +43,7 @@ async def run_background_tasks(_application: FastAPI) -> AsyncIterator[None]:
     """Démarre l'écoute syslog (mode réel) et les tâches périodiques activées (escalade, collecte des alertes) ;
     les arrête à l'extinction."""
     settings = get_application_settings()
+    _create_initial_administrator_if_needed()
     _synchronize_playbook_files()
     log_collection_service.start_log_reception()
     background_tasks = []
@@ -64,6 +67,30 @@ async def run_background_tasks(_application: FastAPI) -> AsyncIterator[None]:
         with contextlib.suppress(asyncio.CancelledError):
             await background_task
     log_collection_service.stop_log_reception()
+
+
+def _create_initial_administrator_if_needed() -> None:
+    """Premier démarrage : crée l'administrateur INITIAL_ADMINISTRATOR_* du .env si aucun compte n'existe. Ne bloque
+    jamais le démarrage ; le mot de passe n'est jamais journalisé (seul l'identifiant l'est)."""
+    settings = get_application_settings()
+    try:
+        with get_database_session_factory()() as database_session:
+            is_created = user_accounts_service.create_initial_administrator_if_no_user_exists(
+                database_session,
+                settings.initial_administrator_username,
+                settings.initial_administrator_display_name,
+                settings.initial_administrator_password,
+            )
+        if is_created:
+            logging.getLogger(__name__).info(
+                "Premier administrateur créé : %s.", settings.initial_administrator_username.strip().lower()
+            )
+    except Exception as creation_error:
+        # Pas de logger.exception : la trace pourrait contenir les valeurs validées (dont le mot de passe).
+        logging.getLogger(__name__).error(
+            "Création du premier administrateur impossible (%s) : vérifier INITIAL_ADMINISTRATOR_* dans le .env.",
+            type(creation_error).__name__,
+        )
 
 
 def _synchronize_playbook_files() -> None:
@@ -92,7 +119,8 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
     register_domain_error_handlers(application)
-    # ATTENTION : aucune authentification ni autorisation pour l'instant. Ne pas exposer cette API hors d'un poste local.
+    # Toute route de l'API exige une session ouverte (cookie) ou le jeton interne du frontend (en-tête X-Service-Interne) :
+    # voir backend/features/user_accounts/authentication_dependencies.py. Seul /api/health reste ouvert.
     # L'API JSON vit sous /api ; l'interface web est un processus séparé.
     for feature_router in [
         import_runs_router,
@@ -106,7 +134,9 @@ def create_application() -> FastAPI:
         raw_syslog_feed_router,
         ai_assistant_router,
     ]:
-        application.include_router(feature_router, prefix=API_PATH_PREFIX)
+        application.include_router(
+            feature_router, prefix=API_PATH_PREFIX, dependencies=[Depends(require_authenticated_api_caller)]
+        )
 
     @application.get(f"{API_PATH_PREFIX}/health", tags=["system"])
     def report_application_health() -> dict[str, str]:

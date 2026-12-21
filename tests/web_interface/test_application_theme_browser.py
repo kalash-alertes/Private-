@@ -68,8 +68,6 @@ def test_common_theme_keeps_pages_readable_and_controls_accessible(
                 overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 bodyFont: parseFloat(sample('body').fontSize),
                 textFont: parseFloat(sample('.page-heading p, .error-card p').fontSize),
-                photoBackground: sample('body').backgroundImage,
-                glass: sample('.panel, .error-card, .playbook-card, .playbook-form').backdropFilter,
                 buttons: [...document.querySelectorAll('.button')].filter(element => element.getClientRects().length)
                   .map(element => ({height: element.getBoundingClientRect().height,
                     font: parseFloat(getComputedStyle(element).fontSize)})),
@@ -80,8 +78,6 @@ def test_common_theme_keeps_pages_readable_and_controls_accessible(
             }""")
             assert measurements["overflow"] <= 1, (width, path, measurements)
             assert measurements["bodyFont"] >= 15 and measurements["textFont"] >= 15, path
-            assert '/static/images/application_background.jpg' in measurements["photoBackground"], path
-            assert measurements["glass"] == "blur(18px)", path
             assert page.locator("html").get_attribute("data-theme") == theme
             assert all(button["height"] >= 36 and button["font"] >= 13 for button in measurements["buttons"]), path
             if measurements["primary"]:
@@ -94,6 +90,9 @@ def test_common_theme_keeps_pages_readable_and_controls_accessible(
                   background: getComputedStyle(element).backgroundColor
                 }))""")
                 assert all(contrast_ratio(icon["text"], icon["background"]) >= 3 for icon in icon_contrasts)
+            if path == "/" and width > 900:
+                # Grand écran : ni croix de fermeture du menu, ni bouton ☰ (réservés au menu escamotable).
+                assert page.locator(".sidebar-close").is_hidden() and page.locator(".mobile-menu").is_hidden()
             if path == "/" and width <= 390:
                 assert page.locator(".global-search").is_visible()
                 page.locator(".mobile-menu").click()
@@ -165,10 +164,8 @@ def test_alert_type_dropdowns_work_without_javascript(theme_browser, web_client,
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_background_is_a_real_local_jpeg_and_glass_text_has_contrast(theme_browser, web_client, theme) -> None:
-    response = web_client.get("/static/images/application_background.jpg")
-    assert response.status_code == 200 and response.headers["content-type"] == "image/jpeg"
-    assert response.content.startswith(b"\xff\xd8\xff")
+def test_sidebar_is_navy_with_a_readable_orange_active_item(theme_browser, web_client, theme) -> None:
+    """Charte Intell_Fanalyzer : menu bleu nuit dans les deux modes, élément actif orange lisible, cartes opaques."""
     page = theme_browser.new_page()
     page.add_init_script(f"localStorage.setItem('fAnalyzerInterfaceTheme', '{theme}');")
 
@@ -183,81 +180,20 @@ def test_background_is_a_real_local_jpeg_and_glass_text_has_contrast(theme_brows
     page.route("**/*", serve_local_file)
     try:
         page.goto("http://theme.test/")
-        dimensions = page.evaluate("""async () => {
-          const image = new Image();
-          image.src = '/static/images/application_background.jpg';
-          await image.decode();
-          return {width: image.naturalWidth, height: image.naturalHeight};
-        }""")
-        assert dimensions["width"] >= 1440 and dimensions["height"] >= 900
-        surfaces = page.evaluate("""() => {
-          return ['.stat-card', '.sidebar', '.topbar', '.page-heading', '.page-footer'].map(selector => {
-            const style = getComputedStyle(document.querySelector(selector));
-            return {text: style.color, surface: style.backgroundColor};
-          });
-        }""")
-        for surface in surfaces:
-            assert surface["surface"].startswith("rgba(")
-            channels = surface["surface"].removeprefix("rgba(").removesuffix(")").split(",")
-            alpha = float(channels[3])
-            assert .75 <= alpha < 1
-            for image_channel in (0, 255):
-                composed_background = "rgb(" + ", ".join(
-                    str(round(float(channel) * alpha + image_channel * (1 - alpha))) for channel in channels[:3]
-                ) + ")"
-                assert contrast_ratio(surface["text"], composed_background) >= 4.5
-        sidebar_styles = page.evaluate("""() => {
+        styles = page.evaluate("""() => {
           const sidebar = getComputedStyle(document.querySelector('.sidebar'));
+          const item = getComputedStyle(document.querySelector('.sidebar .nav-item:not(.active)'));
           const active = getComputedStyle(document.querySelector('.sidebar .nav-item.active'));
-          return {image: sidebar.backgroundImage, activeText: active.color, activeBackground: active.backgroundColor};
+          const card = getComputedStyle(document.querySelector('.stat-card'));
+          return {sidebar: sidebar.backgroundColor, itemText: item.color, activeText: active.color,
+                  activeImage: active.backgroundImage, cardBackground: card.backgroundColor, cardText: card.color,
+                  footer: document.querySelectorAll('.page-footer').length};
         }""")
-        assert "/static/images/application_background.jpg" in sidebar_styles["image"]
-        assert contrast_ratio(sidebar_styles["activeText"], sidebar_styles["activeBackground"]) >= 4.5
-        border = page.locator(".sidebar").evaluate("(element) => getComputedStyle(element).borderRightColor")
-        assert border.startswith("rgba(")
-        widths = page.locator(".sidebar").evaluate("""element => {
-          const style = getComputedStyle(element);
-          return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
-        }""")
-        assert widths == ["2px"] * 4
-        background = page.locator(".sidebar").evaluate("(element) => getComputedStyle(element).backgroundColor")
-        assert background == ("rgba(20, 32, 25, 0.8)" if theme == "dark" else "rgba(237, 242, 235, 0.85)")
-    finally:
-        page.close()
-
-
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_opaque_fallback_remains_readable_without_photo_or_blur_support(theme_browser, web_client, theme) -> None:
-    page = theme_browser.new_page()
-    page.add_init_script(f"localStorage.setItem('fAnalyzerInterfaceTheme', '{theme}');")
-
-    def serve_without_glass_support(route):
-        address = urlsplit(route.request.url)
-        if address.netloc != "theme.test" or address.path.endswith(".jpg"):
-            route.abort()
-            return
-        response = web_client.get(address.path)
-        body = response.content
-        if address.path.endswith(("pink_theme.css", "dark_theme.css")):
-            body = response.text.replace(
-                "((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))",
-                "(unsupported-glass-filter: unavailable)",
-            ).encode("utf-8")
-        route.fulfill(status=response.status_code, content_type=response.headers["content-type"], body=body)
-
-    page.route("**/*", serve_without_glass_support)
-    try:
-        page.goto("http://theme.test/")
-        background = page.locator(".stat-card").first.evaluate("(element) => getComputedStyle(element).backgroundColor")
-        assert background == ("rgb(24, 40, 32)" if theme == "dark" else "rgb(252, 253, 250)")
-        sidebar = page.locator(".sidebar").evaluate("""element => {
-          const style = getComputedStyle(element);
-          return {background: style.backgroundColor, color: style.color};
-        }""")
-        assert contrast_ratio(sidebar["color"], sidebar["background"]) >= 4.5
-        assert sidebar["background"] == ("rgb(20, 32, 25)" if theme == "dark" else "rgb(237, 242, 235)")
-        assert page.locator('a[href="/alertes"]').count() > 0
-        assert page.locator(".heading-actions").is_visible()
+        assert styles["sidebar"] == "rgb(15, 22, 35)"
+        assert contrast_ratio(styles["itemText"], styles["sidebar"]) >= 4.5
+        assert "linear-gradient" in styles["activeImage"] and styles["activeText"] == "rgb(255, 255, 255)"
+        assert contrast_ratio(styles["cardText"], styles["cardBackground"]) >= 4.5
+        assert styles["footer"] == 0
     finally:
         page.close()
 
@@ -287,12 +223,12 @@ def test_theme_toggle_persists_across_pages_and_works_without_storage(theme_brow
     page.route("**/*", serve_theme_page)
     try:
         page.goto("http://theme.test/")
-        light_sidebar = page.locator(".sidebar").evaluate("(element) => getComputedStyle(element).backgroundColor")
+        light_background = page.locator("body").evaluate("(element) => getComputedStyle(element).backgroundColor")
         toggle = page.get_by_role("button", name="Activer le mode sombre")
         toggle.focus()
         page.keyboard.press("Enter")
         assert page.locator("html").get_attribute("data-theme") == "dark"
-        assert page.locator(".sidebar").evaluate("(element) => getComputedStyle(element).backgroundColor") != light_sidebar
+        assert page.locator("body").evaluate("(element) => getComputedStyle(element).backgroundColor") != light_background
         assert page.get_by_role("button", name="Activer le mode clair").get_attribute("aria-pressed") == "true"
         page.goto("http://theme.test/alertes")
         assert page.locator("html").get_attribute("data-theme") == "dark"

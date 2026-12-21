@@ -1,5 +1,6 @@
 {#
-  Mise en page commune : menu latéral, barre du haut, en-tête de page, messages.
+  Mise en page commune : menu latéral, barre du haut, en-tête de page, messages. Réservée aux pages connectées :
+  l'utilisateur de la session est `request.state.signed_in_user` (web_interface/authentication.py).
   Les pages étendent ce gabarit et remplissent les blocs `heading_actions` et `page_body`.
   Pages plein écran : `body_classes` (ex. « is-full-height-page »), et `page_heading` / `page_footer` vidés.
   Menu mobile sans JavaScript : la case à cocher #sidebar-toggle ouvre/ferme le menu (voir application_shell.css).
@@ -9,7 +10,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f2">
+  <meta name="theme-color" content="#0f1623">
+  <link rel="icon" type="image/png" href="/static/images/intelligentsia_favicon.png">
   <title>{{ page_title }} | {{ application_name }}</title>
   <script src="/static/js/application_theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +20,7 @@
   <link rel="stylesheet" href="/static/css/application_shell.css">
   <link rel="stylesheet" href="/static/css/components.css">
   {% block page_stylesheets %}{% endblock %}
-  <link rel="stylesheet" href="/static/css/pink_theme.css">
+  <link rel="stylesheet" href="/static/css/application_theme.css">
   <link rel="stylesheet" href="/static/css/dark_theme.css">
 </head>
 <body class="alert-source-page-{{ alert_source_indicator.mode }}{% block body_classes %}{% endblock %}">
@@ -59,12 +61,8 @@
 
         {% block page_body %}{% endblock %}
 
-        {% block page_footer %}
-        <footer class="page-footer">
-          <span>{{ application_name }} <b>•</b> Centre de réponse aux incidents</span>
-          <span><span class="online-indicator"></span> Données de la base de l'application</span>
-        </footer>
-        {% endblock %}
+        {# Bloc conservé (vide) pour les pages qui le redéfinissent ; plus de pied de page commun. #}
+        {% block page_footer %}{% endblock %}
       </div>
     </main>
 

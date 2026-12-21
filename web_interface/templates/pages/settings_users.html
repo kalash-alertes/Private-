@@ -1,0 +1,100 @@
+{#
+  Paramètres > Utilisateurs (administrateurs seulement, contrôlé côté serveur par require_administrator).
+  Sans JavaScript : chaque action est un formulaire POST. La suppression demande une confirmation par un <details>.
+#}
+{% extends "layouts/application_layout.html" %}
+
+{% block page_stylesheets %}<link rel="stylesheet" href="/static/css/settings.css">{% endblock %}
+
+{% block page_body %}
+  {% include "partials/settings_tabs.html" %}
+
+  <div class="users-settings-grid">
+    <section class="panel settings-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Comptes</h2>
+          <p>{{ user_accounts | length }} compte(s). Les analystes ont accès à tout sauf à cette section.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr><th>Utilisateur</th><th>Rôle</th><th>Dernière connexion</th><th>Créé le</th><th class="users-actions-heading">Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for user_account in user_accounts %}
+              {% set is_current_user = user_account.id == signed_in_user_id %}
+              <tr>
+                <td>
+                  <div class="users-identity">
+                    <span class="assignee-avatar">{{ user_account.nom_affiche | initials }}</span>
+                    <div><strong>{{ user_account.nom_affiche }}</strong><small>{{ user_account.nom_utilisateur }}{% if is_current_user %} · vous{% endif %}</small></div>
+                  </div>
+                </td>
+                <td><span class="role-pill role-{{ user_account.role.value }}">{{ "Administrateur" if user_account.role.value == "administrateur" else "Analyste" }}</span></td>
+                <td class="time-cell">{{ user_account.date_derniere_connexion | display_datetime if user_account.date_derniere_connexion else "Jamais" }}</td>
+                <td class="time-cell">{{ user_account.date_creation | display_datetime }}</td>
+                <td>
+                  <div class="users-actions">
+                    <details class="users-action">
+                      <summary class="button button-secondary button-small">{{ icon("key_round", 14) }} Mot de passe</summary>
+                      <form method="post" action="/parametres/utilisateurs/{{ user_account.id }}/mot-de-passe" class="users-action-form">
+                        <label class="field-label">Nouveau mot de passe
+                          <input type="password" name="mot_de_passe" autocomplete="new-password" minlength="{{ minimum_password_length }}" maxlength="{{ maximum_password_length }}" required>
+                        </label>
+                        <label class="field-label">Confirmation
+                          <input type="password" name="confirmation_mot_de_passe" autocomplete="new-password" minlength="{{ minimum_password_length }}" maxlength="{{ maximum_password_length }}" required>
+                        </label>
+                        <button class="button button-primary button-small" type="submit">{{ icon("save", 14) }} Enregistrer</button>
+                      </form>
+                    </details>
+                    {% if not is_current_user %}
+                      <details class="users-action">
+                        <summary class="button button-danger button-small">{{ icon("trash2", 14) }} Supprimer</summary>
+                        <form method="post" action="/parametres/utilisateurs/{{ user_account.id }}/suppression" class="users-action-form">
+                          <p>Supprimer le compte <strong>{{ user_account.nom_utilisateur }}</strong> ? Ses sessions ouvertes sont fermées. Action définitive.</p>
+                          <button class="button button-danger button-small" type="submit">{{ icon("trash2", 14) }} Confirmer la suppression</button>
+                        </form>
+                      </details>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel settings-panel users-create-panel">
+      <div class="panel-header">
+        <div><h2>Nouveau compte</h2><p>Le mot de passe est à transmettre à la personne par un canal sûr.</p></div>
+      </div>
+      <form method="post" action="/parametres/utilisateurs" class="users-create-form">
+        <label class="field-label">Identifiant de connexion
+          <input name="nom_utilisateur" value="{{ typed_values.nom_utilisateur }}" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[a-zA-Z0-9._\-]{3,64}" maxlength="64" required placeholder="ex. jean.dupont">
+          <small class="field-help">3 à 64 caractères : lettres, chiffres, point, tiret, tiret bas (enregistré en minuscules).</small>
+        </label>
+        <label class="field-label">Nom affiché
+          <input name="nom_affiche" value="{{ typed_values.nom_affiche }}" maxlength="128" required placeholder="ex. Jean Dupont">
+        </label>
+        <label class="field-label">Rôle
+          <select name="role">
+            {% for user_role in user_roles %}
+              <option value="{{ user_role.value }}" {% if typed_values.role == user_role.value %}selected{% endif %}>{{ "Administrateur — gère aussi les comptes" if user_role.value == "administrateur" else "Analyste — tout sauf les comptes" }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field-label">Mot de passe
+          <input type="password" name="mot_de_passe" autocomplete="new-password" minlength="{{ minimum_password_length }}" maxlength="{{ maximum_password_length }}" required>
+          <small class="field-help">{{ minimum_password_length }} caractères minimum ; une phrase de passe est idéale.</small>
+        </label>
+        <label class="field-label">Confirmation du mot de passe
+          <input type="password" name="confirmation_mot_de_passe" autocomplete="new-password" minlength="{{ minimum_password_length }}" maxlength="{{ maximum_password_length }}" required>
+        </label>
+        <button class="button button-primary" type="submit">{{ icon("user_plus", 16) }} Créer le compte</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

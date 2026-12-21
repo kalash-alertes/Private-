@@ -66,4 +66,5 @@ Dates de filtre : bornes incluses, fuseau obligatoire (sinon 422) ; plage invers
 ## Points ouverts
 
 - Stockage du log brut (PostgreSQL, OpenSearch, ou les deux) non décidé : `donnees_brutes` reste facultatif.
-- `donnees_brutes` peut contenir des données sensibles et est exposé par `/logs/{id}` **sans authentification**.
+- `donnees_brutes` peut contenir des données sensibles : `/api/logs/{id}` exige désormais une session ou le jeton
+  interne du frontend, mais tout compte connecté (analyste compris) peut le lire.

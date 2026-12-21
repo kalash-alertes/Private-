@@ -24,20 +24,21 @@ les animations dans votre appareil, les effets animés sont désactivés.
 Cette refonte ne change ni la collecte, ni le filtrage, ni les chiffres des graphiques. Après une mise à jour,
 un rechargement forcé du navigateur (**Ctrl+F5**) permet de charger le nouveau style.
 
-### Un fond photographique et un effet verre
+### L'apparence « Intell_Fanalyzer »
 
-Une photographie de forêt apparaît derrière les menus, cartes et champs translucides. Ils gardent les mêmes
-contenus, liens et actions ; un léger flou et un voile clair permettent de lire les textes.
-Le menu latéral est plus sombre, avec la photo visible derrière, des textes blancs et un fond vert pour la rubrique
-ouverte, comme dans la référence visuelle. Tous ses liens et compteurs sont conservés.
-Un contour translucide discret souligne le menu. La sidebar passe elle aussi en clair ou en sombre, tout en gardant
-la photo en arrière-plan. Le bouton **Mode sombre / Mode clair**, en haut de l'écran, change
-l'apparence de toute l'application tout en conservant la photo. Votre choix est mémorisé sur ce navigateur et
-reste actif quand vous changez de page. Sans JavaScript, l'interface reste en clair et ce bouton n'apparaît pas.
+L'application s'appelle désormais **Intell_Fanalyzer** et porte le logo d'Intelligentsia en haut du menu. Son allure
+s'inspire de deux maquettes de tableau de bord choisies par l'équipe, sans changer les menus ni les pages :
 
-Pour personnaliser le fond, remplacez [application_background.jpg](../../web_interface/static/images/application_background.jpg)
-par votre propre photo **JPEG**, en gardant le même nom, puis faites **Ctrl+F5**. Pas besoin de modifier le code.
-Si votre navigateur ne sait pas afficher le flou, les cartes restent opaques et lisibles.
+- un **menu à gauche bleu nuit**, avec la rubrique ouverte surlignée en **orange** ;
+- un fond gris clair et des **cartes blanches** aux coins arrondis, avec une ombre légère ;
+- **votre nom et votre rôle** en bas du menu, avec le bouton de déconnexion juste à côté.
+
+Le bouton **Mode sombre / Mode clair**, en haut de l'écran, passe le contenu en bleu nuit (le menu reste identique).
+Votre choix est mémorisé sur ce navigateur. Sans JavaScript, l'interface reste en clair et ce bouton n'apparaît pas.
+
+La croix et le bouton ☰ du menu n'apparaissent que sur petit écran (téléphone, fenêtre étroite), là où le menu se
+replie. Dans l'assistant IA, vos questions s'affichent dans une bulle orange et les réponses de Claude dans une carte
+bleu-gris : on voit d'un coup d'œil qui parle.
 
 ## Les écrans
 

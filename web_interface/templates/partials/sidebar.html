@@ -1,9 +1,14 @@
-{# Menu latéral : groupes et liens définis dans application_layout.py (NAVIGATION_GROUPS). #}
+{#
+  Menu latéral : groupes et liens définis dans application_layout.py (NAVIGATION_GROUPS) ; en bas, l'état de la collecte
+  et l'utilisateur connecté (request.state.signed_in_user, posé par web_interface/authentication.py) avec la déconnexion.
+  La croix ne sert qu'au menu escamotable des petits écrans (masquée ailleurs par application_shell.css).
+#}
+{% set signed_in_user = request.state.signed_in_user %}
 <aside class="sidebar">
   <div class="brand-row">
-    <div class="brand-mark">{{ icon("shield", 22, 2.4) }}</div>
+    <div class="brand-mark"><img src="/static/images/intelligentsia_emblem.png" alt="" width="30" height="30"></div>
     <div class="brand-copy">
-      <strong>FAnalyzer IR<span>·</span></strong>
+      <strong>{{ application_name }}</strong>
       <small>INCIDENT RESPONSE</small>
     </div>
     <label for="sidebar-toggle" class="icon-button sidebar-close" aria-label="Fermer le menu">{{ icon("x", 18) }}</label>
@@ -67,5 +72,17 @@
       <span>Base de données connectée</span>
       <span class="status-check">✓</span>
     </div>
+    {% if signed_in_user %}
+      <div class="sidebar-user">
+        <span class="sidebar-user-avatar" aria-hidden="true">{{ signed_in_user.nom_affiche | initials }}</span>
+        <div class="sidebar-user-identity">
+          <strong>{{ signed_in_user.nom_affiche }}</strong>
+          <small>{{ "Administrateur" if signed_in_user.is_administrator else "Analyste" }}</small>
+        </div>
+        <form method="post" action="/deconnexion">
+          <button class="sidebar-sign-out" type="submit" aria-label="Se déconnecter" title="Se déconnecter">{{ icon("log_out", 17) }}</button>
+        </form>
+      </div>
+    {% endif %}
   </div>
 </aside>
