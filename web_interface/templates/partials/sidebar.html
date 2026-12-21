@@ -14,16 +14,44 @@
       <section class="nav-group">
         <p class="nav-label">{{ navigation_group.label }}</p>
         {% for navigation_item in navigation_group.items %}
-          <a href="{{ navigation_item.url }}"
-             class="nav-item{% if navigation_item.key == active_navigation_key %} active{% endif %}"
-             {% if navigation_item.key == active_navigation_key %}aria-current="page"{% endif %}>
-            {{ icon(navigation_item.icon_name, 17, 1.9) }}
-            <span>{{ navigation_item.label }}</span>
-            {% set navigation_count = navigation_counts.get(navigation_item.key) %}
-            {% if navigation_count %}
-              <span class="nav-count{% if navigation_item.key == 'alertes' %} count-alert{% endif %}">{{ navigation_count }}</span>
-            {% endif %}
-          </a>
+          {% set is_active_item = navigation_item.key == active_navigation_key %}
+          {% set navigation_count = navigation_counts.get(navigation_item.key) %}
+          {% if navigation_item.sub_items %}
+            {#
+              Entrée à sous-menu : menu déroulant natif (<details>), sans JavaScript. Ouvert d'office sur ses pages.
+              Les sous-entrées sont des boutons ; une sous-entrée avec `popup_list_url` ouvre une mini-fenêtre
+              (static/js/sidebar_popup_list.js) ; sans JavaScript, le lien mène à la page `url`.
+            #}
+            <details class="nav-dropdown"{% if is_active_item %} open{% endif %}>
+              <summary class="nav-item{% if is_active_item %} active{% endif %}">
+                {{ icon(navigation_item.icon_name, 17, 1.9) }}
+                <span>{{ navigation_item.label }}</span>
+                {{ icon("chevron_down", 15, 2, "nav-dropdown-chevron") }}
+              </summary>
+              <div class="nav-sub-buttons">
+                {% for sub_item in navigation_item.sub_items %}
+                  {% set is_active_sub_item = sub_item.key == active_navigation_sub_key %}
+                  <a href="{{ sub_item.url }}" class="nav-sub-button{% if is_active_sub_item %} active{% endif %}"
+                     data-navigation-sub-item="{{ sub_item.key }}"
+                     {% if sub_item.popup_list_url %}data-sidebar-popup-list="{{ sub_item.popup_list_url }}" data-sidebar-popup-title="{{ sub_item.label }}" aria-haspopup="dialog" aria-expanded="false"{% endif %}
+                     {% if is_active_sub_item %}aria-current="page"{% endif %}>
+                    {{ icon(sub_item.icon_name, 15, 1.9) }}
+                    <span>{{ sub_item.label }}</span>
+                  </a>
+                {% endfor %}
+              </div>
+            </details>
+          {% else %}
+            <a href="{{ navigation_item.url }}"
+               class="nav-item{% if is_active_item %} active{% endif %}"
+               {% if is_active_item %}aria-current="page"{% endif %}>
+              {{ icon(navigation_item.icon_name, 17, 1.9) }}
+              <span>{{ navigation_item.label }}</span>
+              {% if navigation_count %}
+                <span class="nav-count{% if navigation_item.key == 'alertes' %} count-alert{% endif %}">{{ navigation_count }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
         {% endfor %}
       </section>
     {% endfor %}

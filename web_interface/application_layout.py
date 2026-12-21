@@ -19,11 +19,27 @@ APPLICATION_NAME = "FAnalyzer IR"
 
 
 @dataclass(frozen=True)
+class NavigationSubItem:
+    """Bouton de sous-menu, affiché sous son entrée parente. Actif quand la page passe `active_navigation_sub_key`.
+
+    `popup_list_url` (facultatif) : adresse JSON d'une liste `[{"url", "titre", "detail"}]` ; un clic ouvre alors une
+    mini-fenêtre avec cette liste au lieu d'aller à `url` (qui reste la page de repli sans JavaScript).
+    """
+
+    key: str
+    label: str
+    icon_name: str
+    url: str
+    popup_list_url: str | None = None
+
+
+@dataclass(frozen=True)
 class NavigationItem:
     key: str
     label: str
     icon_name: str
     url: str
+    sub_items: tuple[NavigationSubItem, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,7 +75,22 @@ NAVIGATION_GROUPS = [
     NavigationGroup(
         "INVESTIGATION",
         [
-            NavigationItem("assistant_ia", "Assistant IA", "sparkles", "/ia"),
+            NavigationItem(
+                "assistant_ia",
+                "Assistant IA",
+                "sparkles",
+                "/ia",
+                (
+                    NavigationSubItem("nouvelle_conversation", "Nouvelle conversation", "message_square_plus", "/ia"),
+                    NavigationSubItem(
+                        "historique_conversations",
+                        "Historique",
+                        "history",
+                        "/ia/historique",
+                        popup_list_url="/ia/historique/liste",
+                    ),
+                ),
+            ),
             NavigationItem("playbooks", "Playbooks", "clipboard_list", "/parametres/playbooks"),
         ],
     ),

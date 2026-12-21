@@ -12,6 +12,20 @@ l'application, par exemple :
 Claude cherche lui-même dans les logs, les alertes, les incidents et les playbooks, puis répond. La réponse
 s'écrit à l'écran au fur et à mesure, et l'on voit les recherches qu'il lance (« Recherche de logs : IP … »).
 
+## Se repérer dans l'écran
+
+L'écran ressemble à une messagerie comme ChatGPT : la discussion occupe toute la page, vos questions s'affichent
+à droite, les réponses de Claude en dessous, et la zone de saisie reste en bas (Entrée pour envoyer).
+
+Dans le menu de gauche, un clic sur **Assistant IA** déroule deux boutons :
+
+- **Nouvelle conversation** : repartir d'une page vide.
+- **Historique** : ouvre une petite fenêtre avec vos conversations ; un clic en rouvre une. « Tout voir » mène à la
+  page complète.
+
+Les limites d'usage (questions par heure, jetons par jour pour l'équipe) ne sont pas affichées à l'écran ; si l'une
+est atteinte, l'assistant l'indique clairement au moment d'envoyer la question.
+
 ## Ce que l'on peut croire, et ce qu'il faut vérifier
 
 - Chaque log cité apparaît comme un petit bouton **log xxxxxxxx** : un clic ouvre le log d'origine sur le côté.

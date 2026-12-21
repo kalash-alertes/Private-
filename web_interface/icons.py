@@ -65,6 +65,13 @@ ADDITIONAL_ICON_SHAPES_BY_NAME: dict[str, list[tuple[str, dict[str, str]]]] = {
         ("path", {"d": "M12 7v6"}),
         ("path", {"d": "M9 10h6"}),
     ],
+    # Sous-menu « Historique » de l'assistant et bouton d'envoi rond (lucide « history », « arrow-up »).
+    "history": [
+        ("path", {"d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}),
+        ("path", {"d": "M3 3v5h5"}),
+        ("path", {"d": "M12 7v5l4 2"}),
+    ],
+    "arrow_up": [("path", {"d": "m5 12 7-7 7 7"}), ("path", {"d": "M12 19V5"})],
 }
 
 ALL_ICON_SHAPES_BY_NAME = {**ICON_SHAPES_BY_NAME, **ADDITIONAL_ICON_SHAPES_BY_NAME}

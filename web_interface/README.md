@@ -10,7 +10,7 @@ adaptés au clavier et au mobile. Elle tourne dans le conteneur Docker `frontend
 | Dossier / fichier | Contenu |
 |---|---|
 | `pages/` | **un fichier Python par page** : routes HTTP + préparation des données (appelle les `service.py` publics) |
-| `templates/layouts/` | mise en page commune (menu latéral, barre du haut) |
+| `templates/layouts/` | mise en page commune (menu latéral avec sous-menus, barre du haut) ; blocs `page_heading` / `page_footer` / `body_classes` pour les pages plein écran (Assistant IA) |
 | `templates/partials/` | morceaux réutilisés : menu, barre du haut, onglets des Paramètres, macros (pastilles, pagination) |
 | `templates/pages/` | **un gabarit HTML par page** |
 | `static/css/` | styles par zone ; `foundation` définit les jetons et la police, `pink_theme` harmonise toutes les pages en dernier |

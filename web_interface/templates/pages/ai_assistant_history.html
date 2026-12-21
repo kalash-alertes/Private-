@@ -1,0 +1,33 @@
+{% extends "layouts/application_layout.html" %}
+{# Historique de l'assistant IA : toutes les conversations de ce navigateur, les plus récentes d'abord. #}
+
+{% block page_stylesheets %}
+  <link rel="stylesheet" href="/static/css/ai_assistant.css">
+{% endblock %}
+
+{% block heading_actions %}
+  <a class="button button-primary" href="/ia">{{ icon("message_square_plus", 16) }} Nouvelle conversation</a>
+{% endblock %}
+
+{% block page_body %}
+  <section class="panel ai-history-panel">
+    {% if conversations %}
+      <ul class="ai-history-list">
+        {% for conversation in conversations %}
+          <li>
+            <a class="ai-history-link" href="/ia?conversation={{ conversation.id }}">
+              <span class="ai-history-icon">{{ icon("sparkles", 15) }}</span>
+              <span class="ai-history-title">{{ conversation.titre }}</span>
+              <small>{{ conversation.updated_at | display_datetime }}</small>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="ai-history-empty">
+        <p>Aucune conversation pour l'instant.</p>
+        <a class="button button-secondary" href="/ia">{{ icon("message_square_plus", 16) }} Poser une première question</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

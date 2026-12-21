@@ -48,6 +48,7 @@ PAGE_URLS = [
     "/parametres/clients",
     "/parametres/utilisateurs",
     "/ia",
+    "/ia/historique",
 ]
 
 

@@ -177,7 +177,9 @@ class ClaudeAgentSdkAnswerClient:
                     elif isinstance(message, AssistantMessage):
                         result.model = message.model or result.model
                         if message.error and reported_error_message is None:
-                            reported_error_message = _describe_assistant_error(message.error)
+                            reported_error_message = _describe_assistant_error(
+                                message.error, _read_assistant_message_text(message)
+                            )
                     elif isinstance(message, ResultMessage):
                         result.session_id = message.session_id
                         result.turn_count = message.num_turns
@@ -231,7 +233,23 @@ def _read_token_usage(usage: dict[str, Any] | None) -> tuple[int, int]:
     return input_tokens, int(usage.get("output_tokens") or 0)
 
 
-def _describe_assistant_error(error_code: str) -> str:
+def _read_assistant_message_text(message: Any) -> str:
+    """Texte d'un message de Claude Code ; en cas d'erreur, c'est le message renvoyé par le service (« API Error: … »)."""
+    return " ".join(str(getattr(block, "text", "")) for block in (getattr(message, "content", None) or [])).strip()
+
+
+def _describe_assistant_error(error_code: str, error_detail: str = "") -> str:
+    """Message lisible pour un code d'erreur de Claude Code.
+
+    Code inconnu (« unknown », nouveau code) : on montre le texte renvoyé par le service, sinon l'analyste ne voit
+    qu'une « erreur inconnue » alors que la cause est écrite (ex. « Claude Code 2.1.121 does not support this model »).
+    """
+    detail = error_detail.replace("\n", " ")[:300]
+    if "claude_code_version_too_old" in detail or "does not support this model" in detail:
+        return (
+            "La version de Claude Code du conteneur ia_worker est trop ancienne pour ce modèle : mettre à jour "
+            "claude-agent-sdk (requirements.txt) puis reconstruire l'image. Détail : " + detail
+        )
     return {
         "authentication_failed": (
             "Connexion de Claude Code refusée : jeton CLAUDE_CODE_OAUTH_TOKEN absent, expiré ou révoqué. "
@@ -241,7 +259,7 @@ def _describe_assistant_error(error_code: str) -> str:
         "rate_limit": "Limite d'utilisation de l'abonnement Claude atteinte : réessayer après sa remise à zéro.",
         "server_error": "Service Claude momentanément indisponible : réessayer dans quelques minutes.",
         "invalid_request": "Requête refusée par le service Claude (modèle ou réglage invalide : voir AI_ASSISTANT_MODEL).",
-    }.get(error_code, "Claude Code n'a pas pu répondre (erreur inconnue).")
+    }.get(error_code, f"Claude Code n'a pas pu répondre : {detail}" if detail else "Claude Code n'a pas pu répondre (erreur inconnue).")
 
 
 def _describe_result_error(result_text: str | None) -> str:

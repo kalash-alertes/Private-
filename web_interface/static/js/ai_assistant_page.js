@@ -444,28 +444,17 @@
     composerError.hidden = !message;
   }
 
-  function addConversationToList(conversationId, title) {
-    const list = document.querySelector(".ai-conversation-list");
-    const emptyList = document.querySelector(".ai-empty-list");
-    let container = list;
-    if (!container) {
-      container = document.createElement("nav");
-      container.className = "ai-conversation-list";
-      if (emptyList) emptyList.replaceWith(container);
-      else document.querySelector(".ai-conversations-panel").appendChild(container);
+  // Nouvelle conversation créée par la première question : elle devient le titre du fil, et le bouton « Nouvelle
+  // conversation » du menu n'est plus l'entrée active. La mini-fenêtre « Historique » relit la liste à chaque ouverture.
+  function markConversationAsStarted(title) {
+    const shortTitle = title.length > 80 ? title.slice(0, 79) + "…" : title;
+    const newConversationEntry = document.querySelector('[data-navigation-sub-item="nouvelle_conversation"]');
+    if (newConversationEntry) {
+      newConversationEntry.classList.remove("active");
+      newConversationEntry.removeAttribute("aria-current");
     }
-    container.querySelectorAll(".is-active").forEach(function (link) { link.classList.remove("is-active"); });
-    const link = document.createElement("a");
-    link.href = "/ia?conversation=" + conversationId;
-    link.className = "ai-conversation-link is-active";
-    const titleElement = document.createElement("span");
-    titleElement.textContent = title.length > 80 ? title.slice(0, 79) + "…" : title;
-    const date = document.createElement("small");
-    date.textContent = "À l'instant";
-    link.append(titleElement, date);
-    container.prepend(link);
-    const chatTitle = chat.querySelector(".ai-chat-title h2");
-    if (chatTitle) chatTitle.textContent = titleElement.textContent;
+    const chatTitle = document.getElementById("ai-chat-title");
+    if (chatTitle) chatTitle.textContent = shortTitle;
   }
 
   function submitQuestion(questionText) {
@@ -495,7 +484,7 @@
         if (!conversationId) {
           chat.dataset.conversationId = created.conversation_id;
           window.history.replaceState(null, "", "/ia?conversation=" + created.conversation_id);
-          addConversationToList(created.conversation_id, question.replace(/\s+/g, " "));
+          markConversationAsStarted(question.replace(/\s+/g, " "));
         }
         const welcome = document.getElementById("ai-welcome");
         if (welcome) welcome.remove();
@@ -514,7 +503,7 @@
 
   function resizeQuestionInput() {
     questionInput.style.height = "auto";
-    questionInput.style.height = Math.min(questionInput.scrollHeight + 2, 220) + "px";
+    questionInput.style.height = Math.min(questionInput.scrollHeight, 220) + "px";
   }
 
   composer.addEventListener("submit", function (event) {
@@ -607,4 +596,5 @@
   });
   messagesContainer.scrollTop = messagesContainer.scrollHeight;
   resizeQuestionInput();
+  questionInput.focus({ preventScroll: true });
 })();

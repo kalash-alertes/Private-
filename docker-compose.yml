@@ -126,6 +126,14 @@ services:
       AI_ASSISTANT_CONCURRENT_ANSWERS: ${AI_ASSISTANT_CONCURRENT_ANSWERS:-3}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       HOME: /tmp
+      # Poste Windows + WSL uniquement (TEMPORAIRE) : faire sortir Claude Code par Windows, où le réseau ne se bloque
+      # pas (scripts/start_windows_outbound_proxy.ps1, puis AI_WORKER_HTTPS_PROXY=http://host.docker.internal:8094
+      # dans le .env). Vide = connexion directe : c'est le cas en production sous Linux.
+      HTTPS_PROXY: ${AI_WORKER_HTTPS_PROXY:-}
+      NO_PROXY: database,localhost,127.0.0.1
+    extra_hosts:
+      # host.docker.internal = la machine qui fait tourner Docker (ici WSL), où écoute le proxy de sortie.
+      - "host.docker.internal:host-gateway"
     group_add:
       - "${DOCKER_SHARED_GROUP_ID:-968}"
     depends_on:

@@ -167,6 +167,27 @@ FastAPI → interface web (`web_interface/`, à la racine) et API JSON (`/api`).
 - **Statut** : base validée en conteneur ; lancement du conteneur `backend` par `docker compose up --build`
   **non revérifié** après les derniers ajouts.
 
+### Proxy de sortie par Windows pour le worker IA (`scripts/windows_outbound_proxy.py`) — TEMPORAIRE
+- **Problème** (mesuré le 2026-12-21) : depuis Docker dans WSL, une connexion HTTPS déjà ouverte vers
+  `api.anthropic.com` cesse parfois de répondre. Journal de Claude Code : « Slow first byte: no stream chunk 30.0s »,
+  puis « Connection error » vers 70 s, ou « Request timed out » au bout de 8 min ; il réessaie ensuite et la réponse
+  arrive en 1 s. Même question rejouée 4 fois : 10,8 s, 84 s, 264 s, 709 s. Les recherches en base prennent 12 à 25 ms.
+  Écarté : la taille des paquets (envois de 200 Ko vers le serveur en 1 s). Pas de modification de WSL (décision de
+  l'équipe) : la version finale tournera sous Linux, sans WSL.
+- **Contournement** : HTTPS_PROXY du conteneur `ia_worker` = `http://host.docker.internal:8094`. Le proxy tourne DANS
+  WSL, écoute sur `172.17.0.1` (passerelle Docker : ni le réseau local ni Windows ne le joignent) et, pour chaque
+  `CONNECT`, lance le **Python Windows** par l'interopérabilité de WSL (≈ 0,5 s) : c'est Windows qui ouvre la connexion.
+  Les conteneurs ne joignent pas Windows directement (`host.docker.internal` = WSL), et le passage réseau
+  WSL ↔ Windows est celui qui perd des paquets (proxy d'accès ci-dessus) : d'où le canal stdin/stdout du processus.
+- **Sécurité** : seuls `*.anthropic.com`, `*.claude.ai`, `*.claude.com`, port 443 (sinon 403 ; jamais une IP). Le TLS
+  reste de bout en bout : le proxy ne voit ni jeton ni contenu, il ne journalise que le nom de l'hôte.
+- **Mesures après mise en place** : 5 essais sur 5 entre 9,5 et 11,8 s, aucun incident réseau ; par l'application
+  réelle, 15,8 s pour une réponse avec 4 recherches (contre 3 min avant).
+- **Lancement** : `scripts/start_windows_outbound_proxy.ps1` (après chaque redémarrage du PC), et
+  `AI_WORKER_HTTPS_PROXY=http://host.docker.internal:8094` dans le `.env`. Vide = connexion directe (production).
+- **Tests** : `tests/scripts/test_windows_outbound_proxy.py` (CONNECT, liste autorisée, tunnel complet avec le Python
+  des tests à la place du Python Windows, devant un serveur d'écho local).
+
 ---
 
 ## Tests

@@ -1,9 +1,13 @@
 {% extends "layouts/application_layout.html" %}
 {#
-  Onglet Assistant IA. Les réponses sont écrites ici comme TEXTE (échappé par Jinja2) dans [data-markdown] ;
+  Onglet Assistant IA, plein écran, façon messagerie (ChatGPT) : fil centré, zone de saisie en bas.
+  Pas d'en-tête de page : « Nouvelle conversation » et « Historique » sont dans le menu latéral (sidebar.html).
+  Les réponses sont écrites ici comme TEXTE (échappé par Jinja2) dans [data-markdown] ;
   static/js/ai_assistant_page.js les met en forme (titres, listes, tableaux) avec textContent, sans jamais créer de
   lien ni d'image. Sans JavaScript, le texte reste lisible tel quel.
 #}
+
+{% block body_classes %} is-full-height-page{% endblock %}
 
 {% block page_stylesheets %}
   <link rel="stylesheet" href="/static/css/incidents.css">
@@ -11,9 +15,8 @@
   <link rel="stylesheet" href="/static/css/ai_assistant.css">
 {% endblock %}
 
-{% block heading_actions %}
-  <a class="button button-secondary" href="/ia">{{ icon("message_square_plus", 16) }} Nouvelle conversation</a>
-{% endblock %}
+{% block page_heading %}{% endblock %}
+{% block page_footer %}{% endblock %}
 
 {% macro render_answer_footer(message) %}
   {% if message.recherches %}
@@ -42,102 +45,75 @@
 {% endmacro %}
 
 {% block page_body %}
-  <div class="ai-assistant-layout">
-    <aside class="panel ai-conversations-panel" aria-label="Vos conversations">
-      <div class="ai-conversations-header">
-        <h2>Vos conversations</h2>
-        <p>Visibles seulement depuis ce navigateur.</p>
+  <section class="ai-chat" id="ai-chat"
+           data-conversation-id="{{ active_conversation.id if active_conversation else '' }}"
+           data-maximum-question-length="{{ maximum_question_length }}">
+    <header class="ai-chat-header">
+      <h2 class="ai-chat-title" id="ai-chat-title">{{ active_conversation.titre if active_conversation else "Nouvelle conversation" }}</h2>
+      <div class="ai-chat-status">
+        <p class="ai-state ai-state-{{ 'ready' if assistant_state.est_disponible else 'unavailable' }}" id="ai-state">
+          <span class="ai-state-dot"></span>{{ assistant_state.message }}
+        </p>
+        {# Les quotas (questions par heure, jetons par jour) ne sont plus affichés : ils restent appliqués côté serveur
+           (service._check_usage_limits) et l'analyste voit un message clair s'il en atteint un. #}
       </div>
-      {% if conversations %}
-        <nav class="ai-conversation-list">
-          {% for conversation in conversations %}
-            <a href="/ia?conversation={{ conversation.id }}"
-               class="ai-conversation-link{% if active_conversation and active_conversation.id == conversation.id %} is-active{% endif %}"
-               {% if active_conversation and active_conversation.id == conversation.id %}aria-current="page"{% endif %}>
-              <span>{{ conversation.titre }}</span>
-              <small>{{ conversation.updated_at | display_datetime }}</small>
-            </a>
-          {% endfor %}
-        </nav>
+    </header>
+
+    <div class="ai-messages" id="ai-messages" aria-live="polite">
+      {% if active_conversation and active_conversation.messages %}
+        {% for message in active_conversation.messages %}
+          {% if message.role == "analyste" %}
+            <article class="ai-message ai-message-analyst">
+              <div class="ai-message-body ai-plain-text">{{ message.contenu }}</div>
+            </article>
+          {% else %}
+            <article class="ai-message ai-message-assistant ai-status-{{ message.statut }}"
+                     {% if message.statut in ("en_attente", "en_cours") %}data-pending-answer-id="{{ message.id }}"{% endif %}>
+              <div class="ai-message-avatar">{{ icon("sparkles", 15) }}</div>
+              <div class="ai-message-content">
+                <div class="ai-message-body" data-markdown data-unknown-references="{{ message.references_inconnues | join(',') }}">{{ message.contenu }}</div>
+                {% if message.statut == "erreur" %}
+                  <p class="ai-answer-error">{{ icon("circle_alert", 14) }} {{ message.message_erreur }}</p>
+                {% endif %}
+                <div class="ai-answer-footer">{{ render_answer_footer(message) }}</div>
+              </div>
+            </article>
+          {% endif %}
+        {% endfor %}
       {% else %}
-        <p class="ai-empty-list">Aucune conversation pour l'instant.</p>
+        <div class="ai-welcome" id="ai-welcome">
+          <div class="ai-welcome-mark">{{ icon("sparkles", 26) }}</div>
+          <h3>Que voulez-vous savoir sur vos logs ?</h3>
+          <p>
+            Claude cherche dans les logs, les alertes, les incidents et les playbooks, puis répond en citant ce qu'il a lu.
+            Il ne fait que <strong>lire</strong> la base, avec un compte en lecture seule : il ne peut rien modifier,
+            ni joindre internet.
+          </p>
+          <div class="ai-example-questions">
+            {% for example_question in example_questions %}
+              <button type="button" class="ai-example-question" data-example-question>{{ example_question }}</button>
+            {% endfor %}
+          </div>
+        </div>
       {% endif %}
-    </aside>
+    </div>
 
-    <section class="panel ai-chat-panel" id="ai-chat"
-             data-conversation-id="{{ active_conversation.id if active_conversation else '' }}"
-             data-maximum-question-length="{{ maximum_question_length }}">
-      <header class="ai-chat-header">
-        <div class="ai-chat-title">
-          <span class="ai-chat-avatar">{{ icon("bot", 18) }}</span>
-          <div>
-            <h2>{{ active_conversation.titre if active_conversation else "Nouvelle conversation" }}</h2>
-            <p class="ai-state ai-state-{{ 'ready' if assistant_state.est_disponible else 'unavailable' }}" id="ai-state">
-              <span class="ai-state-dot"></span>{{ assistant_state.message }}
-            </p>
-          </div>
-        </div>
-        <div class="ai-quota" title="Garde-fous de coût réglés dans le .env">
-          {% if assistant_state.questions_restantes_cette_heure is not none %}
-            <span><strong>{{ assistant_state.questions_restantes_cette_heure }}</strong> question{{ "s" if assistant_state.questions_restantes_cette_heure > 1 }} restante{{ "s" if assistant_state.questions_restantes_cette_heure > 1 }} cette heure</span>
-          {% endif %}
-          {% if assistant_state.budget_jetons_restant_aujourd_hui is not none %}
-            <span><strong>{{ assistant_state.budget_jetons_restant_aujourd_hui | number }}</strong> jetons restants aujourd'hui (équipe)</span>
-          {% endif %}
-        </div>
-      </header>
-
-      <div class="ai-messages" id="ai-messages" aria-live="polite">
-        {% if active_conversation and active_conversation.messages %}
-          {% for message in active_conversation.messages %}
-            {% if message.role == "analyste" %}
-              <article class="ai-message ai-message-analyst">
-                <div class="ai-message-body ai-plain-text">{{ message.contenu }}</div>
-              </article>
-            {% else %}
-              <article class="ai-message ai-message-assistant ai-status-{{ message.statut }}"
-                       {% if message.statut in ("en_attente", "en_cours") %}data-pending-answer-id="{{ message.id }}"{% endif %}>
-                <div class="ai-message-avatar">{{ icon("sparkles", 15) }}</div>
-                <div class="ai-message-content">
-                  <div class="ai-message-body" data-markdown data-unknown-references="{{ message.references_inconnues | join(',') }}">{{ message.contenu }}</div>
-                  {% if message.statut == "erreur" %}
-                    <p class="ai-answer-error">{{ icon("circle_alert", 14) }} {{ message.message_erreur }}</p>
-                  {% endif %}
-                  <div class="ai-answer-footer">{{ render_answer_footer(message) }}</div>
-                </div>
-              </article>
-            {% endif %}
-          {% endfor %}
-        {% else %}
-          <div class="ai-welcome" id="ai-welcome">
-            <div class="ai-welcome-mark">{{ icon("sparkles", 26) }}</div>
-            <h3>Que voulez-vous savoir sur vos logs ?</h3>
-            <p>
-              Claude Code ne fait que <strong>lire</strong> la base de l'application (logs, incidents, playbooks), avec un compte
-              en lecture seule. Il ne peut rien modifier, ni joindre internet. Chaque log cité est vérifié automatiquement.
-            </p>
-            <div class="ai-example-questions">
-              {% for example_question in example_questions %}
-                <button type="button" class="ai-example-question" data-example-question>{{ example_question }}</button>
-              {% endfor %}
-            </div>
-          </div>
-        {% endif %}
-      </div>
-
-      <form class="ai-composer" id="ai-composer">
+    <form class="ai-composer" id="ai-composer">
+      <p class="ai-composer-error" id="ai-composer-error" role="alert" hidden></p>
+      <div class="ai-composer-box">
         <label class="visually-hidden" for="ai-question">Votre question</label>
-        <textarea id="ai-question" name="question" rows="2" maxlength="{{ maximum_question_length }}"
-                  placeholder="Ex. : combien d'échecs VPN depuis 41.204.78.46 hier, et sur quels comptes ?"
+        <textarea id="ai-question" name="question" rows="1" maxlength="{{ maximum_question_length }}"
+                  placeholder="Posez votre question sur les logs, alertes, incidents…"
                   {% if not assistant_state.est_worker_actif %}data-worker-inactive{% endif %}></textarea>
-        <div class="ai-composer-actions">
-          <small id="ai-composer-hint">Entrée pour envoyer · Maj+Entrée pour aller à la ligne</small>
-          <button class="button button-primary" type="submit" id="ai-send-button">{{ icon("send", 15) }} Envoyer</button>
-        </div>
-        <p class="ai-composer-error" id="ai-composer-error" role="alert" hidden></p>
-      </form>
-    </section>
-  </div>
+        <button class="ai-send-button" type="submit" id="ai-send-button" aria-label="Envoyer la question" title="Envoyer (Entrée)">
+          {{ icon("arrow_up", 18, 2.4) }}
+        </button>
+      </div>
+      <small class="ai-composer-hint" id="ai-composer-hint">
+        Entrée pour envoyer · Maj+Entrée pour aller à la ligne · Chaque log cité est vérifié, mais contrôlez les conclusions.
+      </small>
+    </form>
+  </section>
 {% endblock %}
 
 {% block page_dialogs %}

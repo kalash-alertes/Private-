@@ -96,6 +96,18 @@ Puis ouvrir **http://127.0.0.1:8090**. Si une page restait bloquée ou vide (anc
 la version actuelle se connecte au dernier moment et réessaie seule une page qui n'a pas répondu. Le relais garde aussi WSL éveillé : les conteneurs ne s'arrêtent plus quand
 on ne tape plus de commande `wsl`. Il n'écoute que sur ce PC (pas d'accès depuis le réseau).
 
+**Assistant IA lent (plusieurs minutes pour répondre)** : sur ce poste, les connexions de Docker (dans WSL) vers les
+serveurs de Claude se bloquent souvent. Solution temporaire : faire passer ces connexions par Windows. À lancer une
+fois après chaque redémarrage du PC :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start_windows_outbound_proxy.ps1
+```
+
+Le `.env` contient déjà `AI_WORKER_HTTPS_PROXY=http://host.docker.internal:8094`. Si le proxy n'est pas lancé, les
+questions à l'assistant échouent (connexion refusée) : le lancer, ou vider cette ligne puis
+`wsl docker compose up -d ia_worker`. Sous Linux (version finale), ce proxy n'est pas utilisé.
+
 | Quoi | Adresse |
 |---|---|
 | **Interface des analystes, depuis Windows (via le relais)** | http://127.0.0.1:8090 |

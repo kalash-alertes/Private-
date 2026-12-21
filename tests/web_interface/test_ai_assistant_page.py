@@ -1,6 +1,7 @@
 """Onglet Assistant IA : page, cookie d'identification, envoi d'une question, flux de la réponse (SSE)."""
 
 import json
+import re
 from uuid import UUID
 
 from backend.features.ai_assistant import repository
@@ -72,3 +73,54 @@ def test_second_question_while_answer_pending_returns_conflict(web_client) -> No
 
 def test_assistant_menu_entry_is_in_the_sidebar(web_client) -> None:
     assert 'href="/ia"' in web_client.get("/").text
+
+
+def test_sidebar_has_new_conversation_and_history_buttons_on_every_page(web_client) -> None:
+    dashboard_page = web_client.get("/").text
+
+    assert 'data-navigation-sub-item="nouvelle_conversation"' in dashboard_page
+    # « Historique » ouvre une mini-fenêtre alimentée par /ia/historique/liste (repli sans JavaScript : la page).
+    assert 'data-sidebar-popup-list="/ia/historique/liste"' in dashboard_page
+    assert 'href="/ia/historique"' in dashboard_page and "sidebar_popup_list.js" in dashboard_page
+
+
+def test_assistant_sub_menu_is_a_dropdown_open_only_on_assistant_pages(web_client) -> None:
+    assert '<details class="nav-dropdown">' in web_client.get("/").text
+    assert '<details class="nav-dropdown" open>' in web_client.get("/ia").text
+
+
+def test_usage_quotas_are_not_displayed_in_the_chat(web_client) -> None:
+    page = web_client.get("/ia").text
+
+    assert "questions restantes" not in page and "jetons restants" not in page
+
+
+def test_assistant_page_is_full_screen_chat_without_page_heading(web_client) -> None:
+    page = web_client.get("/ia").text
+
+    assert "is-full-height-page" in page
+    assert "CENTRE DE SÉCURITÉ" not in page and "Posez vos questions en français" not in page
+    assert 'id="ai-composer"' in page and 'id="ai-send-button"' in page
+    # Sur une nouvelle conversation, le bouton « Nouvelle conversation » du menu est l'entrée active.
+    assert re.search(r'class="nav-sub-button active"\s+data-navigation-sub-item="nouvelle_conversation"', page)
+
+
+def test_conversation_is_listed_in_history_popup_and_history_page(web_client) -> None:
+    assert web_client.get("/ia/historique/liste").json() == []
+    web_client.get("/ia")
+    conversation_id = web_client.post("/ia/questions", json={"question": "Quels incidents sont ouverts ?"}).json()[
+        "conversation_id"
+    ]
+
+    popup_items = web_client.get("/ia/historique/liste").json()
+    history_page = web_client.get("/ia/historique")
+
+    assert popup_items[0]["url"] == f"/ia?conversation={conversation_id}"
+    assert popup_items[0]["titre"] == "Quels incidents sont ouverts ?" and popup_items[0]["detail"]
+    assert history_page.status_code == 200
+    assert "Quels incidents sont ouverts ?" in history_page.text
+    assert "connect-src 'self'" in history_page.headers["content-security-policy"]
+    # Un autre navigateur (autre cookie) ne voit rien.
+    web_client.cookies.clear()
+    assert web_client.get("/ia/historique/liste").json() == []
+    assert "Quels incidents sont ouverts ?" not in web_client.get("/ia/historique").text

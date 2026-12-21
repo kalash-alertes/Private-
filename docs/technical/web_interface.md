@@ -35,7 +35,7 @@ Conséquences :
 | Paramètres | `/parametres` → `/parametres/reponse-incidents` | `/parametres/reponse-incidents/delais/{criticite}`, `/parametres/reponse-incidents/escalade` |
 | Playbooks | `/parametres/playbooks`, `/nouveau`, `/{id}/modifier` | `/nouveau`, `/{id}/modifier`, `/{id}/supprimer`, `/synchroniser` (relit les fichiers JSON) |
 | Journal d'audit | `/parametres/journal-audit?type_evenement=&offset=` | — |
-| Assistant IA | `/ia?conversation=` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; page à CSP stricte, cookie `soc_ia_utilisateur` |
+| Assistant IA | `/ia?conversation=` (plein écran) ; `/ia/historique` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; pages à CSP stricte, cookie `soc_ia_utilisateur` |
 | Clients, Utilisateurs | `/parametres/clients`, `/parametres/utilisateurs` (sections prévues, non prioritaires) | — |
 
 Colonnes de la liste des incidents (demande de l'équipe) : référence, sévérité, titre/catégorie, statut + ouvert/traité,
@@ -55,6 +55,20 @@ et son bouton est masqué.
   (`form_values.describe_action_error` ; les valeurs saisies ne sont pas recopiées dans le message).
 - **Fenêtres** (« Nouvel incident », confirmation de suppression) : sélecteur CSS `:target` (`#nouvel-incident`).
 - **Menu mobile** : case à cocher `#sidebar-toggle` + `label`.
+- **Menu déroulant et boutons de sous-menu** : `NavigationItem.sub_items` (tuple de `NavigationSubItem`,
+  `application_layout.py`) transforme l'entrée en menu déroulant natif (`<details class="nav-dropdown">`, sans
+  JavaScript, ouvert d'office sur ses pages ; l'entrée parente ouvre/ferme, elle ne navigue plus) ; ses boutons sont
+  rendus dessous (`partials/sidebar.html`, `.nav-sub-buttons`), sur toutes les pages. Le bouton
+  actif vient de la variable de contexte `active_navigation_sub_key` (absente = aucun). Assistant IA : « Nouvelle
+  conversation » (`/ia`) et « Historique ». Un `NavigationSubItem` avec `popup_list_url` ouvre une **mini-fenêtre**
+  (`static/js/sidebar_popup_list.js`, chargé par le gabarit commun) à droite du menu : la liste
+  `[{url, titre, detail}]` est relue à chaque ouverture (Historique : `GET /ia/historique/liste`) et affichée avec
+  textContent. Fermeture : second clic, clic dehors, Échap. Sans JavaScript, le bouton mène à `url` (`/ia/historique`).
+  Les boutons n'imposent pas de couleur de texte (le thème force `.sidebar * { color: inherit }`).- **Pages plein écran** : le gabarit commun expose les blocs `body_classes`, `page_heading` et `page_footer`. Une page
+  qui ajoute `is-full-height-page` et vide les deux autres occupe toute la hauteur sous la barre du haut
+  (`application_shell.css`), sans défilement de la page ; ses zones internes défilent seules. Utilisé par `/ia`
+  (discussion façon ChatGPT : fil centré de 800 px, bulle à droite pour la question, réponse sans bulle, zone de
+  saisie arrondie avec bouton rond, titre de conversation et état du worker dans une barre fine). La discussion est une\n  carte à fond **opaque** (ar(--panel)) : posé directement sur la photographie de fond, le texte était illisible.
 - **Formulaire de playbook** : « Ajouter une étape » / « Supprimer » sont des boutons d'envoi `action=...` ; le
   serveur réaffiche le formulaire modifié sans enregistrer. Un bouton « Enregistrer » caché est placé en premier pour
   que la touche Entrée enregistre. Chaque étape garde son `id` caché (préserve son suivi dans les incidents).

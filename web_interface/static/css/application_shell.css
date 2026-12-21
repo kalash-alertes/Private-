@@ -22,6 +22,43 @@
 .nav-count { font-size: 10px; color: #aab7ca; background: #253248; border-radius: 5px; padding: 3px 6px; }
 .count-alert { background: #472532; color: #ff9ba9; }
 
+/* Boutons de sous-menu (ex. Assistant IA › Nouvelle conversation / Historique), sous l'entrée parente.
+   Pas de couleur de texte ici : le thème force celle du menu (`.sidebar * { color: inherit !important }`) ;
+   bordure et fonds translucides pour convenir au menu clair comme au sombre. */
+/* Menu déroulant natif (<details>) : l'entrée parente ouvre/ferme ses boutons ; le chevron tourne quand c'est ouvert. */
+.nav-dropdown > summary { list-style: none; cursor: pointer; user-select: none; }
+.nav-dropdown > summary::-webkit-details-marker { display: none; }
+.nav-dropdown-chevron { flex: none; margin-left: auto; transition: transform .18s ease; }
+.nav-dropdown[open] > summary .nav-dropdown-chevron { transform: rotate(180deg); }
+.nav-sub-buttons { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px 12px; }
+.nav-sub-button {
+  display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+  text-decoration: none; border: 1px solid #8a9a8e66; background: #ffffff14; transition: background .15s, border-color .15s;
+}
+.nav-sub-button svg { flex: none; }
+.nav-sub-button:hover, .nav-sub-button.is-open { background: #8a9a8e33; border-color: #8a9a8e99; }
+.nav-sub-button.active { background: #8a9a8e40; border-color: #8a9a8eaa; }
+
+/* Mini-fenêtre ouverte par un bouton de sous-menu (static/js/sidebar_popup_list.js), à droite du menu. */
+.sidebar-popup {
+  position: fixed; z-index: 60; width: 320px; max-width: calc(100vw - 24px); max-height: min(460px, calc(100vh - 24px));
+  display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--border);
+  background: var(--panel); box-shadow: 0 18px 48px #14201940; overflow: hidden; animation: sidebar-popup-appear .14s ease-out both;
+}
+@keyframes sidebar-popup-appear { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.sidebar-popup-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.sidebar-popup-header strong { font: 700 14px Manrope, 'Segoe UI', sans-serif; }
+.sidebar-popup-header a { font-size: 12.5px; font-weight: 600; color: var(--accent) !important; text-decoration: none; }
+.sidebar-popup-header a:hover { text-decoration: underline; }
+.sidebar-popup-list { overflow-y: auto; overscroll-behavior: contain; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.sidebar-popup-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 9px; text-decoration: none; }
+.sidebar-popup-item span { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-popup-item small { font-size: 11.5px; color: var(--muted) !important; }
+.sidebar-popup-item:hover { background: var(--panel2); }
+.sidebar-popup-item.is-current { background: var(--panel2); box-shadow: inset 3px 0 var(--accent); }
+.sidebar-popup-message { margin: 0; padding: 14px 10px; font-size: 13px; color: var(--muted) !important; }
+html[data-theme="dark"] .sidebar-popup { box-shadow: 0 18px 48px #00000080; }
+html[data-theme="dark"] .sidebar-popup-header a { color: #c2e3ac !important; }
 .sidebar-bottom { margin-top: 12px; }
 .system-status { display: flex; align-items: center; gap: 8px; padding: 11px 9px; color: #8c9bb0; font-size: 10px; border-top: 1px solid #263246; border-bottom: 1px solid #263246; }
 .online-indicator, .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #3dc69d; display: inline-block; box-shadow: 0 0 0 3px #3dc69d1a; }
@@ -55,6 +92,11 @@
 .page-footer b { color: #3e4e64; padding: 0 4px; }
 .page-footer > span:last-child { display: flex; align-items: center; gap: 7px; }
 .page-footer .online-indicator { width: 5px; height: 5px; }
+
+/* --- Page plein écran (Assistant IA) : le contenu occupe toute la hauteur sous la barre du haut, sans défilement
+   de la page ; c'est la page qui fait défiler ses propres zones. --- */
+.is-full-height-page .main-area { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.is-full-height-page .page-content { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; display: flex; flex-direction: column; }
 
 /* --- Menu mobile sans JavaScript : case à cocher #sidebar-toggle --- */
 .sidebar-toggle { position: absolute; opacity: 0; pointer-events: none; }

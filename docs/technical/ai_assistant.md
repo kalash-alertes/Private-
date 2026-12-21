@@ -52,6 +52,11 @@ navigateur ◄──SSE GET /ia/reponses/{id}/flux── nouveaux morceaux, puis
 ## 3. Session Claude Code (`backend/integrations/claude_code/claude_code_session_client.py`)
 
 Le paquet `claude-agent-sdk` (requirements.txt) embarque la commande `claude` : rien d'autre à installer.
+**Sa version compte** : le service Claude refuse une version de Claude Code trop ancienne pour le modèle choisi
+(`claude_code_version_too_old`, ex. `claude-opus-5-5` exige Claude Code ≥ 2.1.280). `claude-agent-sdk==0.2.200`
+embarque Claude Code 2.1.353 (`claude_agent_sdk/_cli_version.py`). Après un changement de modèle ou de version :
+mettre à jour `requirements.txt`, retélécharger `docker_wheels/`, reconstruire l'image. L'erreur affichée à l'analyste
+reprend alors le message du service (plus d'« erreur inconnue » muette).
 Options de chaque session :
 
 | Option | Valeur | Effet |
@@ -130,7 +135,9 @@ Les extraits de logs lus par Claude (IP, utilisateurs…) partent vers les serve
 
 | Route | Rôle |
 |---|---|
-| `GET /ia[?conversation=…]` | Page ; cookie `soc_ia_utilisateur` (HttpOnly, SameSite=Strict) ; CSP stricte |
+| `GET /ia[?conversation=…]` | Page plein écran (sans en-tête de page) ; cookie `soc_ia_utilisateur` (HttpOnly, SameSite=Strict) ; CSP stricte |
+| `GET /ia/historique` | Toutes les conversations du navigateur (50 au plus, `CONVERSATIONS_LISTED_MAXIMUM`) ; mêmes en-têtes. Repli sans JavaScript du bouton « Historique » |
+| `GET /ia/historique/liste` | JSON `[{url, titre, detail}]` pour la mini-fenêtre « Historique » du menu (toutes les pages) ; liste vide sans cookie |
 | `POST /ia/questions` (JSON) | 201 + identifiants ; 404 / 409 / 422 avec `{detail}` |
 | `GET /ia/reponses/{id}/flux?apres=N` | SSE réveillé par les signaux : `fragment` …, puis `fin` ; commentaire toutes les 15 s |
 | `GET /ia/reponses/{id}/progression?apres=N` | Même contenu en JSON (repli) |
@@ -153,6 +160,12 @@ API JSON (backend) : `/api/ia/questions`, `/api/ia/conversations`, `/api/ia/conv
 ## 10. Exploitation
 
 - Logs du worker : `docker compose logs -f ia_worker` (« Signal reçu », erreurs ; jamais de jeton ni de question).
+- **Réponse lente** : comparer `ia_messages.debut_traitement` et `ia_appels_outils.created_at` (les recherches durent
+  quelques dizaines de ms). Le temps perdu est presque toujours réseau : sur le poste Windows + WSL, connexions vers
+  Claude qui se bloquent (70 s à 8 min). Contournement temporaire : `HTTPS_PROXY` du worker
+  (`AI_WORKER_HTTPS_PROXY`) vers le proxy de sortie par Windows (`docs/technical/tools.md`). Vide en production.
+  Pour voir le journal détaillé de Claude Code, lancer une session avec `extra_args={"debug-to-stderr": None}`
+  (lignes « Slow first byte », « API error », « first byte after »).
 - Consommation : `SELECT date_trunc('day', created_at), sum(jetons_entree + jetons_sortie) FROM ia_messages GROUP BY 1;`
 - Audit : `SELECT m.created_at, a.libelle, a.nombre_resultats FROM ia_appels_outils a JOIN ia_messages m ON m.id = a.message_id ORDER BY 1 DESC;`
 - Écouter les signaux à la main : `docker compose exec database psql -U soc -d soc_incidents -c "LISTEN ia_fragment"`.

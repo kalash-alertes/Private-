@@ -1,5 +1,8 @@
 """Onglet « Assistant IA » (`/ia`) : l'analyste pose une question, Claude cherche dans la base et répond en direct.
 
+Pages : `/ia` (discussion plein écran, façon messagerie) et `/ia/historique` (toutes les conversations du navigateur).
+Le menu latéral porte deux boutons : « Nouvelle conversation » et « Historique » (mini-fenêtre, GET /ia/historique/liste).
+
 Parcours d'une question (détail : docs/technical/ai_assistant.md) :
 1. le script `static/js/ai_assistant_page.js` envoie la question en JSON à `POST /ia/questions` ;
 2. le service l'enregistre avec une réponse « en attente » : PostgreSQL envoie le signal `ia_nouvelle_question`,
@@ -34,9 +37,10 @@ from backend.core.domain_errors import DomainError, ResourceNotFoundError
 from backend.core.http_error_handlers import find_http_status_code_for_domain_error
 from backend.features.ai_assistant import service as ai_assistant_service
 from backend.features.ai_assistant.ai_assistant_settings import get_ai_assistant_settings
-from backend.features.ai_assistant.schemas import AiQuestionCreate
+from backend.features.ai_assistant.schemas import AiConversationSummaryRead, AiQuestionCreate
 from web_interface.ai_answer_signal_hub import ai_answer_signal_hub
 from web_interface.application_layout import build_application_layout_context
+from web_interface.display_formatting import format_datetime_for_display
 from web_interface.template_rendering import render_page
 
 ai_assistant_page_router = APIRouter()
@@ -72,9 +76,11 @@ def show_ai_assistant_page(
     database_session: Annotated[Session, Depends(get_database_session)],
     conversation: UUID | None = None,
 ) -> HTMLResponse:
-    """Page de l'assistant : conversations du navigateur, conversation ouverte, zone de saisie."""
+    """Page de l'assistant, plein écran : conversation ouverte (ou accueil) et zone de saisie.
+
+    Les conversations du navigateur s'ouvrent depuis le bouton « Historique » du menu latéral (mini-fenêtre).
+    """
     user_identifier, is_new_user_identifier = _read_or_create_user_identifier(request)
-    conversations = ai_assistant_service.list_conversations(database_session, user_identifier)
     active_conversation = None
     if conversation is not None:
         with contextlib.suppress(ResourceNotFoundError):
@@ -84,20 +90,73 @@ def show_ai_assistant_page(
         request,
         "ai_assistant.html",
         {
-            **build_application_layout_context(
-                database_session,
-                "assistant_ia",
-                "Assistant IA",
-                "Posez vos questions en français : Claude cherche dans les logs, les alertes, les incidents et les "
-                "playbooks de l'application, puis répond en citant ce qu'il a lu.",
-            ),
-            "conversations": conversations,
+            # Page plein écran façon messagerie : pas d'en-tête de page (le titre reste dans le fil d'Ariane).
+            **build_application_layout_context(database_session, "assistant_ia", "Assistant IA", ""),
+            "active_navigation_sub_key": "" if active_conversation else "nouvelle_conversation",
             "active_conversation": active_conversation,
             "assistant_state": ai_assistant_service.read_assistant_state(database_session, user_identifier),
             "maximum_question_length": settings.ai_assistant_maximum_question_length,
             "example_questions": EXAMPLE_QUESTIONS,
         },
     )
+    return _finish_ai_page_response(response, user_identifier, is_new_user_identifier)
+
+
+@ai_assistant_page_router.get("/ia/historique", response_class=HTMLResponse)
+def show_ai_conversation_history_page(
+    request: Request,
+    database_session: Annotated[Session, Depends(get_database_session)],
+) -> HTMLResponse:
+    """Historique : toutes les conversations de ce navigateur (les plus récentes d'abord), pour en rouvrir une."""
+    user_identifier, is_new_user_identifier = _read_or_create_user_identifier(request)
+    conversations = ai_assistant_service.list_conversations(database_session, user_identifier)
+    response = render_page(
+        request,
+        "ai_assistant_history.html",
+        {
+            **build_application_layout_context(
+                database_session,
+                "assistant_ia",
+                "Historique des conversations",
+                "Vos échanges avec l'assistant IA. Ils ne sont visibles que depuis ce navigateur.",
+            ),
+            "active_navigation_sub_key": "historique_conversations",
+            "conversations": conversations,
+        },
+    )
+    return _finish_ai_page_response(response, user_identifier, is_new_user_identifier)
+
+
+@ai_assistant_page_router.get("/ia/historique/liste")
+def list_ai_conversations_for_sidebar_popup(
+    request: Request,
+    database_session: Annotated[Session, Depends(get_database_session)],
+) -> JSONResponse:
+    """Conversations de ce navigateur pour la mini-fenêtre « Historique » du menu latéral (toutes les pages).
+
+    JSON `[{"url", "titre", "detail"}]`, les plus récentes d'abord. Le script l'affiche avec textContent (jamais en HTML).
+    Un navigateur sans cookie reçoit une liste vide : aucun identifiant n'est créé ici.
+    """
+    user_identifier, is_new_user_identifier = _read_or_create_user_identifier(request)
+    conversations = (
+        [] if is_new_user_identifier else ai_assistant_service.list_conversations(database_session, user_identifier)
+    )
+    return JSONResponse(
+        [_describe_conversation_for_popup(conversation) for conversation in conversations],
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def _describe_conversation_for_popup(conversation: AiConversationSummaryRead) -> dict[str, str]:
+    return {
+        "url": f"/ia?conversation={conversation.id}",
+        "titre": conversation.titre,
+        "detail": format_datetime_for_display(conversation.updated_at),
+    }
+
+
+def _finish_ai_page_response(response: HTMLResponse, user_identifier: str, is_new_user_identifier: bool) -> HTMLResponse:
+    """En-têtes communs aux pages de l'assistant : CSP stricte, pas de cache, cookie du navigateur si nouveau."""
     response.headers["Content-Security-Policy"] = AI_ASSISTANT_CONTENT_SECURITY_POLICY
     response.headers["Cache-Control"] = "no-store"
     if is_new_user_identifier:
