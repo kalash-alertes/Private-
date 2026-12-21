@@ -76,6 +76,6 @@ d'Anthropic pour produire la réponse.
 
 ## Retrouver un log précis
 
-Vous pouvez coller dans votre question l'identifiant d'un log tel qu'il apparaît sur la page Alertes (il commence
-par `faz-`) : l'assistant lit directement ce log, puis l'explique et regarde son contexte. Si l'assistant ne peut
+Vous pouvez coller dans votre question l'identifiant d'un log tel qu'il apparaît sous chaque alerte (de la forme
+`6dae346e-8dbe-…`) : l'assistant lit directement ce log, puis l'explique et regarde son contexte. Si l'assistant ne peut
 pas répondre (abonnement, panne), il l'affiche simplement ; le détail technique est réservé à l'administrateur.

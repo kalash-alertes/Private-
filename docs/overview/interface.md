@@ -75,6 +75,8 @@ viennent les alertes (démonstration, FortiAnalyzer en direct, ou réception ina
 Dans **Alertes**, chaque type apparaît une seule fois, avec son nombre d'alertes : par exemple **vpn** ou
 **forward**. Les rubriques avec le plus d'alertes sont en premier ; le classement s'adapte au filtre de sévérité.
 Cliquez sur la rubrique pour afficher ses alertes, puis cliquez à nouveau pour la replier.
+Une rubrique dépliée a sa propre barre de défilement ; arrivé tout en haut ou tout en bas de la liste, la molette
+continue sur la page. Chaque alerte affiche un seul identifiant, celui à donner à l'assistant IA.
 Au clavier, sélectionnez la rubrique avec Tab et ouvrez-la avec Entrée ou Espace.
 
 Chaque alerte dit de quoi elle parle, avec les mots du FortiGate : par exemple « IPsec phase 1 error », la raison

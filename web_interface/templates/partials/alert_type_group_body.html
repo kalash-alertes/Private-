@@ -21,7 +21,7 @@
                 {% endfor %}
               </ul>
             {% endif %}
-            <div class="incident-id">{{ alert.identifiant_source }}</div>
+            <div class="incident-id">{{ alert.id }}</div>
             <a class="text-button" href="/alertes/{{ alert.id }}" data-log-preview-url="/alertes/{{ alert.id }}/apercu">Voir le log original {{ icon("chevron_right", 14) }}</a>
           </td>
           <td class="alert-severity-cell">{{ alert_severity_group_pill(alert.criticite_source) }}</td>

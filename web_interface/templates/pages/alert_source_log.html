@@ -14,7 +14,7 @@
   <div class="incident-main-column">
     <section class="panel">
       <div class="panel-header">
-        <div><h2>{{ source_log.type }}</h2><p>{{ source_log.identifiant_source }}</p></div>
+        <div><h2>{{ source_log.type }}</h2><p>{{ source_log.id }}</p></div>
         {% if incident_id %}<a class="text-button" href="/incidents/{{ incident_id }}">Voir l'incident {{ icon("chevron_right", 14) }}</a>{% endif %}
       </div>
       <dl class="fact-list">

@@ -1,4 +1,4 @@
-"""Tests de l'interface web : chaque page s'affiche, et les formulaires réalisent les actions métier.
+﻿"""Tests de l'interface web : chaque page s'affiche, et les formulaires réalisent les actions métier.
 
 Les pages sont vérifiées par leur code HTTP et la présence de textes clés (pas de comparaison de HTML complet).
 Données synthétiques uniquement.
@@ -166,7 +166,8 @@ def test_alert_links_to_its_own_original_fields(web_client, database_session, ra
     response = web_client.get(detail_url)
 
     assert response.status_code == 200
-    assert source_log.identifiant_source in response.text and "SYNTHETIQUE-other-alert" not in response.text
+    # Un seul identifiant affiché : l'UUID. L'empreinte de déduplication (identifiant_source) reste interne.
+    assert str(storage.source_log_id) in response.text and source_log.identifiant_source not in response.text
     assert "<script>alert(" not in response.text
     if raw_fields is None:
         assert "Aucune donnée brute n'a été conservée" in response.text
@@ -318,7 +319,7 @@ def test_alert_type_groups_include_all_types_and_paginate_within_the_selected_ty
     assert '<span class="alert-type-name">vpn</span>' in vpn_group
     assert '<span class="table-count">27</span>' in vpn_group
     assert vpn_group.count('class="incident-title"') == 25
-    assert "SYNTHETIQUE-forward" not in vpn_group
+    assert str(forward_log.source_log_id) not in vpn_group
     assert 'href="/alertes?groupe=vpn&offset=25"' in vpn_group
     assert not re.search(r'<details[^>]*\bopen\b', page)
 
@@ -326,10 +327,10 @@ def test_alert_type_groups_include_all_types_and_paginate_within_the_selected_ty
     next_groups = re.findall(r'<details class="alert-type-group".*?</details>', next_page, re.S)
     assert next_groups[0].startswith('<details class="alert-type-group" data-alert-type-group open>')
     assert next_groups[0].count('class="incident-title"') == 2
-    first_ids = set(re.findall(r'SYNTHETIQUE-vpn-\d+', vpn_group))
-    last_ids = set(re.findall(r'SYNTHETIQUE-vpn-\d+', next_groups[0]))
+    first_ids = set(re.findall(r'<div class="incident-id">([0-9a-f-]{36})</div>', vpn_group))
+    last_ids = set(re.findall(r'<div class="incident-id">([0-9a-f-]{36})</div>', next_groups[0]))
     assert len(first_ids | last_ids) == 27 and not first_ids & last_ids
-    assert "SYNTHETIQUE-forward" in next_groups[1]
+    assert str(forward_log.source_log_id) in next_groups[1]
     assert 'href="/alertes?groupe=vpn&offset=0"' in next_groups[0]
 
     filtered = web_client.get("/alertes?criticite=critique").text

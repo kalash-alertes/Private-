@@ -185,8 +185,8 @@ def find_log_by_id(
 ) -> dict[str, Any] | None:
     """Un log complet, avec la référence de l'incident ouvert à partir de lui (s'il y en a un).
 
-    `log_identifier` : identifiant interne (UUID) OU identifiant FortiAnalyzer (`faz-…`, colonne `identifiant_source`),
-    celui qu'un analyste copie depuis la page Alertes.
+    `log_identifier` : identifiant du log (UUID, le seul affiché dans l'application). Par tolérance, l'empreinte de
+    déduplication `identifiant_source` (`faz-…`, jamais affichée) est aussi acceptée.
     """
     logs, incidents = tables.logs, tables.incidents
     statement = (
@@ -379,7 +379,7 @@ def _apply_log_filters(statement: Select, logs: TableClause, filters: LogSearchF
             or_(
                 cast(raw_fields, Text).ilike(pattern, escape="\\"),
                 logs.c.type.ilike(pattern, escape="\\"),
-                # Identifiant FortiAnalyzer (faz-…) affiché sur la page Alertes : l'analyste le colle tel quel.
+                # Empreinte de déduplication (faz-…) : n'est plus affichée, gardée ici par tolérance.
                 logs.c.identifiant_source.ilike(pattern, escape="\\"),
             )
         )

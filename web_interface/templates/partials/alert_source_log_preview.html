@@ -23,7 +23,7 @@
   <div><dt>Criticité source</dt><dd>{{ severity_pill(source_log.criticite_source) }}</dd></div>
   <div><dt>Date de l'événement</dt><dd>{{ source_log.date_evenement | display_datetime_seconds }}</dd></div>
   <div><dt>Enregistré le</dt><dd>{{ source_log.arrivee_db | display_datetime_seconds }}</dd></div>
-  <div><dt>Identifiant source</dt><dd>{{ source_log.identifiant_source }}</dd></div>
+  <div><dt>Identifiant</dt><dd>{{ source_log.id }}</dd></div>
 </dl>
 <h3 class="side-drawer-section-title">Données originales conservées</h3>
 {% if source_log.donnees_brutes is not none %}

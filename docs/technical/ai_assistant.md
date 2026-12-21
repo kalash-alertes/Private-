@@ -170,14 +170,14 @@ API JSON (backend) : `/api/ia/questions`, `/api/ia/conversations`, `/api/ia/conv
 - Audit : `SELECT m.created_at, a.libelle, a.nombre_resultats FROM ia_appels_outils a JOIN ia_messages m ON m.id = a.message_id ORDER BY 1 DESC;`
 - Écouter les signaux à la main : `docker compose exec database psql -U soc -d soc_incidents -c "LISTEN ia_fragment"`.
 
-## Identifiants de log donnés par l'analyste (2026-12-21)
+## Un seul identifiant de log affiché (2026-12-21)
 
-Un log a deux identifiants : l'UUID interne et l'identifiant FortiAnalyzer `faz-…` (empreinte calculée à la collecte,
-colonne `logs.identifiant_source`, déjà exposée par la vue en lecture seule). Avant, un analyste qui collait le `faz-…`
-lu sur la page Alertes obtenait « log introuvable » : la recherche texte ne regardait que `donnees_brutes` et `type`.
-Désormais `lire_log` accepte les deux formes (`ReadLogInput.to_log_identifier`), la recherche texte inclut
-`identifiant_source`, et les résultats renvoient `identifiant_fortianalyzer`. Les citations `[log:…]` restent sur
-l'UUID. Test : `test_log_can_be_read_and_searched_by_its_fortianalyzer_identifier`.
+Seul l'UUID (`logs.id`) est affiché dans l'application (page Alertes, aperçu et fiche du log, fiche d'incident) et
+renvoyé à Claude ; c'est aussi lui que Claude cite (`[log:…]`). `logs.identifiant_source` (`faz-…`, empreinte du
+log calculée à la collecte) reste en base uniquement comme **clé de déduplication** : c'est elle qui garantit qu'un
+log réimporté ne crée pas de doublon (AGENTS.md §5, contrainte d'unicité). Elle n'est plus affichée nulle part ;
+`lire_log` et la recherche texte l'acceptent encore par tolérance. Test :
+`test_log_is_found_from_its_uuid_and_tolerates_the_deduplication_fingerprint`.
 
 ## Messages d'erreur affichés (2026-12-21)
 

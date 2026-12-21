@@ -138,7 +138,7 @@
         {% for alert in incident.alertes %}
           <div class="alert-reference">
             {{ severity_pill(alert.criticite_source) }}
-            <div><strong>{{ alert.type }}</strong><small>{{ alert.identifiant_source }} · {{ alert.date_evenement | display_datetime }}</small></div>
+            <div><strong>{{ alert.type }}</strong><small>{{ alert.id }} · {{ alert.date_evenement | display_datetime }}</small></div>
           </div>
         {% endfor %}
       </section>

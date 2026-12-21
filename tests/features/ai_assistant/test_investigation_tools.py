@@ -109,8 +109,8 @@ def test_summarize_database_and_unknown_playbook(database_session):
     assert missing_playbook.is_error and "n'invente aucune procédure" in missing_content["erreur"]
 
 
-def test_log_can_be_read_and_searched_by_its_fortianalyzer_identifier(database_session):
-    """L'analyste colle l'identifiant « faz-… » affiché sur la page Alertes : Claude doit retrouver le log."""
+def test_log_is_found_from_its_uuid_and_tolerates_the_deduplication_fingerprint(database_session):
+    """L'UUID est le seul identifiant affiché ; l'ancienne empreinte « faz-… » reste acceptée par tolérance."""
     first_id, _ = store_vpn_failures(database_session)
 
     read_result, read_content = run_tool(database_session, "lire_log", {"identifiant": "SYNTHETIQUE-IA-vpn-1"})
@@ -118,8 +118,10 @@ def test_log_can_be_read_and_searched_by_its_fortianalyzer_identifier(database_s
 
     assert not read_result.is_error
     assert read_content["donnees_non_fiables"]["log"]["identifiant"] == str(first_id)
-    assert read_content["donnees_non_fiables"]["log"]["identifiant_fortianalyzer"] == "SYNTHETIQUE-IA-vpn-1"
+    assert "identifiant_fortianalyzer" not in read_content["donnees_non_fiables"]["log"]
+    _, by_uuid = run_tool(database_session, "lire_log", {"identifiant": str(first_id)})
+    assert by_uuid["donnees_non_fiables"]["log"]["identifiant"] == str(first_id)
     assert read_result.returned_log_ids == [str(first_id)]
     found_logs = search_content["donnees_non_fiables"]["logs"]
     assert [log["identifiant"] for log in found_logs] == [str(first_id)]
-    assert found_logs[0]["identifiant_fortianalyzer"] == "SYNTHETIQUE-IA-vpn-1"
+    assert "identifiant_fortianalyzer" not in found_logs[0]

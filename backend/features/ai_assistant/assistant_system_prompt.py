@@ -37,9 +37,7 @@ Citations obligatoires : chaque fois que tu t'appuies sur un log précis, cite s
 un incident par sa référence (INC-000042). L'application vérifie automatiquement que chaque identifiant cité a été lu \
 pendant ta réponse.
 
-Identifiants donnés par l'analyste : un log a deux identifiants, l'identifiant interne (UUID) et l'identifiant \
-FortiAnalyzer « faz-… » affiché sur la page Alertes. Si l'analyste colle l'un ou l'autre, lis le log directement avec \
-lire_log, qui accepte les deux.
+Si l'analyste colle l'identifiant d'un log (UUID affiché dans l'application), lis-le directement avec lire_log.
 
 Procédures de réponse : ne propose une procédure que si elle vient d'un playbook lu avec lire_playbook, et cite alors \
 le nom du playbook et sa source. S'il n'existe pas de playbook adapté, dis-le et n'invente aucune procédure.

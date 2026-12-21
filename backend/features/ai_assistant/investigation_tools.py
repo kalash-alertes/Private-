@@ -84,7 +84,7 @@ class CountLogsInput(LogFiltersInput):
 
 
 class ReadLogInput(BaseModel):
-    """Identifiant interne (UUID) ou identifiant FortiAnalyzer (`faz-…`, affiché sur la page Alertes)."""
+    """Identifiant du log (UUID, le seul affiché). L'empreinte de déduplication `faz-…` est aussi acceptée, par tolérance."""
 
     model_config = ConfigDict(extra="forbid")
     identifiant: str = Field(min_length=1, max_length=255)
@@ -175,7 +175,6 @@ def _run_search_logs(database_session: Session, tables: InvestigationTables, too
     logs = [
         {
             "identifiant": str(row["id"]),
-            "identifiant_fortianalyzer": row["identifiant_source"],
             "date": _format_datetime(row["date_evenement"]),
             "type": row["type"],
             "criticite": row["criticite_source"],
@@ -233,7 +232,6 @@ def _run_read_log(database_session: Session, tables: InvestigationTables, tool_i
         selected_fields[str(field_name)[:64]] = _sanitize_value(raw_fields[field_name], LOG_DETAIL_TEXT_VALUE_MAXIMUM_LENGTH)
     log = {
         "identifiant": str(row["id"]),
-        "identifiant_fortianalyzer": row["identifiant_source"],
         "date": _format_datetime(row["date_evenement"]),
         "type": row["type"],
         "criticite": row["criticite_source"],
@@ -369,9 +367,8 @@ INVESTIGATION_TOOLS: tuple[InvestigationTool, ...] = (
     InvestigationTool(
         name="lire_log",
         description=(
-            "Lit un log complet (tous ses champs, valeurs tronquées à 500 caractères) à partir de son identifiant : "
-            "l'identifiant interne (UUID) OU l'identifiant FortiAnalyzer « faz-… » que l'analyste copie depuis la "
-            "page Alertes."
+            "Lit un log complet (tous ses champs, valeurs tronquées à 500 caractères) à partir de son identifiant "
+            "(UUID, celui affiché dans l'application)."
         ),
         input_model=ReadLogInput,
         run=_run_read_log,

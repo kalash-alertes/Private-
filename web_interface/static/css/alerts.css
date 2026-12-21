@@ -31,8 +31,9 @@
 html[data-theme="dark"] .alert-type-group > summary { background: #1a2a21; border-left-color: #3f9a63; }
 html[data-theme="dark"] .alert-type-group > summary:hover { background: #22352a; }
 
-/* Rubrique dépliée : grand panneau à défilement propre. La molette dans le panneau fait défiler ses alertes
-   (overscroll-behavior : arrivé en bout, la page ne prend pas le relais) ; hors du panneau, elle fait défiler la page.
+/* Rubrique dépliée : grand panneau à défilement propre. La molette dans le panneau fait défiler ses alertes ; arrivé
+   tout en haut ou tout en bas du panneau, elle fait défiler la page (overscroll-behavior: auto, demandé par l'équipe :
+   on ne reste jamais « coincé » dans le panneau).
    L'en-tête du tableau reste visible pendant le défilement interne. */
 .alert-type-chevron { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
 .alert-type-group[open] { box-shadow: 0 14px 38px #11221a18; }
@@ -40,7 +41,7 @@ html[data-theme="dark"] .alert-type-group > summary:hover { background: #22352a;
 .alert-type-group-body.is-loading { opacity: .45; pointer-events: none; }
 .alert-group-scroll {
   max-height: min(calc(72vh / var(--interface-zoom)), 820px); min-height: 220px;
-  overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  overflow: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable;
   border-left: 3px solid var(--accent); scroll-behavior: smooth;
 }
 .alert-group-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
