@@ -259,3 +259,18 @@ def test_backend_settings_api_refuses_an_analyst_session(database_session_factor
     assert analyst_incidents.status_code == 200
     assert analyst_playbooks.status_code == 403 and analyst_audit.status_code == 403
     assert administrator_playbooks.status_code == 200 and internal_playbooks.status_code == 200
+
+
+def test_password_fields_get_the_show_password_script_and_menu_has_no_investigation_group(
+    unauthenticated_web_client, web_client,
+) -> None:
+    """Œil des mots de passe sur la connexion et les comptes ; menu en deux groupes (Investigation fusionné)."""
+    sign_in_page = unauthenticated_web_client.get("/connexion")
+    users_page = web_client.get("/parametres/utilisateurs")
+    script = web_client.get("/static/js/password_visibility.js")
+
+    assert '<script src="/static/js/password_visibility.js"></script>' in sign_in_page.text
+    assert '<script src="/static/js/password_visibility.js"></script>' in users_page.text
+    assert script.status_code == 200 and 'type = "button"' in script.text
+    assert "INVESTIGATION" not in users_page.text
+    assert 'href="/ia"' in users_page.text and 'href="/parametres/playbooks"' in users_page.text

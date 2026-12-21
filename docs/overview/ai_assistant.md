@@ -2,7 +2,7 @@
 
 ## À quoi ça sert
 
-L'onglet **Assistant IA** (menu Investigation) permet de poser une question en français sur les données de
+L'onglet **Assistant IA** (menu Espace de travail) permet de poser une question en français sur les données de
 l'application, par exemple :
 
 - « Combien d'échecs de connexion VPN depuis 41.204.78.46 hier, et sur quels comptes ? »

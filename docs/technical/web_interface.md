@@ -190,8 +190,23 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
   désormais par des sélecteurs à deux classes (`.topbar .mobile-menu`, `.sidebar .sidebar-close`).
 - Boutons primaires verts (`--accent`), secondaires blancs bordés ; onglets actifs soulignés de vert ; pastilles
   de sévérité et de statut sur fonds teintés clairs (texte foncé de la même teinte).
-- Plus de photographie de fond ni d'effet verre (`backdrop-filter`) : surfaces opaques, donc lisibles partout.
-  `static/images/application_background.jpg` n'est plus utilisé.
+- Photographie de fond d'origine (`static/images/application_background.jpg`, forêt) remise à la demande de l'équipe :
+  derrière le contenu (voile clair `#eef3ef73`, voile `#0c1510cc` en sombre), derrière le menu (voile vert foncé
+  `#11221ad9`) et sur la page de connexion. **Pas d'effet verre** : cartes, en-tête de page (`.page-heading`, désormais
+  une carte) et barre du haut restent opaques, le texte ne repose jamais sur la photo. Remplacer l'image : écraser le
+  fichier (même nom) puis Ctrl+F5.
+- **Champs de saisie** (fin de `application_theme.css`) : tout champ modifiable est **blanc** avec une bordure nette
+  (`#9fb3a6`, plus foncée au survol, verte au focus) et une légère ombre intérieure ; un champ non modifiable
+  (`readonly`, `disabled`) est gris avec une bordure pointillée et le curseur « interdit ». Les conteneurs de
+  recherche et de filtres suivent la même règle (leur champ intérieur reste transparent, sélecteurs à spécificité
+  renforcée pour l'emporter sur la règle générale). En mode sombre : surface `#24382c` nettement plus claire que les
+  cartes. La page de connexion applique la même règle dans `sign_in.css`.
+- **Bouton « œil »** des mots de passe (`static/js/password_visibility.js`, chargé par le gabarit commun et la page de
+  connexion) : enveloppe chaque `input[type=password]` dans `.password-field` et ajoute un bouton `type="button"`
+  (`aria-pressed`, libellé « Afficher / Masquer le mot de passe »). Le champ repasse masqué à l'envoi du formulaire.
+  Sans JavaScript, champ mot de passe ordinaire.
+- **Menu** : deux groupes seulement, « Espace de travail » (qui contient maintenant Assistant IA et Playbooks, l'ancien
+  groupe « Investigation » ayant été fusionné) et « Administration ».
 - `body * { color: var(--text) !important; }` reste en tête de `application_theme.css` : les anciennes feuilles
   (thème sombre d'origine) imposaient des couleurs claires ; les exceptions (menu, pastilles, boutons) sont rétablies
   ensuite, elles aussi en `!important`.

@@ -330,3 +330,66 @@ td, .table-footer, .summary-card, .alert-chart-legend { font-variant-numeric: ta
   .panel-header .text-button { white-space: normal; }
   .alert-chart-legend { grid-template-columns: 1fr; gap: 10px; }
 }
+
+/* ---------- Champs de saisie : on doit voir tout de suite où l'on peut écrire ----------
+   Règle demandée par l'équipe : un champ modifiable est BLANC, avec une bordure nette et une légère ombre intérieure ;
+   un champ non modifiable (readonly, disabled) est gris, sans ombre, curseur « interdit ». Les conteneurs de recherche
+   et de filtres (dont le champ intérieur est transparent) suivent la même règle. */
+.main-area input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+.main-area select, .main-area textarea,
+.global-search, .table-search, .filter-control, .logs-filter, .playbooks-search, .raw-feed-search, .ai-composer-box {
+  background-color: #ffffff !important;
+  border: 1px solid #9fb3a6 !important;
+  box-shadow: inset 0 1px 2px #11221a14;
+}
+/* Champ intérieur des conteneurs : la bordure et le fond sont portés par le conteneur. */
+/* Spécificité renforcée : doit l'emporter sur la règle générale des champs (.main-area input:not(...)). */
+.main-area .global-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+.main-area .table-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+.main-area .playbooks-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+.main-area .raw-feed-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+.main-area .filter-control select,
+.main-area .logs-filter select,
+.main-area .ai-composer-box textarea {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+.main-area input::placeholder, .main-area textarea::placeholder, .global-search input::placeholder { color: #7b8a80; opacity: 1; }
+.main-area input:hover:not([readonly]):not(:disabled), .main-area select:hover:not(:disabled),
+.main-area textarea:hover:not([readonly]):not(:disabled), .global-search:hover, .table-search:hover,
+.filter-control:hover, .logs-filter:hover, .playbooks-search:hover { border-color: #5f7d69 !important; }
+.main-area input:focus, .main-area select:focus, .main-area textarea:focus {
+  border-color: var(--accent-bright) !important; box-shadow: 0 0 0 3px #3f9a6333 !important; outline: none;
+}
+.main-area input[readonly], .main-area input:disabled, .main-area select:disabled, .main-area textarea[readonly],
+.main-area textarea:disabled {
+  background-color: #e8eee9 !important; border: 1px dashed #b7c6bc !important; box-shadow: none !important;
+  color: #5b6b60 !important; cursor: not-allowed;
+}
+
+/* Bouton « œil » des mots de passe (static/js/password_visibility.js). */
+.password-field { position: relative; display: block; width: 100%; }
+.password-field > input { width: 100%; padding-right: 46px !important; box-sizing: border-box; }
+.password-visibility-button {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 34px; height: 34px;
+  display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  color: #56665b !important;
+}
+.password-visibility-button svg { color: inherit !important; }
+.password-visibility-button:hover { background: #e6f3ea; color: var(--accent) !important; }
+.password-visibility-button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
+
+/* ---------- Photographie de fond d'origine (forêt), remise à la demande de l'équipe ----------
+   Contenu : photo derrière un voile clair. Cartes, en-tête de page et barre du haut restent OPAQUES (pas d'effet verre) :
+   le texte ne repose jamais sur la photo, il reste net. Menu : même photo derrière un voile vert foncé à 85 %.
+   Remplacer l'image : écraser static/images/application_background.jpg (même nom) puis Ctrl+F5. */
+body {
+  background-color: var(--bg);
+  background-image: linear-gradient(#eef3ef73, #eef3ef73), url("/static/images/application_background.jpg");
+  background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;
+}
+.page-heading { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 18px 20px; box-shadow: var(--shadow-panel); }
+.sidebar {
+  background-color: var(--sidebar);
+  background-image: linear-gradient(#11221ad9, #11221ad9), url("/static/images/application_background.jpg");
+  background-size: cover; background-position: center; background-attachment: fixed;
+}

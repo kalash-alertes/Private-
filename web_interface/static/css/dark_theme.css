@@ -114,3 +114,32 @@ html[data-theme="dark"] .source-context.alert-source-live { color: #6ee7b7 !impo
 html[data-theme="dark"] .source-context.alert-source-demo { color: #fcd34d !important; }
 html[data-theme="dark"] .source-context.alert-source-live-inactive { color: #fda4af !important; }
 html[data-theme="dark"] .sidebar-popup-header a { color: #7fd19b !important; }
+/* Champs modifiables en mode sombre : surface nettement plus claire que les cartes (blanc pur éblouirait),
+   bordure visible ; non modifiables : plus sombres, bordure pointillée. */
+html[data-theme="dark"] .main-area input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+html[data-theme="dark"] .main-area select, html[data-theme="dark"] .main-area textarea,
+html[data-theme="dark"] .global-search, html[data-theme="dark"] .table-search, html[data-theme="dark"] .filter-control,
+html[data-theme="dark"] .logs-filter, html[data-theme="dark"] .playbooks-search, html[data-theme="dark"] .raw-feed-search,
+html[data-theme="dark"] .ai-composer-box {
+  background-color: #24382c !important; border-color: #5f8a6f !important; box-shadow: none;
+}
+/* Spécificité renforcée : doit l'emporter sur la règle générale des champs (.main-area input:not(...)). */
+html[data-theme="dark"] .main-area .global-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+html[data-theme="dark"] .main-area .table-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+html[data-theme="dark"] .main-area .playbooks-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+html[data-theme="dark"] .main-area .raw-feed-search input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+html[data-theme="dark"] .main-area .filter-control select,
+html[data-theme="dark"] .main-area .logs-filter select,
+html[data-theme="dark"] .main-area .ai-composer-box textarea { background: transparent !important; border: 0 !important; }
+html[data-theme="dark"] .main-area input[readonly], html[data-theme="dark"] .main-area input:disabled,
+html[data-theme="dark"] .main-area select:disabled, html[data-theme="dark"] .main-area textarea[readonly],
+html[data-theme="dark"] .main-area textarea:disabled {
+  background-color: #101c16 !important; border-color: #34503f !important; color: #8fa596 !important;
+}
+html[data-theme="dark"] .password-visibility-button { color: #a5b8ab !important; }
+html[data-theme="dark"] .password-visibility-button:hover { background: #2a3d31; color: #e5efe8 !important; }
+/* Photographie de fond en mode sombre : voile foncé plus épais (application_theme.css pour le mode clair). */
+html[data-theme="dark"] body {
+  background-image: linear-gradient(#0c1510cc, #0c1510cc), url("/static/images/application_background.jpg");
+}
+html[data-theme="dark"] .page-heading { background: var(--panel); border-color: var(--border); }

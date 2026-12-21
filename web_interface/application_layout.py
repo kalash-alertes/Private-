@@ -1,6 +1,7 @@
 """Contexte commun à toutes les pages : menu latéral (avec compteurs), fil d'Ariane, message de confirmation.
 
-Le menu reprend la structure de la maquette (Espace de travail / Investigation / Administration).
+Le menu a deux groupes : Espace de travail (dont l'assistant IA et les playbooks, l'ancien groupe « Investigation »
+ayant été fusionné à la demande de l'équipe) et Administration.
 L'indicateur de source (`alert_source_indicator`) est affiché sur TOUTES les pages : un analyste ne doit jamais
 confondre des alertes inventées (démonstration) avec de vraies alertes.
 """
@@ -72,11 +73,6 @@ NAVIGATION_GROUPS = [
             NavigationItem("alertes", "Alertes", "bell", "/alertes"),
             NavigationItem("journaux", "Journaux", "file_search", "/journaux"),
             NavigationItem("logs_bruts", "Logs bruts", "activity", "/logs-bruts"),
-        ],
-    ),
-    NavigationGroup(
-        "INVESTIGATION",
-        [
             NavigationItem(
                 "assistant_ia",
                 "Assistant IA",

@@ -31,7 +31,13 @@ s'inspire de deux maquettes de tableau de bord choisies par l'équipe, sans chan
 
 - un **menu à gauche vert forêt foncé**, avec la rubrique ouverte surlignée en **vert** (l'équipe a gardé ses couleurs vertes) ;
 - un fond gris clair et des **cartes blanches** aux coins arrondis, avec une ombre légère ;
-- **votre nom et votre rôle** en bas du menu, avec le bouton de déconnexion juste à côté.
+- **votre nom et votre rôle** en bas du menu, avec le bouton de déconnexion juste à côté ;
+- la **photo de forêt d'origine** en fond, derrière le menu et le contenu (les cartes restent opaques, donc nettes).
+
+Les **champs où l'on peut écrire sont blancs**, avec un cadre bien visible ; un champ qu'on ne peut pas modifier est
+gris, avec un cadre en pointillés. Chaque champ de mot de passe (connexion, comptes) a un **œil** à droite pour
+afficher ce qu'on a tapé. Le menu n'a plus que deux parties : **Espace de travail** (qui inclut l'assistant IA et les
+playbooks) et **Administration**.
 
 Le bouton **Mode sombre / Mode clair**, en haut de l'écran, passe le contenu en vert très foncé (le menu reste identique).
 Votre choix est mémorisé sur ce navigateur. Sans JavaScript, l'interface reste en clair et ce bouton n'apparaît pas.
