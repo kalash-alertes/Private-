@@ -35,7 +35,9 @@ from backend.features.incidents.schemas import (
 )
 from backend.features.playbooks import service as playbooks_service
 from backend.features.playbooks.schemas import PlaybookListFilters
+from backend.features.user_accounts.schemas import SignedInUser
 from web_interface.application_layout import build_application_layout_context
+from web_interface.authentication import require_signed_in_user
 from web_interface.display_formatting import INCIDENT_STATUS_LABELS
 from web_interface.form_values import convert_blank_to_none, describe_action_error
 from web_interface.template_rendering import render_page
@@ -45,6 +47,9 @@ incident_detail_page_router = APIRouter()
 DatabaseSession = Annotated[Session, Depends(get_database_session)]
 
 INCIDENT_HISTORY_EVENT_COUNT = 15
+# Valeur écrite par la glissière de confirmation (static/js/slide_to_confirm.js) une fois tirée jusqu'au bout.
+# Le serveur l'exige : un clic isolé ou un formulaire envoyé sans glisser ne supprime rien.
+DELETION_CONFIRMATION_VALUE = "supprimer"
 
 
 @incident_detail_page_router.get("/incidents/{incident_id}", response_class=HTMLResponse)
@@ -53,6 +58,33 @@ def show_incident_detail_page(
 ) -> HTMLResponse:
     """Fiche de l'incident (404 s'il n'existe pas)."""
     return render_incident_detail_page(request, database_session, incident_id, notice_key=notice)
+
+
+@incident_detail_page_router.post("/incidents/{incident_id}/suppression")
+def delete_incident_from_form(
+    request: Request,
+    incident_id: UUID,
+    database_session: DatabaseSession,
+    signed_in_user: Annotated[SignedInUser, Depends(require_signed_in_user)],
+    confirmation_glissement: Annotated[str, Form()] = "",
+):
+    """Supprime l'incident si la glissière a été tirée jusqu'au bout ; sinon la fiche est réaffichée avec le motif."""
+    if confirmation_glissement != DELETION_CONFIRMATION_VALUE:
+        return render_incident_detail_page(
+            request,
+            database_session,
+            incident_id,
+            error_message="Suppression non confirmée : faites glisser le bouton jusqu'au bout pour supprimer l'incident.",
+            status_code=422,
+        )
+    try:
+        incidents_service.delete_incident(database_session, incident_id, acteur=signed_in_user.nom_utilisateur)
+    except DomainError as deletion_error:
+        database_session.rollback()
+        return render_incident_detail_page(
+            request, database_session, incident_id, error_message=describe_action_error(deletion_error), status_code=422
+        )
+    return RedirectResponse("/incidents?notice=incident_supprime", status_code=303)
 
 
 @incident_detail_page_router.post("/incidents/{incident_id}/statut")

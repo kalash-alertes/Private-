@@ -8,6 +8,7 @@ dans la page, ce qui empêche d'y injecter un faux message.
 PAGE_NOTICE_MESSAGES_BY_KEY = {
     "incident_cree": "Incident créé.",
     "incident_modifie": "Incident mis à jour.",
+    "incident_supprime": "Incident supprimé. Le log d'origine est conservé.",
     "etape_mise_a_jour": "Avancement du playbook mis à jour.",
     "playbook_cree": "Playbook créé.",
     "playbook_modifie": "Playbook enregistré.",
@@ -15,7 +16,6 @@ PAGE_NOTICE_MESSAGES_BY_KEY = {
     "playbooks_synchronises": "Playbooks synchronisés avec leurs fichiers JSON.",
     "delai_modifie": "Délai de réponse enregistré.",
     "escalade_executee": "Escalade automatique exécutée.",
-    "collecte_executee": "Collecte terminée : voir son résultat en tête de l'historique.",
     "utilisateur_cree": "Compte créé.",
     "utilisateur_supprime": "Compte supprimé : ses sessions ouvertes sont fermées.",
     "mot_de_passe_modifie": "Mot de passe modifié : les autres sessions de ce compte sont fermées.",

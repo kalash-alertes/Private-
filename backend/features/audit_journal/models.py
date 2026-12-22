@@ -25,6 +25,7 @@ class AuditEventType(StrEnum):
     INCIDENT_CREATED = "incident_cree"
     INCIDENT_UPDATED = "incident_modifie"
     INCIDENT_ESCALATED = "incident_escalade"
+    INCIDENT_DELETED = "incident_supprime"
     PLAYBOOK_CREATED = "playbook_cree"
     PLAYBOOK_UPDATED = "playbook_modifie"
     PLAYBOOK_DELETED = "playbook_supprime"

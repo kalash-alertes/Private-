@@ -26,7 +26,6 @@ flowchart LR
     svc --> sl["source_logs.service<br/>store_source_log_if_new"]
     sched[collection_scheduler] --> svc
     api["POST /api/collecte"] --> svc
-    page["POST /journaux/collecte"] --> svc
     main["main.py (lifespan)"] -- "start/stop_log_reception" --> sel
 ```
 
@@ -148,7 +147,7 @@ Compteurs de l'historique : `nb_logs_recus` = logs **retenus** (lus − sous le 
 réussite `recus = inseres + ignores`. Le bilan (`LogCollectionResultRead`) détaille aussi `nb_logs_lus_sur_la_source`,
 `nb_logs_sous_le_seuil`, `nb_logs_invalides`.
 
-Concurrence : boucle et bouton peuvent collecter en même temps ; la file est vidée atomiquement (chaque log n'est remis
+Concurrence : la boucle et `POST /api/collecte` peuvent collecter en même temps ; la file est vidée atomiquement (chaque log n'est remis
 qu'une fois) et la contrainte UNIQUE sur `identifiant_source` empêche tout doublon.
 
 ## Routes et interface
@@ -157,7 +156,7 @@ qu'une fois) et la contrainte UNIQUE sur `identifiant_source` empêche tout doub
   et port d'écoute, protocoles, émetteurs autorisés, `est_a_l_ecoute`, `erreur_reception`, `reception` (compteurs :
   en attente, acceptés, émetteur refusé, illisibles, perdus file pleine), `parametres_manquants`.
 - Page `/journaux` : encadré « Source des alertes » (état de l'écoute et compteurs), bandeau rouge « Réception syslog
-  inactive » avec le motif, bouton `POST /journaux/collecte`. Indicateur de source sur toutes les pages (`web_interface/application_layout.py` → `build_alert_source_indicator`) : liseré de 3 px en haut de la fenêtre, badge dans la barre du haut, ligne en bas du menu ; démonstration = ambre rayé + bandeau « MODE DÉMONSTRATION », écoute active = vert « EN DIRECT », mode réel sans écoute = rouge « SYSLOG INACTIF ».
+  inactive » avec le motif. Pas de bouton de collecte manuelle : la collecte est automatique (la route API reste pour l'exploitation). Indicateur de source sur toutes les pages (`web_interface/application_layout.py` → `build_alert_source_indicator`) : liseré de 3 px en haut de la fenêtre, badge dans la barre du haut, ligne en bas du menu ; démonstration = ambre rayé + bandeau « MODE DÉMONSTRATION », écoute active = vert « EN DIRECT », mode réel sans écoute = rouge « SYSLOG INACTIF ».
 - `scripts/load_synthetic_demo_data.py` refuse de s'exécuter si `APP_IS_IN_DEMO=false`.
 
 ## Tests

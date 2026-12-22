@@ -131,6 +131,17 @@ Les extraits de logs lus par Claude (IP, utilisateurs…) partent vers les serve
 `AI_ASSISTANT_MAXIMUM_SEARCH_ROUNDS`, `AI_ASSISTANT_CONCURRENT_ANSWERS`, `AI_DATABASE_READER_PASSWORD`,
 `AI_DATABASE_WRITER_PASSWORD`. Après modification : `docker compose up -d ia_worker`.
 
+**Développement seulement (amovible) : jeton recopié à chaque expiration.** Si `CLAUDE_CODE_DEV_TOKEN_SYNC_DIRECTORY`
+est réglé (fichier `docker-compose.dev-claude-token-sync.yml`, activé par `COMPOSE_FILE` dans le `.env`), le worker ne
+lit plus `CLAUDE_CODE_OAUTH_TOKEN` mais le dossier partagé `.claude_token_sync/` (`token`, `expires_at` en ms), avant
+chaque réponse (`backend/integrations/claude_code/development_token_file_source.py`). Jeton expiré (marge de 2 min) ou
+refusé par Claude (`authentication_failed`) ⇒ fichier signal `refresh_request`, puis attente de 20 s au plus d'un jeton
+valide. Le script Windows `dev_tools/claude_token_sync/sync_claude_token_to_ai_worker.py` recopie le jeton de
+`%USERPROFILE%\.claude\.credentials.json` au démarrage, à chaque renouvellement par Claude Code, et à chaque signal ;
+si le jeton Windows est lui-même expiré, il lance `claude -p` (modèle Haiku, au plus toutes les 5 min) pour que Claude
+Code renouvelle sa session. Le client reçoit une « source de jeton » (`ClaudeCodeTokenSource`) : `FixedClaudeCodeToken`
+en production. Retrait : `dev_tools/claude_token_sync/README.md`.
+
 ## 8. Routes de l'interface
 
 | Route | Rôle |

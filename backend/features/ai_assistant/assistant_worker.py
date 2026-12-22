@@ -42,7 +42,9 @@ from backend.features.ai_assistant.database_signals import (
 from backend.integrations.claude_code.claude_code_session_client import (
     ClaudeAgentSdkAnswerClient,
     ClaudeCodeAnswerClient,
+    FixedClaudeCodeToken,
 )
+from backend.integrations.claude_code.development_token_file_source import DevelopmentTokenFileSource
 
 logger = logging.getLogger("ia_worker")
 
@@ -204,11 +206,7 @@ def create_assistant_worker_from_settings(settings: AiAssistantSettings) -> Assi
     pool_size = max(settings.ai_assistant_concurrent_answers, 1) + 2
     writer_engine = create_engine(settings.ai_writer_database_url, pool_pre_ping=True, pool_size=pool_size)
     reader_engine = create_engine(settings.ai_reader_database_url, pool_pre_ping=True, pool_size=pool_size)
-    claude_client = (
-        ClaudeAgentSdkAnswerClient(settings.claude_code_oauth_token.get_secret_value().strip())
-        if settings.has_claude_code_oauth_token
-        else None
-    )
+    claude_client = create_claude_client_from_settings(settings)
     signal_connection_string = build_postgresql_connection_string(settings.ai_writer_database_url)
     return AssistantWorker(
         settings,
@@ -217,6 +215,21 @@ def create_assistant_worker_from_settings(settings: AiAssistantSettings) -> Assi
         claude_client,
         PostgresqlSignalListener(signal_connection_string, (QUESTION_SIGNAL_CHANNEL,)) if signal_connection_string else None,
     )
+
+
+def create_claude_client_from_settings(settings: AiAssistantSettings) -> ClaudeAgentSdkAnswerClient | None:
+    """Client Claude Code, ou None si aucun jeton n'est configuré (les questions sont alors refusées avec un message).
+
+    Développement (amovible) : si CLAUDE_CODE_DEV_TOKEN_SYNC_DIRECTORY est réglé, le jeton est relu avant chaque réponse
+    dans le dossier partagé avec le script Windows, qui le recopie à chaque expiration (dev_tools/claude_token_sync).
+    """
+    if settings.uses_development_token_sync:
+        sync_directory = Path(settings.claude_code_dev_token_sync_directory.strip())
+        logger.info("Jeton Claude Code : synchronisé depuis le poste de développement (%s).", sync_directory)
+        return ClaudeAgentSdkAnswerClient(DevelopmentTokenFileSource(sync_directory))
+    if settings.has_claude_code_oauth_token:
+        return ClaudeAgentSdkAnswerClient(FixedClaudeCodeToken(settings.claude_code_oauth_token.get_secret_value().strip()))
+    return None
 
 
 def main() -> None:

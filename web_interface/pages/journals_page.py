@@ -1,11 +1,11 @@
-"""Page « Journaux » (`/journaux`) : source des alertes (démonstration ou FortiAnalyzer), collecte manuelle, et
-historique des imports (réussites, échecs, nombres de logs)."""
+"""Page « Journaux » (`/journaux`) : source des alertes (démonstration ou FortiAnalyzer) et historique des imports
+(réussites, échecs, nombres de logs). La collecte est automatique (boucle du backend) : pas de bouton manuel sur la page."""
 
 from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from backend.core.database import get_database_session
@@ -58,10 +58,3 @@ def show_journals_page(
         },
     )
 
-
-@journals_page_router.post("/journaux/collecte")
-def run_log_collection_from_page(
-) -> RedirectResponse:
-    """Lance une collecte maintenant ; son résultat (réussi ou échoué, avec le motif) apparaît en tête de l'historique."""
-    backend_gateway.run_log_collection()
-    return RedirectResponse("/journaux?notice=collecte_executee", status_code=303)

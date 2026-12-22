@@ -16,9 +16,6 @@
     </div>
     <div class="collection-actions">
       <span class="source-mode-badge {{ 'source-mode-demo' if configuration.est_en_mode_demo else 'source-mode-live' }}"><span></span>{{ "Démonstration" if configuration.est_en_mode_demo else "Données réelles" }}</span>
-      <form method="post" action="/journaux/collecte">
-        <button class="button button-primary" type="submit">{{ icon("refresh_cw", 15) }} Lancer une collecte maintenant</button>
-      </form>
     </div>
   </section>
 
@@ -61,7 +58,7 @@
               <td class="logs-message-cell" title="{{ import_run.erreur or '' }}">{{ import_run.erreur or "—" }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="7" class="logs-empty">Aucune collecte pour l'instant : cliquer sur « Lancer une collecte maintenant ».</td></tr>
+            <tr><td colspan="7" class="logs-empty">Aucune collecte pour l'instant : la première a lieu dans quelques secondes.</td></tr>
           {% endfor %}
         </tbody>
       </table>

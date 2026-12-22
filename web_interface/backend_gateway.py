@@ -6,7 +6,7 @@ import httpx
 from fastapi import HTTPException
 
 from backend.core.settings import get_application_settings
-from backend.features.log_collection.schemas import LogCollectionConfigurationRead, LogCollectionResultRead
+from backend.features.log_collection.schemas import LogCollectionConfigurationRead
 from backend.features.raw_syslog_feed.schemas import (
     RawSyslogFeedFilters,
     RawSyslogFeedRead,
@@ -40,12 +40,6 @@ def read_raw_syslog_statistics() -> RawSyslogFeedStatisticsRead:
     """Retourne les compteurs de réception syslog par niveau, tenus en mémoire par le backend qui écoute."""
     response = _request_backend("GET", "/logs-bruts/statistiques")
     return RawSyslogFeedStatisticsRead.model_validate(response.json())
-
-
-def run_log_collection() -> LogCollectionResultRead:
-    """Demande au backend d'exécuter une collecte immédiate."""
-    response = _request_backend("POST", "/collecte")
-    return LogCollectionResultRead.model_validate(response.json())
 
 
 def _request_backend(method: str, path: str, **request_arguments: Any) -> httpx.Response:

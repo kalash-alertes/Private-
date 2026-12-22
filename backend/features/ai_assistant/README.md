@@ -13,7 +13,7 @@ Doc technique : `docs/technical/ai_assistant.md` · doc utilisateur : `docs/over
 | `repository.py` | Accès aux tables ia_* (côté interface et côté worker, dont la file `FOR UPDATE SKIP LOCKED`) |
 | `service.py` | Déposer une question (quotas, budget, une réponse à la fois), lire conversations et progression |
 | `router.py` | API JSON `/api/ia/...` |
-| `ai_assistant_settings.py` | Réglages `CLAUDE_CODE_OAUTH_TOKEN`, `AI_ASSISTANT_*`, connexions du worker |
+| `ai_assistant_settings.py` | Réglages `CLAUDE_CODE_OAUTH_TOKEN`, `AI_ASSISTANT_*`, connexions du worker ; `CLAUDE_CODE_DEV_TOKEN_SYNC_DIRECTORY` (développement seulement : jeton recopié à chaque expiration, voir `dev_tools/claude_token_sync/`) |
 | `investigation_query_repository.py` | Requêtes de recherche sur les vues `ia_lecture` (ou tables de base en test) |
 | `investigation_tools.py` | Les 7 outils proposés à Claude : définitions, validation, exécution, encadrement des données |
 | `assistant_system_prompt.py` | Consignes système (périmètre, citations, injection de prompt, sources) |

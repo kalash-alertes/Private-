@@ -6,7 +6,8 @@ traitement, escalade. Tables `incidents`, `etapes_realisees_incident` et `incide
 
 **Fichiers**
 - `models.py` · `schemas.py` (une requête par action ; vues liste/détail/playbook) · `repository.py`
-- `service.py` : cycle de vie (création, statut, criticité, titre, catégorie, faux positif, attribution, playbook)
+- `service.py` : cycle de vie (création, statut, criticité, titre, catégorie, faux positif, attribution, playbook,
+  suppression tracée au journal d'audit ; le log d'origine reste)
 - `incident_views.py` : valeurs calculées (date limite, délai dépassé, plan, alertes) pour la liste et le détail
 - `incident_playbook_progress.py` : playbook de l'incident et étapes cochées
 - `incident_response_checklist.py` : checklist générique par incident, progression et audit

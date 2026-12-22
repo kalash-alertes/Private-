@@ -71,3 +71,18 @@ def test_incidents_list_with_filters_and_pagination(api_client, database_session
     assert filtered_body["total"] == 1 and filtered_body["items"][0]["id"] == first_incident["id"]
     assert paginated_body["total"] == 2 and len(paginated_body["items"]) == 1
     assert api_client.get("/incidents", params={"faux_positif": "peut-etre"}).status_code == 422
+
+
+def test_incident_deletion_keeps_the_log_and_is_traced(api_client, database_session) -> None:
+    incident = create_incident_through_http(api_client, database_session)
+    incident_url = f"/incidents/{incident['id']}"
+
+    assert api_client.delete(incident_url).status_code == 204
+
+    assert api_client.get(incident_url).status_code == 404
+    assert api_client.delete(incident_url).status_code == 404
+    # Le log d'origine reste, et peut redonner un incident.
+    assert api_client.get(f"/logs/{incident['log_id']}").status_code == 200
+    assert api_client.post("/incidents", json={"log_id": incident["log_id"]}).status_code == 201
+    audit_types = [event["type_evenement"] for event in api_client.get("/parametres/journal-audit").json()["items"]]
+    assert "incident_supprime" in audit_types

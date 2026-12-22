@@ -21,6 +21,9 @@ class AiAssistantSettings(BaseSettings):
     # Jeton longue durée de l'abonnement Claude, créé par « claude setup-token » (voir docs/overview/ai_assistant.md).
     # Aucune clé API : Claude Code répond avec l'abonnement. Vide = assistant désactivé (le worker l'indique).
     claude_code_oauth_token: SecretStr | None = None
+    # DÉVELOPPEMENT SEULEMENT : dossier partagé avec le script Windows qui recopie le jeton de la session Claude Code du
+    # développeur à chaque expiration (dev_tools/claude_token_sync). Vide en production : le jeton fixe ci-dessus sert.
+    claude_code_dev_token_sync_directory: str = ""
     # claude-opus-5-5 par défaut (le plus capable) ; claude-sonnet-5-5 consomme moins le quota de l'abonnement.
     ai_assistant_model: str = "claude-opus-5-5"
     # Profondeur de réflexion : low, medium (défaut), high, max. Plus haut = plus lent, consomme plus de quota.
@@ -54,6 +57,10 @@ class AiAssistantSettings(BaseSettings):
     @property
     def has_claude_code_oauth_token(self) -> bool:
         return self.claude_code_oauth_token is not None and bool(self.claude_code_oauth_token.get_secret_value().strip())
+
+    @property
+    def uses_development_token_sync(self) -> bool:
+        return bool(self.claude_code_dev_token_sync_directory.strip())
 
     @property
     def readonly_views_schema_or_none(self) -> str | None:

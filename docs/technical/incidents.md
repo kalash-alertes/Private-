@@ -23,6 +23,7 @@ Toutes les routes sont sous `/api` (la racine sert l'interface web).
 | GET | `/api/incidents/{id}/playbook` | — | playbook + état de chaque étape (`playbook: null` s'il n'y en a pas) ; 404 |
 | PUT | `/api/incidents/{id}/playbook` | `{"playbook_id": uuid \| null}` | détail ; 404 (incident ou playbook) ; 409 si clôturé |
 | PUT | `/api/incidents/{id}/playbook/etapes/{etape_id}` | `{"realisee": bool, "realisee_par"?: str}` | playbook de l'incident ; 404 étape hors playbook ; 422 sans playbook ; 409 si clôturé |
+| DELETE | `/api/incidents/{id}` | — | 204 ; 404. Log d'origine conservé ; étapes cochées et aide-mémoire supprimés (ON DELETE CASCADE) ; événement `incident_supprime` au journal d'audit |
 | POST | `/api/incidents/escalade-automatique` | — | `{nombre_incidents_escalades, incidents_escalades}` |
 
 **Ligne de liste** (`IncidentListItemRead`) = champs stockés + `reference` (`INC-000042`), `est_ouvert`,
@@ -37,6 +38,19 @@ L'interface web propose également `POST /incidents/{id}/checklist/{item_id}` po
 plan d'aide-mémoire. Le formulaire transmet `terminee=oui|non` et, facultativement, `terminee_par`. L'action est
 vérifiée par le service `incident_response_checklist.py`, datée et auditée lorsqu'elle modifie effectivement l'état.
 Une tâche d'un autre incident est refusée ; un incident clôturé reste en lecture seule.
+
+### Suppression d'un incident (migration `0008`)
+
+- Interface : zone « Supprimer l'incident » de la fiche, avec une **glissière** (`static/js/slide_to_confirm.js`) :
+  la poignée doit être tirée jusqu'au bout (96 % de la piste) ; relâchée avant, elle revient et rien n'est envoyé.
+  Clavier : flèche droite / Fin. Le formulaire `POST /incidents/{id}/suppression` exige
+  `confirmation_glissement=supprimer`, écrit par la glissière : sans cette valeur (clic seul, formulaire forgé), le
+  serveur répond 422 et ne supprime rien. Succès : redirection vers `/incidents?notice=incident_supprime`.
+- Ouvert à tout compte connecté (administrateur ou analyste), quel que soit le statut, même clôturé.
+- Service `incidents.service.delete_incident` : verrouille l'incident, écrit l'événement d'audit (acteur = identifiant
+  du compte ; détails : titre, statut, catégorie, log) puis supprime, dans une seule transaction.
+- Le log reste et peut redonner un incident. Les numéros sont `max + 1` : supprimer le dernier incident créé libère
+  son numéro INC, qui sera réattribué (l'événement d'audit garde le titre pour lever l'ambiguïté).
 
 ## Règles appliquées
 

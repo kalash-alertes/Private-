@@ -81,6 +81,7 @@ AUDIT_EVENT_TYPE_LABELS = {
     AuditEventType.INCIDENT_CREATED: "Incident créé",
     AuditEventType.INCIDENT_UPDATED: "Incident modifié",
     AuditEventType.INCIDENT_ESCALATED: "Incident escaladé",
+    AuditEventType.INCIDENT_DELETED: "Incident supprimé",
     AuditEventType.PLAYBOOK_CREATED: "Playbook créé",
     AuditEventType.PLAYBOOK_UPDATED: "Playbook modifié",
     AuditEventType.PLAYBOOK_DELETED: "Playbook supprimé",
@@ -90,6 +91,7 @@ AUDIT_EVENT_TYPE_LABELS = {
 AUDIT_EVENT_TYPE_CSS_SUFFIXES = {
     AuditEventType.LOGIN_FAILED: "failed",
     AuditEventType.INCIDENT_ESCALATED: "review",
+    AuditEventType.INCIDENT_DELETED: "failed",
     AuditEventType.LOGIN_SUCCEEDED: "closed",
 }
 

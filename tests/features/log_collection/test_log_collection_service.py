@@ -219,13 +219,12 @@ def test_collection_routes_in_demo_mode(api_client) -> None:
     assert api_client.get("/executions-import").json()["total"] == 1
 
 
-def test_journals_page_shows_the_source_and_runs_a_collection(web_client) -> None:
+def test_journals_page_shows_the_source_without_a_manual_collection_button(web_client) -> None:
     page = web_client.get("/journaux").text
-    collection_response = web_client.post("/journaux/collecte")
 
-    assert "Mode démonstration" in page and "Lancer une collecte maintenant" in page
-    assert collection_response.status_code == 303
-    assert "Réussie" in web_client.get("/journaux").text
+    assert "Mode démonstration" in page and "Lancer une collecte" not in page
+    # La collecte est automatique : la page n'offre plus de route pour la lancer à la main.
+    assert web_client.post("/journaux/collecte").status_code in (404, 405)
 
 
 def test_raw_log_threshold_evaluation_uses_the_collection_rules() -> None:

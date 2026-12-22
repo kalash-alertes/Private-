@@ -48,6 +48,12 @@ def _compute_next_reference_number(database_session: Session) -> int:
     return (database_session.scalar(select(func.max(Incident.numero_reference))) or 0) + 1
 
 
+def delete_incident(database_session: Session, incident: Incident) -> None:
+    """Supprime l'incident (sans commit). Ses étapes cochées et son aide-mémoire partent avec lui (ON DELETE CASCADE)."""
+    database_session.delete(incident)
+    database_session.flush()
+
+
 def fetch_incident_by_log_id(database_session: Session, log_id: UUID) -> Incident | None:
     """Retourne l'incident lié à ce log, ou None."""
     return database_session.scalars(select(Incident).where(Incident.log_id == log_id)).one_or_none()

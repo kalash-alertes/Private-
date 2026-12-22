@@ -71,3 +71,30 @@
   .response-checklist-actions .compact-input { flex: 1; min-width: 100px; }
   .inline-action-form { flex-direction: column; align-items: stretch; }
 }
+
+/* Suppression d'un incident : zone rouge et glissière « glisser pour supprimer » (static/js/slide_to_confirm.js). */
+.incident-danger-zone { border-color: #f2c4cb !important; }
+.incident-danger-zone .panel-header h2 { color: #a3142c !important; }
+.slide-to-confirm {
+  position: relative; height: 52px; margin-top: 12px; border-radius: 999px; overflow: hidden; user-select: none;
+  background: #fdecee; border: 1px solid #f2c4cb; touch-action: none; outline: none;
+}
+.slide-to-confirm:focus-visible { box-shadow: 0 0 0 3px #f5c2c9; }
+.slide-to-confirm-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #f6c7cf; }
+.slide-to-confirm-label {
+  position: absolute; inset: 0; display: grid; place-items: center; padding-left: 44px;
+  font-weight: 700; font-size: 14px; color: #a3142c; opacity: calc(1 - var(--slide-progress, 0) * 1.4);
+}
+.slide-to-confirm-handle {
+  position: absolute; top: 3px; left: 4px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: #c81e3a; color: #fff !important; cursor: grab; box-shadow: 0 2px 6px #a3142c55; touch-action: none;
+}
+.slide-to-confirm.is-dragging .slide-to-confirm-handle { cursor: grabbing; }
+.slide-to-confirm.is-returning .slide-to-confirm-handle { transition: transform .25s ease; }
+.slide-to-confirm.is-returning .slide-to-confirm-fill { transition: width .25s ease; }
+.slide-to-confirm.is-confirmed { background: #c81e3a; }
+.slide-to-confirm.is-confirmed .slide-to-confirm-label { opacity: 1; color: #fff; }
+html[data-theme="dark"] .slide-to-confirm { background: #3d1f2a; border-color: #6b2c3d; }
+html[data-theme="dark"] .slide-to-confirm-fill { background: #5a2635; }
+html[data-theme="dark"] .slide-to-confirm-label, html[data-theme="dark"] .incident-danger-zone .panel-header h2 { color: #ff9bab !important; }
+html[data-theme="dark"] .incident-danger-zone { border-color: #6b2c3d !important; }

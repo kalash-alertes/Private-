@@ -22,6 +22,9 @@
    dépend de sa sévérité ; en cas de retard, l'incident peut être **escaladé** automatiquement
    (voir [settings_and_playbooks.md](./settings_and_playbooks.md)).
 7. **Traçabilité** : chaque changement est inscrit au **journal d'audit**.
+8. **Suppression** : un incident créé par erreur peut être supprimé depuis sa fiche. Par sécurité, il ne suffit pas de
+   cliquer : il faut **faire glisser** le bouton rouge jusqu'au bout. L'alerte d'origine reste, et la suppression
+   (qui, quand, quel incident) est inscrite au journal d'audit.
 
 Tout cela se fait dans l'interface web (voir [interface.md](./interface.md)).
 

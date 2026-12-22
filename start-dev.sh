@@ -10,5 +10,11 @@ cd "$(dirname "$0")"
 
 prepare_environment_file
 warn_if_claude_code_token_missing
-start_services "docker-compose.yml"
+compose_files="docker-compose.yml"
+# DÉVELOPPEMENT (amovible) : recopie automatique du jeton Claude Code, si elle est activée dans le .env
+# (ligne COMPOSE_FILE, voir dev_tools/claude_token_sync/README.md). « -f » ci-dessous ignorerait sinon cette ligne.
+if grep -q '^COMPOSE_FILE=.*docker-compose.dev-claude-token-sync.yml' .env 2>/dev/null; then
+    compose_files="$compose_files -f docker-compose.dev-claude-token-sync.yml"
+fi
+start_services "$compose_files"
 print_service_addresses

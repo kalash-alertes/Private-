@@ -208,6 +208,21 @@
         {% endif %}
       </section>
 
+      <section class="panel incident-danger-zone" aria-labelledby="incident-deletion-title">
+        <div class="panel-header"><div><h2 id="incident-deletion-title">Supprimer l'incident</h2><p>Définitif. Le log d'origine est conservé ; la suppression est inscrite au journal d'audit.</p></div></div>
+        {# Confirmation par glissement : sans JavaScript la glissière reste inerte et rien n'est envoyé ; le serveur exige
+           de toute façon la valeur écrite à la fin du glissement (DELETION_CONFIRMATION_VALUE). #}
+        <form method="post" action="/incidents/{{ incident.id }}/suppression" class="slide-to-confirm-form" data-slide-to-confirm>
+          <input type="hidden" name="confirmation_glissement" value="">
+          <div class="slide-to-confirm" role="slider" tabindex="0" aria-label="Glisser vers la droite pour supprimer l'incident {{ incident.reference }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="slide-to-confirm-fill" aria-hidden="true"></span>
+            <span class="slide-to-confirm-label" aria-hidden="true">Glisser pour supprimer</span>
+            <span class="slide-to-confirm-handle" aria-hidden="true">{{ icon("trash2", 18) }}</span>
+          </div>
+        </form>
+        <script src="/static/js/slide_to_confirm.js"></script>
+      </section>
+
       <section class="panel">
         <div class="panel-header"><div><h2>Historique</h2><p>Derniers événements de cet incident</p></div></div>
         <ul class="history-list">

@@ -687,3 +687,29 @@ def test_raw_feed_script_holds_new_logs_while_the_user_reads(web_client) -> None
 
     assert "function isUserReading()" in script and "nouveaux logs" in script
     assert "pendingEntries" in script
+
+
+def test_incident_is_deleted_only_after_the_slide_confirmation(web_client, database_session) -> None:
+    storage_result = store_synthetic_source_log(database_session)
+    end_test_session_transaction(database_session)
+    incident_url = web_client.post("/incidents", data={"log_id": str(storage_result.source_log_id)}).headers["location"]
+    incident_url = incident_url.split("?")[0]
+    incident_page = web_client.get(incident_url).text
+    assert "Glisser pour supprimer" in incident_page and "slide_to_confirm.js" in incident_page
+
+    # Sans la valeur écrite par la glissière (clic seul, formulaire forgé) : rien n'est supprimé.
+    refused_response = web_client.post(f"{incident_url}/suppression", data={})
+    assert refused_response.status_code == 422 and "faites glisser" in refused_response.text
+    assert web_client.get(incident_url).status_code == 200
+
+    deletion_response = web_client.post(f"{incident_url}/suppression", data={"confirmation_glissement": "supprimer"})
+
+    assert deletion_response.status_code == 303
+    assert deletion_response.headers["location"] == "/incidents?notice=incident_supprime"
+    assert web_client.get(incident_url).status_code == 404
+    assert "Incident supprimé" in web_client.get("/incidents?notice=incident_supprime").text
+    history = audit_journal_service.list_audit_events(
+        database_session, AuditEventListFilters(), PaginationParameters()
+    ).items
+    deletion_event = next(event for event in history if event.type_evenement == "incident_supprime")
+    assert deletion_event.acteur == "admin.test" and "INC-000001" in deletion_event.description

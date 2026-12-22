@@ -93,6 +93,12 @@ def read_incident(incident_id: UUID, database_session: DatabaseSession) -> Incid
     return service.fetch_incident_detail(database_session, incident_id)
 
 
+@incidents_router.delete("/{incident_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_incident(incident_id: UUID, database_session: DatabaseSession) -> None:
+    """Supprime l'incident (le log d'origine reste) ; la suppression est tracée dans le journal d'audit."""
+    service.delete_incident(database_session, incident_id)
+
+
 @incidents_router.put("/{incident_id}/statut", response_model=IncidentDetailRead)
 def change_incident_status(
     incident_id: UUID, status_change: IncidentStatusChangeRequest, database_session: DatabaseSession

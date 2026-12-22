@@ -87,11 +87,29 @@ class ClaudeCodeAnswerClient(Protocol):
     ) -> ClaudeCodeAnswerResult: ...
 
 
+class ClaudeCodeTokenSource(Protocol):
+    """Fournit le jeton de l'abonnement avant chaque réponse (fixe en production, renouvelable en développement)."""
+
+    def read_token(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class FixedClaudeCodeToken:
+    """Jeton longue durée (`claude setup-token`) lu une fois dans l'environnement : le cas de la production."""
+
+    token: str
+
+    def read_token(self) -> str:
+        return self.token
+
+
 class ClaudeAgentSdkAnswerClient:
     """Implémentation réelle (SDK Claude Agent). Une instance sert plusieurs réponses, une par thread."""
 
-    def __init__(self, oauth_token: str) -> None:
-        self._oauth_token = oauth_token
+    def __init__(self, token_source: ClaudeCodeTokenSource) -> None:
+        # Relu avant chaque réponse : en développement, le jeton est remplacé quand il expire
+        # (development_token_file_source.py) ; en production, c'est toujours le même.
+        self._token_source = token_source
 
     def generate_answer(
         self,
@@ -118,6 +136,7 @@ class ClaudeAgentSdkAnswerClient:
         )
 
         result = ClaudeCodeAnswerResult(text="")
+        oauth_token = await asyncio.to_thread(self._token_source.read_token)
         text_parts: list[str] = []
         allowed_tool_names = {f"mcp__{TOOL_SERVER_NAME}__{definition.name}" for definition in request.tools}
 
@@ -155,7 +174,7 @@ class ClaudeAgentSdkAnswerClient:
                 setting_sources=[],
                 cwd=empty_working_directory,
                 env={
-                    "CLAUDE_CODE_OAUTH_TOKEN": self._oauth_token,
+                    "CLAUDE_CODE_OAUTH_TOKEN": oauth_token,
                     # Une clé API éventuellement présente dans l'environnement primerait sur l'abonnement : retirée.
                     "ANTHROPIC_API_KEY": "",
                     "DISABLE_AUTOUPDATER": "1",
@@ -177,6 +196,8 @@ class ClaudeAgentSdkAnswerClient:
                     elif isinstance(message, AssistantMessage):
                         result.model = message.model or result.model
                         if message.error and reported_error_message is None:
+                            if message.error == "authentication_failed":
+                                self._report_authentication_failure()
                             reported_error_message = _describe_assistant_error(
                                 message.error, _read_assistant_message_text(message)
                             )
@@ -210,6 +231,13 @@ class ClaudeAgentSdkAnswerClient:
                 raise ClaudeCodeUnavailableError(reported_error_message)
         result.text = "".join(text_parts)
         return result
+
+
+    def _report_authentication_failure(self) -> None:
+        # Seule la source de développement sait demander un nouveau jeton ; le jeton fixe n'a rien à faire.
+        report_failure = getattr(self._token_source, "report_authentication_failure", None)
+        if report_failure is not None:
+            report_failure()
 
 
 async def _single_user_message(prompt: str):

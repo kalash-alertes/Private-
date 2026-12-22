@@ -19,8 +19,7 @@
       </summary>
       <div class="raw-log-details">
         <p class="raw-log-meta">
-          N° {{ message.numero }} · reçu en {{ message.protocole }} de {{ message.adresse_emetteur }} ·
-          {% if message.est_enregistre_par_la_collecte %}sera enregistré par la collecte{% else %}non enregistré : {{ message.motif_non_enregistrement }}{% endif %}
+          N° {{ message.numero }}
         </p>
         {% if message.champs %}
           <table class="raw-log-fields">

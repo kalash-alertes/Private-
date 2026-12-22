@@ -13,7 +13,10 @@ Règles appliquées (les règles PROVISOIRES sont à confirmer, cf. docs/technic
   playbook, étapes) : il faut le rouvrir pour le modifier. Objectif : que le contenu d'un incident clôturé (base du
   futur rapport) ne change pas en silence ;
 - une demande qui ne change rien ne modifie pas `updated_at` et n'écrit rien dans le journal d'audit ;
-- chaque changement effectif est tracé dans le journal d'audit, dans la même transaction.
+- chaque changement effectif est tracé dans le journal d'audit, dans la même transaction ;
+- un incident peut être supprimé, quel que soit son statut : ses étapes cochées et son aide-mémoire partent avec lui, le
+  log d'origine reste (il peut redonner un incident). La suppression est tracée avec la référence, le titre et le statut,
+  puisque l'incident n'existe plus pour les décrire. Si c'était le dernier créé, son numéro INC sera réattribué.
 """
 
 from collections.abc import Iterable
@@ -34,6 +37,7 @@ from backend.features.incidents.models import (
     OPEN_INCIDENT_STATUSES,
     Incident,
     IncidentStatus,
+    format_incident_reference,
 )
 from backend.features.incidents.schemas import (
     IncidentAssignmentRequest,
@@ -241,6 +245,26 @@ def change_incident_playbook(
         playbooks_service.fetch_playbook_detail(database_session, new_playbook_id)
     _change_incident_field(database_session, incident, "playbook_id", new_playbook_id)
     return commit_and_build_incident_detail(database_session, incident)
+
+
+def delete_incident(database_session: Session, incident_id: UUID, acteur: str | None = None) -> str:
+    """Supprime l'incident et trace la suppression (une seule transaction). Retourne sa référence (INC-000001).
+
+    Lève ResourceNotFoundError s'il n'existe pas (déjà supprimé par quelqu'un d'autre, par exemple).
+    """
+    incident = fetch_existing_incident(database_session, incident_id, is_locked_for_update=True)
+    reference = format_incident_reference(incident.numero_reference)
+    record_incident_audit_event(
+        database_session,
+        incident,
+        AuditEventType.INCIDENT_DELETED,
+        f"incident supprimé (« {incident.titre} », statut {incident.statut}).",
+        {"titre": incident.titre, "statut": incident.statut, "categorie": incident.categorie, "log_id": str(incident.log_id)},
+        acteur=acteur,
+    )
+    repository.delete_incident(database_session, incident)
+    database_session.commit()
+    return reference
 
 
 def fetch_existing_incident(database_session: Session, incident_id: UUID, is_locked_for_update: bool = False) -> Incident:

@@ -71,6 +71,10 @@ heure et par poste, et volume par jour pour toute l'équipe (le haut de l'onglet
 3. Lancer `sh start-dev.sh` (ou `sh start-prod.sh` en production), ou seulement `docker compose up -d ia_worker`.
 4. En haut de l'onglet, le voyant passe au vert : « Assistant prêt (Claude Code, …) ».
 
+En développement sous Windows, on peut à la place utiliser sa propre session Claude Code : un petit script la recopie
+vers l'assistant chaque fois qu'elle expire, sans rien faire à la main (voir `dev_tools/claude_token_sync/README.md`).
+Ce raccourci se retire facilement et ne sert jamais en production.
+
 Bon à savoir : les extraits de logs lus par Claude (adresses IP, noms d'utilisateurs) sont envoyés au service Claude
 d'Anthropic pour produire la réponse.
 

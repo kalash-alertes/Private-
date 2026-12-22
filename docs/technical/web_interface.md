@@ -264,6 +264,19 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
 - `application_theme.css` contient aussi les versions claires de l'indicateur de source (bandeau démo, badge du haut,
   statut du menu), définies d'abord en sombre dans `application_shell.css`.
 
+## Ajustements du 2026-12-22
+
+- En-tête de chaque page (`.page-heading`, `application_theme.css`) : carte ajustée à son contenu (`width: fit-content`),
+  texte limité à 62 caractères de large ; plus de bandeau pleine largeur.
+- Journaux : plus de bouton « Lancer une collecte » ni de route `POST /journaux/collecte` (collecte automatique ;
+  `POST /api/collecte` reste pour l'exploitation).
+- Logs bruts : le détail d'un log n'affiche plus que « N° … » (ni protocole, ni émetteur, ni devenir : la colonne
+  « enregistré / écarté » le dit déjà).
+- Paramètres > Utilisateurs : avatar de 40 px à gauche du nom, nom en 15 px, boutons « Mot de passe » et « Supprimer »
+  côte à côte (`settings.css`).
+- Fiche d'incident : zone « Supprimer l'incident » avec glissière de confirmation (`static/js/slide_to_confirm.js`,
+  détails dans docs/technical/incidents.md).
+
 ## Indicateur de source des alertes
 
 `application_layout.build_alert_source_indicator()` (sans accès à la base, via

@@ -18,3 +18,6 @@ certificates/*.cer
 
 # Captures de vrais logs FortiAnalyzer (adresses, noms de postes) : jamais commitées
 tests/fortianalyzer_logs.log
+
+# Jeton Claude Code recopié par dev_tools/claude_token_sync (développement seulement).
+.claude_token_sync/

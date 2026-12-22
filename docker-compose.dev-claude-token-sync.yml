@@ -1,0 +1,9 @@
+# DÉVELOPPEMENT SEULEMENT (amovible) : le worker IA relit le jeton Claude Code dans .claude_token_sync/, que le script
+# Windows dev_tools/claude_token_sync/ recopie depuis la session Claude Code du développeur à chaque expiration.
+# Activé par la ligne COMPOSE_FILE du .env (voir dev_tools/claude_token_sync/README.md). Jamais en production.
+services:
+  ia_worker:
+    environment:
+      CLAUDE_CODE_DEV_TOKEN_SYNC_DIRECTORY: /run/claude_token_sync
+    volumes:
+      - ./.claude_token_sync:/run/claude_token_sync
