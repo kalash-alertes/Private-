@@ -7,8 +7,10 @@ dans la page, ce qui empêche d'y injecter un faux message.
 
 PAGE_NOTICE_MESSAGES_BY_KEY = {
     "incident_cree": "Incident créé.",
+    "incident_deja_existant": "Cette alerte a déjà un incident : le voici.",
     "incident_modifie": "Incident mis à jour.",
     "incident_supprime": "Incident supprimé. Le log d'origine est conservé.",
+    "conclusion_enregistree": "Conclusion enregistrée : elle apparaîtra dans le rapport.",
     "etape_mise_a_jour": "Avancement du playbook mis à jour.",
     "playbook_cree": "Playbook créé.",
     "playbook_modifie": "Playbook enregistré.",

@@ -30,6 +30,8 @@ page_templates.env.filters.update(
         "import_run_status_css": display_formatting.format_import_run_status_css_suffix,
         "audit_event_type_label": display_formatting.format_audit_event_type_label,
         "audit_event_type_css": display_formatting.format_audit_event_type_css_suffix,
+        "incident_audit_event": display_formatting.describe_incident_audit_event,
+        "incident_audit_actor": display_formatting.format_incident_audit_actor,
         "display_datetime": display_formatting.format_datetime_for_display,
         "display_datetime_seconds": display_formatting.format_datetime_with_seconds_for_display,
         "duration": display_formatting.format_duration_in_minutes,

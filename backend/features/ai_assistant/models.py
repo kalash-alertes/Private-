@@ -1,4 +1,4 @@
-"""Tables de l'assistant IA : conversations, messages, fragments de réponse diffusés en direct, recherches effectuées.
+"""Tables de l'assistant IA : conversations, messages, fragments diffusés en direct, recherches, demandes de connexion.
 
 Fonctionnement (voir docs/technical/ai_assistant.md) : l'interface enregistre la question de l'analyste et une réponse
 « en attente » ; le service `ia_worker` (conteneur séparé) la prend, interroge Claude et écrit la réponse au fil de
@@ -49,6 +49,13 @@ class AiMessageStatus(StrEnum):
 
 
 FINISHED_AI_MESSAGE_STATUSES = frozenset({AiMessageStatus.DONE, AiMessageStatus.FAILED})
+
+
+class AiConnectionRequestType(StrEnum):
+    """Ce qu'un administrateur peut demander au worker depuis Paramètres > Accès à Claude."""
+
+    CONNECTION_TEST = "test_connexion"
+    TOKEN_SYNCHRONIZATION = "synchronisation_cle"
 
 
 class AiMessageFragmentType(StrEnum):
@@ -162,6 +169,34 @@ class AiToolCall(DatabaseModelBase):
     created_at: Mapped[datetime] = mapped_column(TimestampWithTimezoneColumnType, server_default=func.now())
 
 
+class AiConnectionRequest(DatabaseModelBase):
+    """Demande d'un administrateur au worker (seul à posséder le jeton Claude Code) : test ou copie du jeton."""
+
+    __tablename__ = "ia_demandes_connexion"
+    __table_args__ = (
+        CheckConstraint(f"type IN ({build_allowed_values_sql_list(AiConnectionRequestType)})", name="type_allowed_values"),
+        CheckConstraint(f"statut IN ({build_allowed_values_sql_list(AiMessageStatus)})", name="statut_allowed_values"),
+        CheckConstraint(
+            "statut NOT IN ('termine', 'erreur') OR fin_traitement IS NOT NULL", name="fin_traitement_set_when_finished"
+        ),
+        CheckConstraint("type <> 'test_connexion' OR message IS NOT NULL", name="message_set_for_test"),
+        Index("ix_ia_demandes_connexion_statut_created_at", "statut", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    type: Mapped[str] = mapped_column(String(32))
+    statut: Mapped[str] = mapped_column(String(16))
+    # Test seulement : message envoyé à Claude, puis sa réponse.
+    message: Mapped[str | None] = mapped_column(Text)
+    reponse: Mapped[str | None] = mapped_column(Text)
+    message_erreur: Mapped[str | None] = mapped_column(Text)
+    modele: Mapped[str | None] = mapped_column(String(64))
+    demande_par: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(TimestampWithTimezoneColumnType, server_default=func.now())
+    debut_traitement: Mapped[datetime | None] = mapped_column(TimestampWithTimezoneColumnType)
+    fin_traitement: Mapped[datetime | None] = mapped_column(TimestampWithTimezoneColumnType)
+
+
 class AiAssistantServiceState(DatabaseModelBase):
     """Une seule ligne (id = 1) : signe de vie du worker, lu par l'interface pour dire si l'assistant répond."""
 
@@ -173,3 +208,7 @@ class AiAssistantServiceState(DatabaseModelBase):
     # Jeton de l'abonnement Claude présent dans le worker (CLAUDE_CODE_OAUTH_TOKEN).
     claude_code_configure: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     modele: Mapped[str | None] = mapped_column(String(64))
+    # Vrai en développement seulement : le jeton est recopié depuis un poste Windows et peut l'être à la demande.
+    cle_synchronisable: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Fin de validité du jeton recopié (jamais le jeton lui-même) ; vide avec un jeton fixe.
+    expiration_cle: Mapped[datetime | None] = mapped_column(TimestampWithTimezoneColumnType)

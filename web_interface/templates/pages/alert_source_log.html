@@ -8,6 +8,7 @@
 
 {% block heading_actions %}
   <a class="button button-secondary" href="/alertes">{{ icon("arrow_left", 16) }} Retour aux alertes</a>
+  {% if not incident_id %}<a class="button button-primary" href="/incidents/nouveau?alerte={{ source_log.id }}">{{ icon("plus", 16) }} Créer l'incident</a>{% endif %}
 {% endblock %}
 
 {% block page_body %}

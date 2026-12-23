@@ -7,7 +7,7 @@
 
 /* --- Fiche incident --- */
 .incident-summary-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.incident-detail-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 15px; align-items: start; }
+.incident-detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 15px; align-items: start; }
 .incident-main-column { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
 .incident-side-column { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
 
@@ -22,7 +22,6 @@
 .is-completed .playbook-step-number { background: #1d403e; color: #54d4b3; }
 .playbook-step-content { flex: 1; min-width: 0; }
 .playbook-step-content strong { display: block; color: #e2eaf6; font-size: 12px; }
-.is-completed .playbook-step-content strong { color: #9fb9b2; text-decoration: line-through; text-decoration-color: #3e6b62; }
 .playbook-step-content p { margin: 6px 0 0; color: #a5b4c8; font-size: 11px; line-height: 1.6; white-space: pre-line; }
 .playbook-step-content small { display: block; margin-top: 6px; color: #6fbfa9; font-size: 10px; }
 .playbook-step-form { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin: 0; }
@@ -98,3 +97,62 @@ html[data-theme="dark"] .slide-to-confirm { background: #3d1f2a; border-color: #
 html[data-theme="dark"] .slide-to-confirm-fill { background: #5a2635; }
 html[data-theme="dark"] .slide-to-confirm-label, html[data-theme="dark"] .incident-danger-zone .panel-header h2 { color: #ff9bab !important; }
 html[data-theme="dark"] .incident-danger-zone { border-color: #6b2c3d !important; }
+
+/* Création d'un incident : choix de l'alerte (étape 1) puis formulaire (étape 2). */
+.alert-choice-list { list-style: none; margin: 0; padding: 0; }
+.alert-choice { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.alert-choice:hover { background: var(--panel2); }
+.alert-choice-severity { flex: 0 0 104px; }
+.alert-choice-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.alert-choice-content strong { font-size: 14px; }
+.alert-choice-content p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted) !important; }
+/* Formulaire à gauche, alerte à droite : le bouton « Créer » reste visible sans défiler. L'alerte est première dans le
+   HTML, donc affichée au-dessus du formulaire sur petit écran. */
+.incident-creation-column { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 15px; align-items: start; }
+.incident-creation-form { padding-top: 22px; grid-column: 1; grid-row: 1; }
+.incident-creation-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 1100px) {
+  .incident-creation-column { grid-template-columns: minmax(0, 1fr); }
+  .incident-creation-form { grid-row: auto; }
+}
+@media (max-width: 650px) {
+  .alert-choice { flex-wrap: wrap; gap: 10px; }
+  .alert-choice-severity, .alert-choice-content { flex-basis: 100%; }
+  .incident-creation-pair { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* Lecture confortable du playbook et de l'aide-mémoire : grands textes sur toute la largeur, action en dessous.
+   `.incident-main-column` devant chaque règle : application_theme.css (chargé après) fixe des tailles plus petites. */
+.incident-main-column .panel-header h2 { font-size: 20px; }
+.incident-main-column .panel-header p { font-size: 15px; }
+.incident-main-column .playbook-description, .incident-main-column .playbook-source,
+.incident-main-column .response-checklist-notice { font-size: 15px; }
+.incident-main-column .playbook-step-list, .incident-main-column .response-checklist-list { gap: 12px; }
+.incident-main-column .playbook-step-item { flex-wrap: wrap; gap: 12px 16px; padding: 18px; }
+.incident-main-column .playbook-step-number { width: 36px; height: 36px; font-size: 16px; }
+.incident-main-column .playbook-step-content { flex: 1 1 calc(100% - 60px); }
+.incident-main-column .playbook-step-content strong { font-size: 18px; line-height: 1.4; }
+.incident-main-column .playbook-step-content p { font-size: 17px; line-height: 1.65; color: var(--text) !important; }
+.incident-main-column .playbook-step-content small, .incident-main-column .response-checklist-content small { font-size: 14px; font-weight: 600; }
+.incident-main-column .playbook-step-form { width: 100%; justify-content: flex-end; }
+.incident-main-column .response-checklist-item { padding: 16px; }
+.incident-main-column .response-checklist-form { grid-template-columns: 22px minmax(0, 1fr); gap: 10px 14px; }
+.incident-main-column .response-checklist-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 3px; }
+.incident-main-column .response-checklist-content label { font-size: 17px; }
+.incident-main-column .response-checklist-content p { font-size: 16px; line-height: 1.6; color: var(--text) !important; }
+.incident-main-column .response-checklist-actions { grid-column: 2; justify-content: flex-end; }
+
+.incident-conclusion-panel { padding: 20px; }
+.incident-conclusion-form { display: grid; justify-items: end; gap: 12px; margin: 14px 0 0; }
+.incident-conclusion-form textarea { width: 100%; min-height: 130px; padding: 12px 14px; border-radius: 10px; font-size: 16px; line-height: 1.6; resize: vertical; }
+.incident-conclusion-text { margin: 14px 0 0; font-size: 16px; line-height: 1.65; white-space: pre-line; }
+
+/* Onglet « Traités » : cocher des incidents pour en faire un rapport. */
+.report-selection-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.report-selection-bar.has-selection { background: var(--accent-soft); font-weight: 700; }
+.report-selection-bar .button:disabled { opacity: .5; cursor: not-allowed; }
+/* Au-dessus du lien qui couvre toute la ligne : cocher ne doit pas ouvrir la fiche. */
+.report-checkbox-cell { position: relative; z-index: 1; width: 1%; }
+.report-checkbox-cell label { display: grid; place-items: center; padding: 10px; margin: -10px; cursor: pointer; }
+.report-checkbox-cell input { width: 19px; height: 19px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+tr.is-selected { background: var(--accent-soft); }

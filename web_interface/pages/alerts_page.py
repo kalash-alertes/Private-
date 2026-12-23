@@ -3,7 +3,8 @@
 La page ne montre que la liste : le résumé par niveau (cartes, graphiques) est dans le tableau de bord
 (web_interface/alert_severity_overview.py). Le niveau source n'est jamais modifié, il reste affiché.
 
-Une alerte sans incident est « à traiter » : un bouton crée l'incident (formulaire vers `POST /incidents`).
+Une alerte sans incident est « à traiter » : un bouton ouvre la création d'incident préremplie
+(`/incidents/nouveau?alerte=<id>`, incident_creation_page.py).
 
 Deux fragments HTML servent la page sans la recharger (static/js/alerts_page.js) :
 - `/alertes/groupe` : le contenu d'une seule rubrique (tableau + pagination), pour changer de page dans un type ;

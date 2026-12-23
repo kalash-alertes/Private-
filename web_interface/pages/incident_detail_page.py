@@ -25,6 +25,7 @@ from backend.features.incidents.models import IncidentStatus
 from backend.features.incidents.schemas import (
     IncidentAssignmentRequest,
     IncidentCategoryChangeRequest,
+    IncidentConclusionChangeRequest,
     IncidentCriticalityChangeRequest,
     IncidentFalsePositiveQualificationRequest,
     IncidentPlaybookAssignmentRequest,
@@ -45,6 +46,7 @@ from web_interface.template_rendering import render_page
 incident_detail_page_router = APIRouter()
 
 DatabaseSession = Annotated[Session, Depends(get_database_session)]
+CurrentUser = Annotated[SignedInUser, Depends(require_signed_in_user)]
 
 INCIDENT_HISTORY_EVENT_COUNT = 15
 # Valeur écrite par la glissière de confirmation (static/js/slide_to_confirm.js) une fois tirée jusqu'au bout.
@@ -65,7 +67,7 @@ def delete_incident_from_form(
     request: Request,
     incident_id: UUID,
     database_session: DatabaseSession,
-    signed_in_user: Annotated[SignedInUser, Depends(require_signed_in_user)],
+    signed_in_user: CurrentUser,
     confirmation_glissement: Annotated[str, Form()] = "",
 ):
     """Supprime l'incident si la glissière a été tirée jusqu'au bout ; sinon la fiche est réaffichée avec le motif."""
@@ -89,42 +91,60 @@ def delete_incident_from_form(
 
 @incident_detail_page_router.post("/incidents/{incident_id}/statut")
 def change_status_from_form(
-    request: Request, incident_id: UUID, database_session: DatabaseSession, statut: Annotated[str, Form()]
+    request: Request,
+    incident_id: UUID,
+    database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
+    statut: Annotated[str, Form()],
 ):
     return _run_incident_action(
         request,
         database_session,
         incident_id,
         lambda: incidents_service.change_incident_status(
-            database_session, incident_id, IncidentStatusChangeRequest(statut=statut)
+            database_session, incident_id, IncidentStatusChangeRequest(statut=statut), signed_in_user.nom_utilisateur
         ),
     )
 
 
 @incident_detail_page_router.post("/incidents/{incident_id}/criticite")
 def change_criticality_from_form(
-    request: Request, incident_id: UUID, database_session: DatabaseSession, criticite_actuelle: Annotated[str, Form()]
+    request: Request,
+    incident_id: UUID,
+    database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
+    criticite_actuelle: Annotated[str, Form()],
 ):
     return _run_incident_action(
         request,
         database_session,
         incident_id,
         lambda: incidents_service.change_incident_current_criticality(
-            database_session, incident_id, IncidentCriticalityChangeRequest(criticite_actuelle=criticite_actuelle)
+            database_session,
+            incident_id,
+            IncidentCriticalityChangeRequest(criticite_actuelle=criticite_actuelle),
+            signed_in_user.nom_utilisateur,
         ),
     )
 
 
 @incident_detail_page_router.post("/incidents/{incident_id}/assignation")
 def change_assignment_from_form(
-    request: Request, incident_id: UUID, database_session: DatabaseSession, assigne_a: Annotated[str, Form()] = ""
+    request: Request,
+    incident_id: UUID,
+    database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
+    assigne_a: Annotated[str, Form()] = "",
 ):
     return _run_incident_action(
         request,
         database_session,
         incident_id,
         lambda: incidents_service.change_incident_assignment(
-            database_session, incident_id, IncidentAssignmentRequest(assigne_a=convert_blank_to_none(assigne_a))
+            database_session,
+            incident_id,
+            IncidentAssignmentRequest(assigne_a=convert_blank_to_none(assigne_a)),
+            signed_in_user.nom_utilisateur,
         ),
     )
 
@@ -134,14 +154,17 @@ def change_title_and_category_from_form(
     request: Request,
     incident_id: UUID,
     database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
     titre: Annotated[str, Form()],
     categorie: Annotated[str, Form()],
 ):
     def change_title_and_category() -> None:
         # Deux actions métier distinctes ; chacune est validée (commit) séparément par son service.
-        incidents_service.change_incident_title(database_session, incident_id, IncidentTitleChangeRequest(titre=titre))
+        incidents_service.change_incident_title(
+            database_session, incident_id, IncidentTitleChangeRequest(titre=titre), signed_in_user.nom_utilisateur
+        )
         incidents_service.change_incident_category(
-            database_session, incident_id, IncidentCategoryChangeRequest(categorie=categorie)
+            database_session, incident_id, IncidentCategoryChangeRequest(categorie=categorie), signed_in_user.nom_utilisateur
         )
 
     return _run_incident_action(request, database_session, incident_id, change_title_and_category)
@@ -152,6 +175,7 @@ def change_false_positive_from_form(
     request: Request,
     incident_id: UUID,
     database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
     faux_positif: Annotated[str, Form()],
     justification: Annotated[str, Form()] = "",
 ):
@@ -165,20 +189,50 @@ def change_false_positive_from_form(
             IncidentFalsePositiveQualificationRequest(
                 faux_positif=faux_positif == "oui", justification=convert_blank_to_none(justification)
             ),
+            signed_in_user.nom_utilisateur,
         ),
+    )
+
+
+@incident_detail_page_router.post("/incidents/{incident_id}/conclusion")
+def change_conclusion_from_form(
+    request: Request,
+    incident_id: UUID,
+    database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
+    conclusion: Annotated[str, Form()] = "",
+):
+    return _run_incident_action(
+        request,
+        database_session,
+        incident_id,
+        lambda: incidents_service.change_incident_conclusion(
+            database_session,
+            incident_id,
+            IncidentConclusionChangeRequest(conclusion=convert_blank_to_none(conclusion)),
+            signed_in_user.nom_utilisateur,
+        ),
+        success_notice_key="conclusion_enregistree",
     )
 
 
 @incident_detail_page_router.post("/incidents/{incident_id}/playbook")
 def change_playbook_from_form(
-    request: Request, incident_id: UUID, database_session: DatabaseSession, playbook_id: Annotated[str, Form()] = ""
+    request: Request,
+    incident_id: UUID,
+    database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
+    playbook_id: Annotated[str, Form()] = "",
 ):
     return _run_incident_action(
         request,
         database_session,
         incident_id,
         lambda: incidents_service.change_incident_playbook(
-            database_session, incident_id, IncidentPlaybookAssignmentRequest(playbook_id=convert_blank_to_none(playbook_id))
+            database_session,
+            incident_id,
+            IncidentPlaybookAssignmentRequest(playbook_id=convert_blank_to_none(playbook_id)),
+            signed_in_user.nom_utilisateur,
         ),
     )
 
@@ -189,6 +243,7 @@ def change_step_completion_from_form(
     incident_id: UUID,
     step_id: UUID,
     database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
     realisee: Annotated[str, Form()],
     realisee_par: Annotated[str, Form()] = "",
 ):
@@ -201,7 +256,9 @@ def change_step_completion_from_form(
             incident_id,
             step_id,
             IncidentPlaybookStepCompletionRequest(
-                realisee=realisee == "oui", realisee_par=convert_blank_to_none(realisee_par)
+                realisee=realisee == "oui",
+                # Champ laissé vide : c'est la personne connectée (le rapport doit dire qui a agi).
+                realisee_par=convert_blank_to_none(realisee_par) or signed_in_user.nom_utilisateur,
             ),
         ),
         success_notice_key="etape_mise_a_jour",
@@ -214,6 +271,7 @@ def change_response_checklist_completion_from_form(
     incident_id: UUID,
     checklist_item_id: UUID,
     database_session: DatabaseSession,
+    signed_in_user: CurrentUser,
     terminee: Annotated[list[str], Form()],
     terminee_par: Annotated[str, Form()] = "",
 ):
@@ -227,7 +285,7 @@ def change_response_checklist_completion_from_form(
             checklist_item_id,
             IncidentResponseChecklistCompletionRequest(
                 terminee="oui" in terminee,
-                terminee_par=convert_blank_to_none(terminee_par),
+                terminee_par=convert_blank_to_none(terminee_par) or signed_in_user.nom_utilisateur,
             ),
         ),
         success_notice_key="etape_mise_a_jour",
@@ -257,7 +315,7 @@ def render_incident_detail_page(
                 database_session,
                 "incidents",
                 f"{incident.reference} · {incident.titre}",
-                "Suivez le playbook et la checklist de réponse, puis documentez le traitement de l'incident.",
+                "Suivez le playbook, puis rédigez la conclusion.",
                 notice_key=notice_key,
                 error_message=error_message,
             ),

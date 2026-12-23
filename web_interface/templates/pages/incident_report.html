@@ -1,0 +1,130 @@
+{#
+  Rapport d'un ou plusieurs incidents traités. `.report-sheet` est la feuille imprimée : toujours claire, même en mode
+  sombre ; le menu et les boutons disparaissent à l'impression (incident_report.css).
+#}
+{% extends "layouts/application_layout.html" %}
+
+{% block page_stylesheets %}<link rel="stylesheet" href="/static/css/incident_report.css">{% endblock %}
+
+{% macro severity_tag(criticality) -%}<span class="report-tag report-severity-{{ criticality | criticality_css }}">{{ criticality | criticality_label }}</span>{%- endmacro %}
+{% macro deadline_text(incident) -%}{% if incident.delai_depasse is none %}Aucun délai défini{% elif incident.delai_depasse %}Dépassé{% else %}Respecté{% endif %}{%- endmacro %}
+
+{% block heading_actions %}
+  <a class="button button-secondary" href="{{ '/incidents/' ~ report.incidents[0].incident.id if report.incidents | length == 1 else '/incidents?vue=traites' }}">{{ icon("arrow_left", 16) }} Retour</a>
+  <button class="button button-primary" type="button" data-print-report hidden>{{ icon("download", 16) }} Enregistrer en PDF ou imprimer</button>
+{% endblock %}
+
+{% block page_body %}
+  <article class="report-sheet">
+    <header class="report-header">
+      <img src="/static/images/intelligentsia_emblem.png" alt="" width="52" height="52">
+      <div>
+        <h1>{{ page_title }}</h1>
+        <p>Établi le {{ report.genere_le | display_datetime }} par {{ report_author }}</p>
+      </div>
+    </header>
+
+    {% if report.incidents | length > 1 %}
+      <section class="report-overview">
+        <h2>Synthèse</h2>
+        <dl class="report-figures">
+          <div><dt>Incidents traités</dt><dd>{{ report.incidents | length }}</dd></div>
+          <div><dt>Faux positifs</dt><dd>{{ report.nombre_faux_positifs }}</dd></div>
+          <div><dt>Délais dépassés</dt><dd>{{ report.nombre_delais_depasses }}</dd></div>
+          <div><dt>Durée moyenne</dt><dd>{{ report.duree_moyenne_traitement_minutes | duration }}</dd></div>
+        </dl>
+        <div class="report-table-scroll">
+          <table class="report-table">
+            <thead><tr><th>Référence</th><th>Incident</th><th>Sévérité</th><th>Responsable</th><th>Durée</th><th>Délai</th></tr></thead>
+            <tbody>
+              {% for entry in report.incidents %}
+                <tr>
+                  <td><a href="#{{ entry.incident.reference }}">{{ entry.incident.reference }}</a></td>
+                  <td>{{ entry.incident.titre }}{% if entry.incident.faux_positif %} (faux positif){% endif %}</td>
+                  <td>{{ severity_tag(entry.incident.criticite_actuelle) }}</td>
+                  <td>{{ entry.incident.assigne_a or "Non assigné" }}</td>
+                  <td>{{ entry.duree_traitement_minutes | duration }}</td>
+                  <td>{{ deadline_text(entry.incident) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+
+    {% for entry in report.incidents %}
+      {% set incident = entry.incident %}
+      <section class="report-incident" id="{{ incident.reference }}">
+        <h2>{{ incident.reference }} · {{ incident.titre }}</h2>
+
+        <dl class="report-facts">
+          <div><dt>Catégorie</dt><dd>{{ incident.categorie }}</dd></div>
+          <div><dt>Responsable</dt><dd>{{ incident.assigne_a or "Non assigné" }}</dd></div>
+          <div><dt>Sévérité d'origine</dt><dd>{{ severity_tag(incident.criticite_source) }}</dd></div>
+          <div><dt>Sévérité finale</dt><dd>{{ severity_tag(incident.criticite_actuelle) }}</dd></div>
+          <div><dt>Alerte reçue le</dt><dd>{{ incident.alertes[0].date_evenement | display_datetime }}</dd></div>
+          <div><dt>Incident créé le</dt><dd>{{ incident.created_at | display_datetime }}</dd></div>
+          <div><dt>Pris en charge le</dt><dd>{{ entry.prise_en_charge_le | display_datetime if entry.prise_en_charge_le else "Non enregistré" }}</dd></div>
+          <div><dt>Traité le</dt><dd>{{ incident.traite_le | display_datetime }}</dd></div>
+          <div><dt>Durée de traitement</dt><dd>{{ entry.duree_traitement_minutes | duration }}</dd></div>
+          <div><dt>Délai</dt><dd>{{ deadline_text(incident) }}</dd></div>
+          <div><dt>Statut</dt><dd>{{ incident.statut | incident_status_label }}{% if incident.closed_at %} le {{ incident.closed_at | display_datetime }}{% endif %}</dd></div>
+          {% if incident.escalade_le %}<div><dt>Escaladé le</dt><dd>{{ incident.escalade_le | display_datetime }}</dd></div>{% endif %}
+        </dl>
+
+        <h3>Ce qui s'est passé</h3>
+        <p>{{ entry.evenement.titre or "Alerte de type " ~ incident.alertes[0].type }}</p>
+        {% if entry.evenement.precisions %}
+          <ul class="report-details">
+            {% for detail in entry.evenement.precisions %}<li><strong>{{ detail.libelle }} :</strong> {{ detail.valeur }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+        <p class="report-reference">Alerte n° {{ incident.log_id }}</p>
+
+        <h3>Conclusion et recommandations</h3>
+        {% if incident.faux_positif %}<p><strong>Faux positif.</strong> {{ incident.justification }}</p>{% endif %}
+        {% if incident.conclusion %}<p class="report-long-text">{{ incident.conclusion }}</p>
+        {% elif not incident.faux_positif %}<p class="report-missing">Aucune conclusion n'a été rédigée pour cet incident.</p>{% endif %}
+
+        <h3>Actions menées</h3>
+        {% if entry.playbook %}
+          <p>Playbook « {{ entry.playbook.nom }} » : {{ entry.playbook.nombre_etapes_realisees }} étape(s) réalisée(s) sur {{ entry.playbook.nombre_etapes }}.</p>
+          <ol class="report-steps">
+            {% for step in entry.playbook.etapes %}
+              <li class="{{ 'is-done' if step.est_realisee else 'is-not-done' }}">
+                <strong>{{ step.titre }}</strong>
+                <span>{% if step.est_realisee %}Réalisée le {{ step.realisee_le | display_datetime }}{% if step.realisee_par %} par {{ step.realisee_par }}{% endif %}{% else %}Non réalisée{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          <p class="report-reference">Source de la procédure : {{ entry.playbook.source }}</p>
+        {% else %}
+          <p class="report-missing">Aucun playbook n'a été suivi.</p>
+        {% endif %}
+        {% set completed_checklist = entry.checklist | selectattr("terminee_le") | list %}
+        <p>Aide-mémoire : {{ completed_checklist | length }} point(s) terminé(s) sur {{ entry.checklist | length }}.</p>
+        {% if completed_checklist %}
+          <ul class="report-steps">
+            {% for item in completed_checklist %}
+              <li class="is-done"><strong>{{ item.titre }}</strong><span>Terminé le {{ item.terminee_le | display_datetime }}{% if item.terminee_par %} par {{ item.terminee_par }}{% endif %}</span></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        <h3>Chronologie</h3>
+        <div class="report-table-scroll">
+          <table class="report-table">
+            <thead><tr><th>Date</th><th>Événement</th><th>Par</th></tr></thead>
+            <tbody>
+              {% for audit_event in entry.chronologie %}
+                <tr><td class="report-date">{{ audit_event.date_evenement | display_datetime }}</td><td>{{ audit_event | incident_audit_event }}</td><td>{{ audit_event | incident_audit_actor }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endfor %}
+  </article>
+  <script src="/static/js/incident_report_page.js"></script>
+{% endblock %}

@@ -11,10 +11,14 @@ traitement, escalade. Tables `incidents`, `etapes_realisees_incident` et `incide
 - `incident_views.py` : valeurs calculées (date limite, délai dépassé, plan, alertes) pour la liste et le détail
 - `incident_playbook_progress.py` : playbook de l'incident et étapes cochées
 - `incident_response_checklist.py` : checklist générique par incident, progression et audit
+- `incident_report.py` : rapport sur un ou plusieurs incidents traités (rien n'est stocké, sauf la conclusion rédigée)
 - `automatic_escalation.py` : escalade des incidents en retard (+ boucle périodique optionnelle)
 - `incident_statistics.py` : indicateurs pour le tableau de bord
 - `incident_audit_trail.py` : écriture dans le journal d'audit
 - `router.py` : routes `/api/incidents/...`
+
+Création : seul `log_id` est obligatoire ; titre, catégorie, criticité et responsable ont une valeur par défaut. La page
+web est `web_interface/pages/incident_creation_page.py`.
 
 **Tester** : `python -m pytest tests/features/incidents`.
 

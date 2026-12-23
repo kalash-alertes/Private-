@@ -46,6 +46,7 @@ PAGE_URLS = [
     "/parametres/playbooks/nouveau",
     "/parametres/journal-audit",
     "/parametres/utilisateurs",
+    "/parametres/acces-claude",
     "/ia",
     "/ia/historique",
 ]

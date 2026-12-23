@@ -111,7 +111,7 @@ def test_analyst_is_refused_on_the_whole_settings_section(unauthenticated_web_cl
         unauthenticated_web_client.get(address, headers=HTML_ACCEPT)
         for address in (
             "/parametres", "/parametres/reponse-incidents", "/parametres/playbooks", "/parametres/playbooks/nouveau",
-            "/parametres/journal-audit",
+            "/parametres/journal-audit", "/parametres/acces-claude",
         )
     ]
     refused_forms = [
@@ -120,6 +120,8 @@ def test_analyst_is_refused_on_the_whole_settings_section(unauthenticated_web_cl
             ("/parametres/reponse-incidents/delais/critique", {"delai_heures": "1"}),
             ("/parametres/reponse-incidents/escalade", {}),
             ("/parametres/playbooks/synchroniser", {}),
+            ("/parametres/acces-claude/test", {}),
+            ("/parametres/acces-claude/synchronisation", {}),
             ("/parametres/playbooks/nouveau", {"nom": "Intrus"}),
         )
     ]

@@ -200,16 +200,38 @@ def fail_answers_left_in_progress(database_session: Session, started_before: dat
     return result.rowcount or 0
 
 
-def save_service_state(database_session: Session, now: datetime, has_api_key: bool, model: str) -> None:
+def save_service_state(
+    database_session: Session,
+    now: datetime,
+    has_api_key: bool,
+    model: str,
+    can_synchronize_token: bool = False,
+    token_expiration: datetime | None = None,
+) -> None:
     state = database_session.get(AiAssistantServiceState, SERVICE_STATE_ROW_ID)
     if state is None:
         database_session.add(
             AiAssistantServiceState(
-                id=SERVICE_STATE_ROW_ID, derniere_activite=now, claude_code_configure=has_api_key, modele=model
+                id=SERVICE_STATE_ROW_ID,
+                derniere_activite=now,
+                claude_code_configure=has_api_key,
+                modele=model,
+                cle_synchronisable=can_synchronize_token,
+                expiration_cle=token_expiration,
             )
         )
     else:
         state.derniere_activite = now
         state.claude_code_configure = has_api_key
         state.modele = model
+        state.cle_synchronisable = can_synchronize_token
+        state.expiration_cle = token_expiration
     database_session.flush()
+
+
+def save_token_expiration(database_session: Session, token_expiration: datetime | None) -> None:
+    """Met à jour la date d'expiration sans attendre le prochain signe de vie (après une copie du jeton)."""
+    state = database_session.get(AiAssistantServiceState, SERVICE_STATE_ROW_ID)
+    if state is not None:
+        state.expiration_cle = token_expiration
+        database_session.flush()

@@ -31,10 +31,7 @@
             {% if incident_id %}
               <a class="text-button" href="/incidents/{{ incident_id }}">Voir l'incident {{ icon("chevron_right", 14) }}</a>
             {% else %}
-              <form method="post" action="/incidents">
-                <input type="hidden" name="log_id" value="{{ alert.id }}">
-                <button class="button button-primary button-small" type="submit">{{ icon("plus", 14) }} Créer l'incident</button>
-              </form>
+              <a class="button button-primary button-small" href="/incidents/nouveau?alerte={{ alert.id }}">{{ icon("plus", 14) }} Créer l'incident</a>
             {% endif %}
           </td>
         </tr>

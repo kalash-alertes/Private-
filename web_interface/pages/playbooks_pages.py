@@ -259,7 +259,7 @@ def _build_playbooks_layout_context(
             database_session,
             "playbooks",
             "Playbooks",
-            "Procédures de réponse aux incidents : un nom, une source vérifiable et des étapes à suivre.",
+            "Procédures de réponse aux incidents.",
             notice_key=notice_key,
             error_message=error_message,
         ),

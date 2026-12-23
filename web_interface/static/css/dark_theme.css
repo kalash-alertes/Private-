@@ -11,6 +11,9 @@
   --surface-raised: #1d2e24;
   --accent-soft: #173826;
   --shadow-panel: 0 1px 2px #0006, 0 10px 28px #0005;
+  --form-surface: #0b140f;
+  --form-surface-nested: #13201a;
+  --form-border: #2f4a3a;
 }
 html[data-theme="dark"] .topbar { background: #101c16; border-color: var(--border); }
 html[data-theme="dark"] .panel, html[data-theme="dark"] .stat-card,
@@ -51,18 +54,17 @@ html[data-theme="dark"] .field-label textarea, html[data-theme="dark"] .compact-
 html[data-theme="dark"] .playbook-form input, html[data-theme="dark"] .playbook-form select,
 html[data-theme="dark"] .playbook-form textarea, html[data-theme="dark"] .button-secondary,
 html[data-theme="dark"] .pagination a, html[data-theme="dark"] .pagination-disabled,
-html[data-theme="dark"] .view-tab {
+html[data-theme="dark"] .view-tab, html[data-theme="dark"] .settings-tab {
   background: var(--surface-raised); border-color: #34503f; color: var(--text) !important;
 }
 html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: var(--muted); }
 html[data-theme="dark"] select option { background: var(--surface-raised); color: var(--text) !important; }
-html[data-theme="dark"] .text-button, html[data-theme="dark"] .eyebrow,
-html[data-theme="dark"] .settings-tab.active { color: #7fd19b !important; }
-html[data-theme="dark"] .settings-tab { color: var(--muted) !important; }
+html[data-theme="dark"] .text-button, html[data-theme="dark"] .eyebrow { color: #7fd19b !important; }
 html[data-theme="dark"] .button-secondary:hover, html[data-theme="dark"] tbody tr:hover,
 html[data-theme="dark"] .raw-log-entry > summary:hover, html[data-theme="dark"] .icon-button:hover,
-html[data-theme="dark"] .view-tab:hover { background: #22352a; color: var(--text) !important; }
-html[data-theme="dark"] .view-tab.active { background: #173826; border-color: #2f6b47; color: #a7e6bd !important; }
+html[data-theme="dark"] .view-tab:hover, html[data-theme="dark"] .settings-tab:hover { background: #22352a; color: var(--text) !important; }
+html[data-theme="dark"] .view-tab.active, html[data-theme="dark"] .settings-tab.active { background: var(--accent); border-color: var(--accent-bright); color: #fff !important; }
+html[data-theme="dark"] .view-tab.active .view-tab-count { background: #ffffff33; color: #fff !important; }
 html[data-theme="dark"] .table-count, html[data-theme="dark"] .logs-count,
 html[data-theme="dark"] .view-tab-count { background: #173826; color: #a7e6bd !important; }
 html[data-theme="dark"] .raw-log-entry[open] > summary { background: #22352a; }
@@ -143,3 +145,6 @@ html[data-theme="dark"] body {
   background-image: linear-gradient(#0c1510cc, #0c1510cc), url("/static/images/application_background.jpg");
 }
 html[data-theme="dark"] .page-heading { background: var(--panel); border-color: var(--border); }
+html[data-theme="dark"] .response-checklist-notice { background: var(--panel2); border-color: var(--border); color: var(--muted) !important; }
+html[data-theme="dark"] .response-checklist-content small { color: #6ee7b7 !important; }
+html[data-theme="dark"] .playbook-progress-bar, html[data-theme="dark"] .plan-progress-bar { background: #2a3d31; }

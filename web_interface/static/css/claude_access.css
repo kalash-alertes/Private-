@@ -1,0 +1,35 @@
+/* Paramètres > Accès à Claude : résultat du test bien visible (en cours / réussi / échec), message libre, copie de la clé. */
+.claude-access { --claude-success: #1f7a4d; --claude-failure: #b3261e; display: grid; gap: 16px; }
+html[data-theme="dark"] .claude-access { --claude-success: #4fb57f; --claude-failure: #ff8a80; }
+.claude-access [hidden] { display: none; }
+
+.claude-service-state { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--claude-failure); color: var(--claude-failure) !important; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.claude-service-state.is-active { border-color: var(--claude-success); color: var(--claude-success) !important; }
+
+.claude-test-result { display: flex; align-items: flex-start; gap: 16px; margin-top: 16px; padding: 18px 20px; border: 2px solid var(--border); border-radius: 14px; background: var(--panel2); }
+.claude-test-result[data-state="success"] { border-color: var(--claude-success); }
+.claude-test-result[data-state="failure"] { border-color: var(--claude-failure); }
+.claude-test-symbol { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; font-size: 22px; font-weight: 800; color: #ffffff !important; }
+.claude-test-result[data-state="success"] .claude-test-symbol { background: #1f7a4d; }
+.claude-test-result[data-state="failure"] .claude-test-symbol { background: #b3261e; }
+.claude-test-result[data-state="running"] .claude-test-symbol { border: 4px solid var(--border); border-top-color: var(--accent); animation: claude-test-spin 0.9s linear infinite; }
+.claude-test-body { min-width: 0; flex: 1; }
+.claude-test-title { font-size: 17px; color: var(--text) !important; }
+.claude-test-result[data-state="success"] .claude-test-title { color: var(--claude-success) !important; }
+.claude-test-result[data-state="failure"] .claude-test-title { color: var(--claude-failure) !important; }
+.claude-test-subtitle { margin: 6px 0 0; font-size: 14px; color: var(--muted) !important; }
+.claude-test-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 12px 0 0; font-size: 14px; }
+.claude-test-facts:empty { display: none; }
+.claude-test-facts dt { font-weight: 700; color: var(--muted) !important; }
+.claude-test-facts dd { margin: 0; color: var(--text) !important; overflow-wrap: anywhere; white-space: pre-line; }
+
+.claude-custom-test { display: grid; justify-items: start; gap: 12px; margin-top: 16px; }
+.claude-custom-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; width: 100%; margin: 0; }
+.claude-custom-form .field-label { display: flex; flex-direction: column; flex: 1 1 280px; gap: 6px; margin: 0; }
+
+.claude-synchronize-status { margin: 12px 0 0; font-size: 14px; color: var(--claude-success) !important; }
+.claude-synchronize-status.is-error { color: var(--claude-failure) !important; }
+
+@media (max-width: 720px) { .claude-test-facts { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .claude-test-result .claude-test-symbol { animation: none !important; } }
+@keyframes claude-test-spin { to { transform: rotate(360deg); } }

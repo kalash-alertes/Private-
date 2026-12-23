@@ -8,7 +8,10 @@
 2. **Log** : chaque alerte n'est enregistrée **qu'une seule fois**, même si elle est revue plusieurs fois.
    Sa gravité d'origine (« criticité source ») est conservée telle quelle, pour toujours.
 3. **Incident** : quand une alerte mérite un traitement, l'analyste ouvre un incident à partir d'elle
-   (une alerte = un incident au maximum). L'incident démarre avec la même gravité que l'alerte.
+   (une alerte = un incident au maximum). La création se fait en
+   deux étapes : **choisir l'alerte** (ou partir directement de la page Alertes), puis **vérifier** le formulaire déjà
+   rempli (titre, catégorie et son plan de réponse, gravité, responsable). La gravité proposée est celle de l'alerte.
+   Si l'alerte a déjà un incident, l'application ouvre cet incident.
 4. **Traitement** : l'analyste peut
    - changer le **statut** (nouveau, en cours, en attente, résolu, clôturé) ;
    - **réévaluer la gravité** à la hausse ou à la baisse — la gravité d'origine reste visible à côté ;
@@ -26,14 +29,19 @@
    cliquer : il faut **faire glisser** le bouton rouge jusqu'au bout. L'alerte d'origine reste, et la suppression
    (qui, quand, quel incident) est inscrite au journal d'audit.
 
+9. **Rapport** : quand un incident est résolu ou clôturé, le bouton **Rapport** de sa fiche ouvre un document prêt à
+   enregistrer en PDF ou à imprimer. Pour en réunir plusieurs, cochez-les dans l'onglet **Traités** puis cliquez sur
+   **Créer le rapport** : une synthèse est ajoutée au début. Le rapport reprend ce qui est enregistré : dates, gravité,
+   ce qui s'est passé, étapes faites ou non, qui a fait quoi, et la **conclusion** écrite dans la fiche. Pensez à écrire
+   cette conclusion **avant de clôturer** : ensuite, il faut rouvrir l'incident.
+
 Tout cela se fait dans l'interface web (voir [interface.md](./interface.md)).
 
 ## Ce qui n'est pas encore là
 
 - La collecte réelle depuis FortiAnalyzer (en attente d'informations sur l'API).
-- La connexion des utilisateurs : le responsable d'un incident est pour l'instant un simple nom saisi, et le journal
-  d'audit ne sait pas encore qui a fait chaque action.
-- Les notes d'investigation et les rapports.
+- Un responsable relié à un compte : dans la fiche, c'est encore un simple nom saisi.
+- Les notes d'investigation et l'archivage des rapports (un rapport est refait à chaque ouverture).
 
 ## Règles encore provisoires
 

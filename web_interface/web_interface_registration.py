@@ -31,12 +31,15 @@ from web_interface.authentication import (
 from web_interface.pages.ai_assistant_page import ai_assistant_page_router
 from web_interface.pages.alerts_page import alerts_page_router
 from web_interface.pages.dashboard_page import dashboard_page_router
+from web_interface.pages.incident_creation_page import incident_creation_page_router
 from web_interface.pages.incident_detail_page import incident_detail_page_router
+from web_interface.pages.incident_report_page import incident_report_page_router
 from web_interface.pages.incidents_page import incidents_page_router
 from web_interface.pages.journals_page import journals_page_router
 from web_interface.pages.playbooks_pages import playbooks_pages_router
 from web_interface.pages.raw_syslog_feed_page import raw_syslog_feed_page_router
 from web_interface.pages.settings_audit_journal_page import settings_audit_journal_page_router
+from web_interface.pages.settings_claude_access_page import settings_claude_access_page_router
 from web_interface.pages.settings_incident_response_page import settings_incident_response_page_router
 from web_interface.pages.settings_users_page import settings_users_page_router
 from web_interface.pages.sign_in_page import sign_in_page_router
@@ -61,6 +64,9 @@ class RevalidatedStaticFiles(StaticFiles):
 PAGE_ROUTERS = [
     dashboard_page_router,
     incidents_page_router,
+    # Avant la fiche : sinon « nouveau » et « rapport » seraient lus comme des identifiants d'incident (422).
+    incident_creation_page_router,
+    incident_report_page_router,
     incident_detail_page_router,
     alerts_page_router,
     journals_page_router,
@@ -75,6 +81,7 @@ ADMINISTRATOR_PAGE_ROUTERS = [
     playbooks_pages_router,
     settings_audit_journal_page_router,
     settings_users_page_router,
+    settings_claude_access_page_router,
 ]
 
 # En-têtes ajoutés à toutes les réponses : pas d'affichage dans un cadre d'un autre site (clic piégé), pas de

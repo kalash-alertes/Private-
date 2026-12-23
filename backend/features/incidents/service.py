@@ -2,16 +2,17 @@
 
 Règles appliquées (les règles PROVISOIRES sont à confirmer, cf. docs/technical/incidents.md) :
 - un incident naît d'un log existant ; un log ne donne au plus qu'un incident (V1) ;
-- il reçoit une référence lisible séquentielle (INC-000001) ; titre et catégorie sont déduits du type du log
-  s'ils ne sont pas fournis ; le playbook de sa catégorie (s'il existe) lui est attribué automatiquement ;
-- `criticite_actuelle` est initialisée avec la criticité source du log, qui n'est jamais modifiée ici ;
+- il reçoit une référence lisible séquentielle (INC-000001) ; s'ils ne sont pas fournis, le titre reprend l'événement
+  décrit par le log et la catégorie son type ; le playbook de sa catégorie (s'il existe) lui est attribué ;
+- `criticite_actuelle` vaut la criticité source du log, sauf si l'analyste en choisit une autre dès la création ; la
+  criticité source n'est jamais modifiée ici ;
 - PROVISOIRE : toutes les transitions de statut sont autorisées (aucun graphe de transitions n'est encore défini) ;
 - passer à `cloture` fixe `closed_at` ; quitter `cloture` (réouverture) remet `closed_at` à NULL.
   Sans table d'historique, la date de la clôture précédente est alors perdue ;
 - devenir « traité » (résolu ou clôturé) fixe `traite_le` ; redevenir ouvert le remet à NULL ;
-- PROVISOIRE : un incident clôturé est en lecture seule (criticité, faux positif, attribution, titre, catégorie,
+- PROVISOIRE : un incident clôturé est en lecture seule (criticité, faux positif, conclusion, attribution, titre, catégorie,
   playbook, étapes) : il faut le rouvrir pour le modifier. Objectif : que le contenu d'un incident clôturé (base du
-  futur rapport) ne change pas en silence ;
+  rapport) ne change pas en silence ;
 - une demande qui ne change rien ne modifie pas `updated_at` et n'écrit rien dans le journal d'audit ;
 - chaque changement effectif est tracé dans le journal d'audit, dans la même transaction ;
 - un incident peut être supprimé, quel que soit son statut : ses étapes cochées et son aide-mémoire partent avec lui, le
@@ -42,6 +43,7 @@ from backend.features.incidents.models import (
 from backend.features.incidents.schemas import (
     IncidentAssignmentRequest,
     IncidentCategoryChangeRequest,
+    IncidentConclusionChangeRequest,
     IncidentCreationRequest,
     IncidentCriticalityChangeRequest,
     IncidentDetailRead,
@@ -55,6 +57,9 @@ from backend.features.incidents.schemas import (
 )
 from backend.features.playbooks import service as playbooks_service
 from backend.features.source_logs import service as source_logs_service
+from backend.features.source_logs.schemas import SourceLogMetadataRead
+
+MAXIMUM_INCIDENT_TITLE_LENGTH = 255  # taille de la colonne `incidents.titre`
 
 STATUSES_BY_LIST_VIEW = {
     IncidentListView.IN_PROGRESS: OPEN_INCIDENT_STATUSES,
@@ -62,10 +67,20 @@ STATUSES_BY_LIST_VIEW = {
 }
 
 
+def suggest_incident_title(database_session: Session, source_log: SourceLogMetadataRead) -> str:
+    """Titre proposé : l'événement nommé par le log (« SSL VPN login fail »), sinon « Alerte <type> »."""
+    event_description = source_logs_service.describe_source_log_events(database_session, [source_log.id]).get(
+        source_log.id
+    )
+    event_title = event_description.titre if event_description else None
+    # Le message d'un log peut être plus long que la colonne : on coupe plutôt que de refuser la création.
+    return (event_title or f"Alerte {source_log.type}")[:MAXIMUM_INCIDENT_TITLE_LENGTH]
+
+
 def create_incident_from_source_log(
-    database_session: Session, creation_request: IncidentCreationRequest
+    database_session: Session, creation_request: IncidentCreationRequest, acteur: str | None = None
 ) -> IncidentDetailRead:
-    """Crée un incident `nouveau` à partir d'un log, avec la criticité source comme criticité actuelle.
+    """Crée un incident `nouveau` à partir d'un log. `acteur` : identifiant du compte, pour le journal d'audit.
 
     Lève ResourceNotFoundError si le log n'existe pas, ResourceConflictError si le log a déjà un incident
     (y compris lorsque deux créations simultanées visent le même log).
@@ -77,20 +92,32 @@ def create_incident_from_source_log(
         database_session,
         {
             "log_id": log_id,
-            "criticite_actuelle": source_log.criticite_source.value,
-            "titre": creation_request.titre or f"Alerte {source_log.type}",
+            "criticite_actuelle": (creation_request.criticite_actuelle or source_log.criticite_source).value,
+            "titre": creation_request.titre or suggest_incident_title(database_session, source_log),
             "categorie": categorie,
             "playbook_id": playbooks_service.find_playbook_id_for_category(database_session, categorie),
+            "assigne_a": creation_request.assigne_a,
         },
     )
     if incident is None:
         existing_incident = repository.fetch_incident_by_log_id(database_session, log_id)
-        raise ResourceConflictError(
-            f"Le log {log_id} a déjà un incident ({existing_incident.id if existing_incident else 'inconnu'})."
+        existing_reference = (
+            format_incident_reference(existing_incident.numero_reference) if existing_incident else "référence inconnue"
         )
+        raise ResourceConflictError(f"Cette alerte a déjà un incident ({existing_reference}).")
     initialize_incident_response_checklist(database_session, incident.id)
     record_incident_audit_event(
-        database_session, incident, AuditEventType.INCIDENT_CREATED, f"incident créé à partir du log {log_id}."
+        database_session,
+        incident,
+        AuditEventType.INCIDENT_CREATED,
+        f"incident créé à partir du log {log_id}.",
+        {
+            "criticite_source": source_log.criticite_source.value,
+            "criticite_actuelle": incident.criticite_actuelle,
+            "categorie": incident.categorie,
+            "assigne_a": incident.assigne_a,
+        },
+        acteur=acteur,
     )
     database_session.commit()
     database_session.refresh(incident)
@@ -134,7 +161,10 @@ def fetch_incident_ids_by_log_ids(database_session: Session, log_ids: Iterable[U
 
 
 def change_incident_status(
-    database_session: Session, incident_id: UUID, status_change: IncidentStatusChangeRequest
+    database_session: Session,
+    incident_id: UUID,
+    status_change: IncidentStatusChangeRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Change le statut et maintient `closed_at` et `traite_le` cohérents. Lève ResourceNotFoundError."""
     incident = fetch_existing_incident(database_session, incident_id, is_locked_for_update=True)
@@ -157,12 +187,16 @@ def change_incident_status(
             AuditEventType.INCIDENT_UPDATED,
             f"statut {previous_status.value} → {new_status.value}.",
             {"champ": "statut", "avant": previous_status.value, "apres": new_status.value},
+            acteur=acteur,
         )
     return commit_and_build_incident_detail(database_session, incident)
 
 
 def change_incident_current_criticality(
-    database_session: Session, incident_id: UUID, criticality_change: IncidentCriticalityChangeRequest
+    database_session: Session,
+    incident_id: UUID,
+    criticality_change: IncidentCriticalityChangeRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Réévalue la criticité actuelle (hausse ou baisse). La criticité source du log reste intacte.
 
@@ -170,33 +204,44 @@ def change_incident_current_criticality(
     Lève ResourceNotFoundError, ou ResourceConflictError si l'incident est clôturé.
     """
     incident = fetch_modifiable_incident(database_session, incident_id)
-    _change_incident_field(database_session, incident, "criticite_actuelle", criticality_change.criticite_actuelle.value)
+    _change_incident_field(
+        database_session, incident, "criticite_actuelle", criticality_change.criticite_actuelle.value, acteur
+    )
     return commit_and_build_incident_detail(database_session, incident)
 
 
 def change_incident_title(
-    database_session: Session, incident_id: UUID, title_change: IncidentTitleChangeRequest
+    database_session: Session,
+    incident_id: UUID,
+    title_change: IncidentTitleChangeRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Renomme l'incident. Lève ResourceNotFoundError, ou ResourceConflictError si l'incident est clôturé."""
     incident = fetch_modifiable_incident(database_session, incident_id)
-    _change_incident_field(database_session, incident, "titre", title_change.titre)
+    _change_incident_field(database_session, incident, "titre", title_change.titre, acteur)
     return commit_and_build_incident_detail(database_session, incident)
 
 
 def change_incident_category(
-    database_session: Session, incident_id: UUID, category_change: IncidentCategoryChangeRequest
+    database_session: Session,
+    incident_id: UUID,
+    category_change: IncidentCategoryChangeRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Change la catégorie. Le playbook déjà attribué est conservé (le changer est une action distincte).
 
     Lève ResourceNotFoundError, ou ResourceConflictError si l'incident est clôturé.
     """
     incident = fetch_modifiable_incident(database_session, incident_id)
-    _change_incident_field(database_session, incident, "categorie", category_change.categorie)
+    _change_incident_field(database_session, incident, "categorie", category_change.categorie, acteur)
     return commit_and_build_incident_detail(database_session, incident)
 
 
 def change_incident_false_positive_qualification(
-    database_session: Session, incident_id: UUID, qualification: IncidentFalsePositiveQualificationRequest
+    database_session: Session,
+    incident_id: UUID,
+    qualification: IncidentFalsePositiveQualificationRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Déclare l'incident faux positif (justification obligatoire) ou retire cette qualification.
 
@@ -214,24 +259,56 @@ def change_incident_false_positive_qualification(
             AuditEventType.INCIDENT_UPDATED,
             "qualifié faux positif." if qualification.faux_positif else "qualification de faux positif retirée.",
             {"champ": "faux_positif", "apres": qualification.faux_positif},
+            acteur=acteur,
+        )
+    return commit_and_build_incident_detail(database_session, incident)
+
+
+def change_incident_conclusion(
+    database_session: Session,
+    incident_id: UUID,
+    conclusion_change: IncidentConclusionChangeRequest,
+    acteur: str | None = None,
+) -> IncidentDetailRead:
+    """Rédige, corrige ou efface la conclusion reprise dans le rapport.
+
+    Le texte n'est pas recopié dans le journal d'audit (il peut être long) : seul le fait qu'il a changé est tracé.
+    Lève ResourceNotFoundError, ou ResourceConflictError si l'incident est clôturé.
+    """
+    incident = fetch_modifiable_incident(database_session, incident_id)
+    if incident.conclusion != conclusion_change.conclusion:
+        incident.conclusion = conclusion_change.conclusion
+        record_incident_audit_event(
+            database_session,
+            incident,
+            AuditEventType.INCIDENT_UPDATED,
+            "conclusion enregistrée." if conclusion_change.conclusion else "conclusion effacée.",
+            {"champ": "conclusion"},
+            acteur=acteur,
         )
     return commit_and_build_incident_detail(database_session, incident)
 
 
 def change_incident_assignment(
-    database_session: Session, incident_id: UUID, assignment: IncidentAssignmentRequest
+    database_session: Session,
+    incident_id: UUID,
+    assignment: IncidentAssignmentRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Attribue l'incident (`assigne_a` en texte libre, provisoire) ou retire l'attribution (`None`).
 
     Lève ResourceNotFoundError, ou ResourceConflictError si l'incident est clôturé.
     """
     incident = fetch_modifiable_incident(database_session, incident_id)
-    _change_incident_field(database_session, incident, "assigne_a", assignment.assigne_a)
+    _change_incident_field(database_session, incident, "assigne_a", assignment.assigne_a, acteur)
     return commit_and_build_incident_detail(database_session, incident)
 
 
 def change_incident_playbook(
-    database_session: Session, incident_id: UUID, playbook_assignment: IncidentPlaybookAssignmentRequest
+    database_session: Session,
+    incident_id: UUID,
+    playbook_assignment: IncidentPlaybookAssignmentRequest,
+    acteur: str | None = None,
 ) -> IncidentDetailRead:
     """Attribue un playbook à l'incident, ou le retire (`None`).
 
@@ -243,7 +320,7 @@ def change_incident_playbook(
     new_playbook_id = playbook_assignment.playbook_id
     if new_playbook_id is not None:
         playbooks_service.fetch_playbook_detail(database_session, new_playbook_id)
-    _change_incident_field(database_session, incident, "playbook_id", new_playbook_id)
+    _change_incident_field(database_session, incident, "playbook_id", new_playbook_id, acteur)
     return commit_and_build_incident_detail(database_session, incident)
 
 
@@ -293,7 +370,9 @@ def commit_and_build_incident_detail(database_session: Session, incident: Incide
     return build_incident_detail(database_session, incident)
 
 
-def _change_incident_field(database_session: Session, incident: Incident, field_name: str, new_value) -> None:
+def _change_incident_field(
+    database_session: Session, incident: Incident, field_name: str, new_value, acteur: str | None
+) -> None:
     """Change un champ simple et trace le changement ; ne fait rien si la valeur est identique."""
     previous_value = getattr(incident, field_name)
     if previous_value == new_value:
@@ -309,4 +388,5 @@ def _change_incident_field(database_session: Session, incident: Incident, field_
             "avant": None if previous_value is None else str(previous_value),
             "apres": None if new_value is None else str(new_value),
         },
+        acteur=acteur,
     )

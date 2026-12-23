@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.core.criticality import CriticalityLevel
 from backend.features.audit_journal.models import AuditEventType
+from backend.features.audit_journal.schemas import AuditEventRead
 from backend.features.import_runs.models import ImportRunStatus
 from backend.features.incidents.models import IncidentStatus
 
@@ -95,6 +96,14 @@ AUDIT_EVENT_TYPE_CSS_SUFFIXES = {
     AuditEventType.LOGIN_SUCCEEDED: "closed",
 }
 
+# Champs d'incident cités par le journal d'audit (`details.champ`), nommés comme à l'écran.
+INCIDENT_FIELD_LABELS = {
+    "titre": "Titre",
+    "categorie": "Catégorie",
+    "criticite_actuelle": "Sévérité",
+    "assigne_a": "Responsable",
+}
+
 FRENCH_SHORT_WEEKDAY_NAMES = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
 
 
@@ -128,6 +137,37 @@ def format_audit_event_type_label(event_type: str) -> str:
 
 def format_audit_event_type_css_suffix(event_type: str) -> str:
     return AUDIT_EVENT_TYPE_CSS_SUFFIXES.get(AuditEventType(event_type), "progress")
+
+
+def describe_incident_audit_event(audit_event: AuditEventRead) -> str:
+    """Phrase lisible pour l'historique et le rapport d'un incident : libellés de l'écran, sans référence ni code interne."""
+    details = audit_event.details or {}
+    changed_field = details.get("champ")
+    if audit_event.type_evenement == AuditEventType.INCIDENT_CREATED:
+        return "Incident créé à partir de l'alerte."
+    if audit_event.type_evenement == AuditEventType.INCIDENT_ESCALATED:
+        new_assignee = details.get("assigne_a_apres")
+        return "Délai dépassé : escalade automatique" + (f" vers {new_assignee}." if new_assignee else ".")
+    if changed_field == "statut":
+        previous_status = format_incident_status_label(details["avant"])
+        return f"Statut : {previous_status} → {format_incident_status_label(details['apres'])}"
+    if changed_field == "playbook_id":
+        return "Playbook changé." if details.get("apres") else "Playbook retiré."
+    if changed_field in INCIDENT_FIELD_LABELS:
+        previous_value, new_value = details.get("avant"), details.get("apres")
+        if changed_field == "criticite_actuelle":
+            previous_value, new_value = format_criticality_label(previous_value), format_criticality_label(new_value)
+        return f"{INCIDENT_FIELD_LABELS[changed_field]} : {previous_value or 'aucun'} → {new_value or 'aucun'}"
+    # Autres événements : la description enregistrée, sans « INC-000001 : » (déjà en titre de la page).
+    description = audit_event.description.split(" : ", 1)[-1]
+    return description[:1].upper() + description[1:]
+
+
+def format_incident_audit_actor(audit_event: AuditEventRead) -> str:
+    """Auteur d'un événement. Avant le 23/12/2026, les changements d'incident n'enregistraient pas leur auteur."""
+    if audit_event.acteur:
+        return audit_event.acteur
+    return "Système" if audit_event.type_evenement == AuditEventType.INCIDENT_ESCALATED else "Auteur non enregistré"
 
 
 def format_datetime_for_display(value: datetime | None) -> str:

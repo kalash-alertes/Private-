@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session
 from backend.core.criticality import CriticalityLevel
 from backend.core.database import get_database_session
 from backend.core.pagination import PaginatedResponse, PaginationParameters, read_pagination_parameters
-from backend.features.incidents import automatic_escalation, incident_playbook_progress, service
+from backend.features.incidents import automatic_escalation, incident_playbook_progress, incident_report, service
 from backend.features.incidents.models import IncidentStatus
 from backend.features.incidents.schemas import (
     AutomaticEscalationResultRead,
     IncidentAssignmentRequest,
     IncidentCategoryChangeRequest,
+    IncidentConclusionChangeRequest,
     IncidentCreationRequest,
     IncidentCriticalityChangeRequest,
     IncidentDetailRead,
@@ -29,6 +30,7 @@ from backend.features.incidents.schemas import (
     IncidentPlaybookAssignmentRequest,
     IncidentPlaybookRead,
     IncidentPlaybookStepCompletionRequest,
+    IncidentReportRead,
     IncidentStatusChangeRequest,
     IncidentTitleChangeRequest,
 )
@@ -87,6 +89,16 @@ def run_automatic_escalation(database_session: DatabaseSession) -> AutomaticEsca
     return automatic_escalation.escalate_overdue_incidents(database_session)
 
 
+# Avant « /{incident_id} » : sinon « rapport » serait lu comme un identifiant d'incident (422).
+@incidents_router.get("/rapport", response_model=IncidentReportRead)
+def read_incident_report(
+    database_session: DatabaseSession,
+    incident: Annotated[list[UUID], Query(description="Identifiant d'un incident traité, à répéter")] = [],
+) -> IncidentReportRead:
+    """Rapport sur un ou plusieurs incidents traités (404 si absent, 422 si l'un d'eux est encore en cours)."""
+    return incident_report.build_incident_report(database_session, incident)
+
+
 @incidents_router.get("/{incident_id}", response_model=IncidentDetailRead)
 def read_incident(incident_id: UUID, database_session: DatabaseSession) -> IncidentDetailRead:
     """Détail d'un incident, avec la criticité source et les alertes d'origine."""
@@ -137,6 +149,14 @@ def change_incident_false_positive_qualification(
 ) -> IncidentDetailRead:
     """Qualifie ou retire la qualification de faux positif (justification obligatoire pour qualifier)."""
     return service.change_incident_false_positive_qualification(database_session, incident_id, qualification)
+
+
+@incidents_router.put("/{incident_id}/conclusion", response_model=IncidentDetailRead)
+def change_incident_conclusion(
+    incident_id: UUID, conclusion_change: IncidentConclusionChangeRequest, database_session: DatabaseSession
+) -> IncidentDetailRead:
+    """Rédige ou efface (`conclusion: null`) la conclusion reprise dans le rapport (409 si clôturé)."""
+    return service.change_incident_conclusion(database_session, incident_id, conclusion_change)
 
 
 @incidents_router.put("/{incident_id}/assignation", response_model=IncidentDetailRead)

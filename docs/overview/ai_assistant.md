@@ -75,6 +75,15 @@ En développement sous Windows, on peut à la place utiliser sa propre session C
 vers l'assistant chaque fois qu'elle expire, sans rien faire à la main (voir `dev_tools/claude_token_sync/README.md`).
 Ce raccourci se retire facilement et ne sert jamais en production.
 
+## Vérifier que Claude répond (administrateur)
+
+**Paramètres > Accès à Claude** propose trois boutons :
+
+- **Lancer le test** : envoie une petite question à Claude et affiche sa réponse, ou la cause de l'échec.
+- **Message personnalisé** : le même test, avec le texte de votre choix.
+- **Synchroniser la clé** : recopie la clé tout de suite, sans attendre la copie automatique. La page affiche jusqu'à quand
+  la clé est valable. Le bouton est grisé quand le serveur utilise une clé fixe, comme en production.
+
 Bon à savoir : les extraits de logs lus par Claude (adresses IP, noms d'utilisateurs) sont envoyés au service Claude
 d'Anthropic pour produire la réponse.
 

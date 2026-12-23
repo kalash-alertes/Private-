@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
 # Identifiant aléatoire du navigateur (cookie posé par l'interface) : lettres, chiffres et tirets seulement.
 UserIdentifier = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9-]{8,64}$")]
@@ -97,3 +97,54 @@ class AiAssistantStateRead(BaseModel):
     message: str
     questions_restantes_cette_heure: int | None
     budget_jetons_restant_aujourd_hui: int | None
+
+
+# Test de connexion : un message court suffit, et chaque test consomme le quota de l'abonnement.
+MAXIMUM_CONNECTION_TEST_MESSAGE_LENGTH = 1_000
+
+
+class ConnectionTestCreate(BaseModel):
+    """Test demandé par un administrateur ; sans message, la question par défaut est envoyée."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    message: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, min_length=1, max_length=MAXIMUM_CONNECTION_TEST_MESSAGE_LENGTH),
+        ]
+        | None
+    ) = None
+
+
+class AiConnectionRequestRead(BaseModel):
+    """Demande de test ou de copie du jeton, avec son résultat une fois `statut` à termine ou erreur."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    type: str
+    statut: str
+    message: str | None
+    reponse: str | None
+    message_erreur: str | None
+    modele: str | None
+    debut_traitement: datetime | None
+    fin_traitement: datetime | None
+
+    @computed_field
+    @property
+    def duree_millisecondes(self) -> int | None:
+        if self.debut_traitement is None or self.fin_traitement is None:
+            return None
+        return int((self.fin_traitement - self.debut_traitement).total_seconds() * 1000)
+
+
+class ClaudeAccessStateRead(BaseModel):
+    """État affiché sur la page Paramètres > Accès à Claude."""
+
+    est_worker_actif: bool
+    est_claude_code_configure: bool
+    modele: str | None
+    cle_synchronisable: bool
+    expiration_cle: datetime | None

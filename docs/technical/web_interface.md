@@ -29,15 +29,18 @@ Conséquences :
 | Page | GET | POST (formulaires) |
 |---|---|---|
 | Tableau de bord | `/` | — ; les cartes ouvrent Alertes, Incidents ouverts ou Incidents traités |
-| Incidents | `/incidents?vue=en_cours\|traites&recherche=&criticite=&statut=&offset=` | `/incidents` (création depuis une alerte) |
-| Fiche incident | `/incidents/{id}` | `/incidents/{id}/statut`, `/criticite`, `/assignation`, `/titre-categorie`, `/faux-positif`, `/playbook`, `/playbook/etapes/{etape_id}`, `/checklist/{item_id}` |
-| Alertes | `/alertes?criticite=&groupe=&offset=&page=` | — (bouton « Créer l'incident » → `POST /incidents`) ; rubriques dépliables par type, indicateurs par sévérité et graphiques |
+| Incidents | `/incidents?vue=en_cours\|traites&recherche=&criticite=&statut=&offset=` | — |
+| Nouvel incident | `/incidents/nouveau?type_alerte=&criticite=&offset=&page=` (étape 1) puis `/incidents/nouveau?alerte={id}` (étape 2) | `/incidents` (`log_id`, `titre`, `categorie`, `criticite_actuelle`, `assigne_a`) |
+| Fiche incident | `/incidents/{id}` | `/incidents/{id}/statut`, `/criticite`, `/assignation`, `/titre-categorie`, `/faux-positif`, `/playbook`, `/playbook/etapes/{etape_id}`, `/checklist/{item_id}`, `/conclusion` |
+| Rapport d'incidents | `/incidents/rapport?incident={id}&incident={id}` (incidents traités seulement) | — ; cases à cocher dans l'onglet « Traités », ou bouton « Rapport » de la fiche |
+| Alertes | `/alertes?criticite=&groupe=&offset=&page=` | — (bouton « Créer l'incident » → `/incidents/nouveau?alerte={id}`) ; rubriques dépliables par type, indicateurs par sévérité et graphiques |
 | Log original d'une alerte | `/alertes/{source_log_id}` | — ; copie des champs conservés et lien vers l'incident éventuel |
 | Journaux | `/journaux?statut=&offset=` (historique des imports, pertes système UDP) | — |
 | Logs bruts | `/logs-bruts?criticite=&enregistrement=&recherche=` ; fragment `/logs-bruts/nouveaux?apres=N` | — (voir [raw_syslog_feed.md](raw_syslog_feed.md)) |
 | Paramètres | `/parametres` → `/parametres/reponse-incidents` | `/parametres/reponse-incidents/delais/{criticite}`, `/parametres/reponse-incidents/escalade` |
 | Playbooks | `/parametres/playbooks`, `/nouveau`, `/{id}/modifier` | `/nouveau`, `/{id}/modifier`, `/{id}/supprimer`, `/synchroniser` (relit les fichiers JSON) |
 | Journal d'audit | `/parametres/journal-audit?type_evenement=&offset=` | — |
+| Accès à Claude | `/parametres/acces-claude` ; JSON `/demandes/{id}` | `/test`, `/synchronisation` (JSON, JavaScript nécessaire) — voir [ai_assistant.md](ai_assistant.md) §7 |
 | Assistant IA | `/ia?conversation=` (plein écran) ; `/ia/historique` ; flux SSE `/ia/reponses/{id}/flux?apres=N`, repli JSON `/progression` | `/ia/questions` (JSON) — voir [ai_assistant.md](ai_assistant.md) ; pages à CSP stricte ; conversations rattachées au compte connecté |
 | Connexion | `/connexion?suivant=` (seule page publique) | `/connexion`, `/deconnexion` — voir [user_accounts.md](user_accounts.md) |
 | Utilisateurs (administrateur) | `/parametres/utilisateurs` | `/parametres/utilisateurs`, `/{id}/mot-de-passe`, `/{id}/suppression` |
@@ -57,7 +60,7 @@ et son bouton est masqué.
   `page_notices.py` sont affichées (aucun texte de l'URL n'est recopié dans la page).
 - **Refus** (règle métier ou validation) : la page est réaffichée avec le motif, code 422, sans rien modifier
   (`form_values.describe_action_error` ; les valeurs saisies ne sont pas recopiées dans le message).
-- **Fenêtres** (« Nouvel incident », confirmation de suppression) : sélecteur CSS `:target` (`#nouvel-incident`).
+- **Fenêtres** (confirmation de suppression d'un playbook) : sélecteur CSS `:target` (`#supprimer-playbook`).
 - **Menu mobile** : case à cocher `#sidebar-toggle` + `label`.
 - **Menu déroulant et boutons de sous-menu** : `NavigationItem.sub_items` (tuple de `NavigationSubItem`,
   `application_layout.py`) transforme l'entrée en menu déroulant natif (`<details class="nav-dropdown">`, sans
@@ -188,7 +191,7 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
 - Croix de fermeture du menu et bouton ☰ : réservés à l'affichage mobile (≤ 900 px). `components.css` donnait
   `display: grid` à tout `.icon-button` et les affichait aussi sur grand écran ; `application_shell.css` les masque
   désormais par des sélecteurs à deux classes (`.topbar .mobile-menu`, `.sidebar .sidebar-close`).
-- Boutons primaires verts (`--accent`), secondaires blancs bordés ; onglets actifs soulignés de vert ; pastilles
+- Boutons primaires verts (`--accent`), secondaires blancs bordés ; onglets en boutons, celui de la page ouverte rempli de vert ; pastilles
   de sévérité et de statut sur fonds teintés clairs (texte foncé de la même teinte).
 - Photographie de fond d'origine (`static/images/application_background.jpg`, forêt) remise à la demande de l'équipe :
   derrière le contenu (voile clair `#eef3ef73`, voile `#0c1510cc` en sombre), derrière le menu (voile vert foncé
@@ -216,7 +219,7 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
 - `foundation.css` conserve DM Sans pour le texte, avec repli Segoe UI/sans-serif si la police distante est
   indisponible ; Manrope reste la police des titres. Aucun nouveau téléchargement ni dépendance.
 - Texte courant/descriptions : 15 px ; tableaux/champs : 14 px ; détails des logs : 13 px et police monospace ;
-  titres de panneaux : 16 px, titres de page : 26–32 px ; plancher de 13 px pour les textes restés aux tailles de
+  titres de panneaux : 16 px, titres de page : 22 px ; plancher de 13 px pour les textes restés aux tailles de
   l'ancien thème. Le tout est agrandi de 20 % par `--interface-zoom`.
 - Boutons : hauteur minimale 40 px (36 px pour les petits). Champs de recherche et de filtrage : focus vert visible
   sur leur conteneur. `prefers-reduced-motion` supprime les animations de pulsation et d'apparition.
@@ -266,8 +269,7 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
 
 ## Ajustements du 2026-12-22
 
-- En-tête de chaque page (`.page-heading`, `application_theme.css`) : carte ajustée à son contenu (`width: fit-content`),
-  texte limité à 62 caractères de large ; plus de bandeau pleine largeur.
+- En-tête de chaque page : remplacé le 2026-12-23, voir ci-dessous.
 - Journaux : plus de bouton « Lancer une collecte » ni de route `POST /journaux/collecte` (collecte automatique ;
   `POST /api/collecte` reste pour l'exploitation).
 - Logs bruts : le détail d'un log n'affiche plus que « N° … » (ni protocole, ni émetteur, ni devenir : la colonne
@@ -276,6 +278,23 @@ l'application. **Couleurs : l'équipe a gardé sa palette verte** (un premier es
   côte à côte (`settings.css`).
 - Fiche d'incident : zone « Supprimer l'incident » avec glissière de confirmation (`static/js/slide_to_confirm.js`,
   détails dans docs/technical/incidents.md).
+
+## Ajustements du 2026-12-23
+
+- En-tête de chaque page (`.page-heading`) : bandeau pleine largeur et bas (titre et explication sur la même ligne quand
+  la place le permet, environ 60 px au lieu de 130 à 150). Le sur-titre « CENTRE DE SÉCURITÉ » est retiré.
+- Onglets `.settings-tab` et `.view-tab` : même apparence de bouton, définie dans `application_theme.css`. L'onglet ouvert
+  est rempli (`--accent`, texte blanc) et porte `aria-current="page"`.
+- Zones de saisie : fond teinté `--form-surface` (création d'incident, actions, conclusion, playbook, compte, délais), pour
+  que les champs blancs ressortent. Une nouvelle zone de saisie s'ajoute à la liste en fin d'`application_theme.css`. En
+  mode sombre, la zone est plus foncée que la carte et les champs plus clairs.
+- Fiche d'incident : playbook et aide-mémoire en 16 à 18 px, texte sur toute la largeur et bouton en dessous. Une étape
+  faite n'est plus barrée.
+- Icônes : `body svg *` hérite de la couleur de l'icône (les icônes des boutons verts étaient noires).
+- Rapport (`incident_report.css`) : la feuille redéfinit ses jetons de couleur, elle reste claire en mode sombre et à
+  l'impression. `incident_report_selection.js` gère les cases de l'onglet « Traités ».
+- `describe_incident_audit_event` (`display_formatting.py`) traduit les événements d'un incident pour l'historique et le
+  rapport (« Statut : Nouveau → Résolu » au lieu des codes internes).
 
 ## Indicateur de source des alertes
 

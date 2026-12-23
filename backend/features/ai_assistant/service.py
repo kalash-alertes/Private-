@@ -16,6 +16,7 @@ from backend.features.ai_assistant import repository
 from backend.features.ai_assistant.ai_assistant_settings import AiAssistantSettings, get_ai_assistant_settings
 from backend.features.ai_assistant.models import (
     FINISHED_AI_MESSAGE_STATUSES,
+    AiAssistantServiceState,
     AiConversation,
     AiMessage,
     AiMessageRole,
@@ -177,7 +178,7 @@ def read_assistant_state(
     settings = settings or get_ai_assistant_settings()
     now = now or datetime.now(UTC)
     service_state = repository.find_service_state(database_session)
-    is_worker_active = service_state is not None and now - _as_utc(service_state.derniere_activite) <= WORKER_HEARTBEAT_MAXIMUM_AGE
+    is_worker_active = service_state is not None and is_worker_heartbeat_recent(service_state, now)
     is_claude_code_configured = bool(service_state and service_state.claude_code_configure)
 
     remaining_questions = None
@@ -207,6 +208,11 @@ def read_assistant_state(
         questions_restantes_cette_heure=remaining_questions,
         budget_jetons_restant_aujourd_hui=remaining_tokens,
     )
+
+
+def is_worker_heartbeat_recent(service_state: AiAssistantServiceState, now: datetime) -> bool:
+    """Le worker a-t-il donné signe de vie récemment ?"""
+    return now - _as_utc(service_state.derniere_activite) <= WORKER_HEARTBEAT_MAXIMUM_AGE
 
 
 def _check_usage_limits(database_session: Session, user_identifier: str, settings: AiAssistantSettings, now: datetime) -> None:

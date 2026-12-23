@@ -84,6 +84,7 @@ levée en français (`ClaudeCodeUnavailableError`) ; elle apparaît sur la répo
 | `ia_messages` | Questions et réponses | `statut` ∈ en_attente, en_cours, termine, erreur (CHECK) ; `contenu_api` = trace de la session (moteur, identifiant de session, tours, recherches) ; jetons ; `references_verifiees` / `references_inconnues` |
 | `ia_fragments_message` | Morceaux diffusés | `id` BIGINT auto-incrémenté = curseur du flux ; `type` ∈ texte, recherche, etat |
 | `ia_appels_outils` | Audit de chaque recherche | outil, paramètres, nombre de résultats, identifiants de logs renvoyés, durée, erreur |
+| `ia_demandes_connexion` | Tests de Claude et copies du jeton demandés par un administrateur | migration `0009` ; `type` ∈ test_connexion, synchronisation_cle ; mêmes statuts que `ia_messages` |
 | `ia_etat_service` | Signe de vie du worker (1 ligne) | toutes les 5 s ; `claude_code_configure` (jeton présent) ; > 30 s = « service IA arrêté » |
 
 Uniquement sur PostgreSQL (les tests SQLite utilisent les tables de base, sans signaux) :
@@ -142,6 +143,21 @@ si le jeton Windows est lui-même expiré, il lance `claude -p` (modèle Haiku, 
 Code renouvelle sa session. Le client reçoit une « source de jeton » (`ClaudeCodeTokenSource`) : `FixedClaudeCodeToken`
 en production. Retrait : `dev_tools/claude_token_sync/README.md`.
 
+**Paramètres > Accès à Claude (`/parametres/acces-claude`, administrateurs).** L'interface n'a pas le jeton : elle dépose
+une ligne dans `ia_demandes_connexion` (migration `0009`), le déclencheur envoie `ia_demande_connexion`, et le worker la
+traite dans un fil à part (`claude_connection_request_processing.py`) : une copie du jeton peut attendre 45 s sans
+retarder les réponses aux analystes. Le script `claude_access_page.js` relit la demande toutes les 0,7 s.
+
+- `test_connexion` : vraie session Claude Code sans outil, effort `low`, un seul tour. Sans message : « Réponds seulement
+  par le mot : OK ». Message libre : 1 000 caractères au plus ; réponse coupée à 2 000. Ces jetons ne sont pas comptés
+  dans `AI_ASSISTANT_DAILY_TOKEN_BUDGET`.
+- `synchronisation_cle` : dépose `refresh_request` même si le jeton est valide ; réussie quand le script Windows efface ce
+  signal. Refusée (422) avec un jeton fixe : le bouton est alors désactivé.
+- Une demande à la fois (409). Worker sans signe de vie depuis 30 s : refus (422). Demande de plus de 3 min, ou en cours au
+  redémarrage du worker : passée en erreur.
+- `ia_etat_service.cle_synchronisable` et `expiration_cle` sont écrits par le worker ; le jeton n'est jamais en base.
+- Droits de `soc_ia_redacteur` sur la table : SELECT et UPDATE seulement.
+
 ## 8. Routes de l'interface
 
 | Route | Rôle |
@@ -152,6 +168,9 @@ en production. Retrait : `dev_tools/claude_token_sync/README.md`.
 | `POST /ia/questions` (JSON) | 201 + identifiants ; 404 / 409 / 422 avec `{detail}` |
 | `GET /ia/reponses/{id}/flux?apres=N` | SSE réveillé par les signaux : `fragment` …, puis `fin` ; commentaire toutes les 15 s |
 | `GET /ia/reponses/{id}/progression?apres=N` | Même contenu en JSON (repli) |
+| `GET /parametres/acces-claude` | Page Accès à Claude (administrateurs) |
+| `POST /parametres/acces-claude/test` (JSON `{message?}`) · `/synchronisation` | 202 + demande ; 409 / 422 avec `{detail}` |
+| `GET /parametres/acces-claude/demandes/{id}` | État et résultat de la demande, date d'expiration de la clé |
 
 API JSON (backend) : `/api/ia/questions`, `/api/ia/conversations`, `/api/ia/conversations/{id}`,
 `/api/ia/reponses/{id}/progression`, `/api/ia/etat`.
@@ -163,6 +182,7 @@ API JSON (backend) : `/api/ia/questions`, `/api/ia/conversations`, `/api/ia/conv
   jeton, reprise), relais de signaux (`test_database_signals.py`).
 - `tests/integrations/claude_code/` : lecture du flux, jetons, messages d'erreur, outils intégrés refusés.
 - `tests/web_interface/test_ai_assistant_page.py` : page, cookie, CSP, SSE.
+- `test_claude_connection_requests.py`, `test_settings_claude_access_page.py` : test, message libre, copie du jeton.
 - `tests/postgresql_integration/` : droits réels des rôles, et signaux envoyés à la validation
   (`test_ai_assistant_signals.py`).
 - Vérification manuelle faite dans le conteneur `ia_worker` : la CLI démarre, joint le service et renvoie un refus

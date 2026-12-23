@@ -54,11 +54,13 @@ class DevelopmentTokenFileSource:
         if token and not self._is_expired(expires_at):
             return token
         self.request_refresh("jeton absent" if not token else "jeton expiré")
+        refused_token = token
         deadline = time.monotonic() + self._refresh_wait_seconds
         while time.monotonic() < deadline:
             time.sleep(self._poll_interval_seconds)
             token, expires_at = self._read_token_files()
-            if token and not self._is_expired(expires_at):
+            # Le script écrit la date AVANT le jeton : entre les deux, on lirait la nouvelle date avec l'ancien jeton.
+            if token and token != refused_token and not self._is_expired(expires_at):
                 logger.info("Jeton Claude Code renouvelé par le script de synchronisation (développement).")
                 return token
         logger.warning(
@@ -70,15 +72,43 @@ class DevelopmentTokenFileSource:
         """Claude a refusé le jeton avant son heure d'expiration (révoqué, remplacé) : demander une nouvelle copie."""
         self.request_refresh("jeton refusé par Claude")
 
-    def request_refresh(self, reason: str) -> None:
-        """Dépose le signal lu par le script Windows (contenu : heure et motif, jamais le jeton)."""
+    def synchronize_now(self) -> str | None:
+        """Fait recopier le jeton même s'il est encore valide. Retourne la cause d'échec, ou None si c'est réussi.
+
+        Le script Windows confirme en effaçant le signal, une fois le jeton écrit. Ne lève pas d'exception.
+        """
+        if not self.request_refresh("demande d'un administrateur"):
+            return "Le dossier partagé avec le script de synchronisation n'est pas accessible."
+        request_path = self._sync_directory / REFRESH_REQUEST_FILE_NAME
+        deadline = time.monotonic() + self._refresh_wait_seconds
+        while request_path.exists():
+            if time.monotonic() >= deadline:
+                return (
+                    "Le script de synchronisation ne répond pas. Lancez-le sur le poste Windows : "
+                    "dev_tools\\claude_token_sync\\start_claude_token_sync.ps1"
+                )
+            time.sleep(self._poll_interval_seconds)
+        token, expires_at = self._read_token_files()
+        if not token or self._is_expired(expires_at):
+            return "La clé recopiée est expirée : ouvrez Claude Code sur le poste Windows, puis recommencez."
+        return None
+
+    def read_expiration(self) -> datetime | None:
+        """Date d'expiration du jeton actuellement recopié, ou None si elle est inconnue."""
+        _, expires_at = self._read_token_files()
+        return datetime.fromtimestamp(expires_at / 1000, UTC) if expires_at is not None else None
+
+    def request_refresh(self, reason: str) -> bool:
+        """Dépose le signal lu par le script Windows (heure et motif, jamais le jeton). Faux si l'écriture échoue."""
         try:
             (self._sync_directory / REFRESH_REQUEST_FILE_NAME).write_text(
                 f"{datetime.now(UTC).isoformat()} {reason}\n", encoding="utf-8"
             )
             logger.info("Demande de nouveau jeton Claude Code envoyée au script Windows (%s).", reason)
+            return True
         except OSError as write_error:
             logger.warning("Signal de renouvellement du jeton impossible à écrire : %s", write_error)
+            return False
 
     def _read_token_files(self) -> tuple[str, int | None]:
         try:

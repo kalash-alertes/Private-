@@ -29,12 +29,14 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.features.ai_assistant import repository
+from backend.features.ai_assistant import claude_connection_repository, repository
 from backend.features.ai_assistant.ai_assistant_settings import AiAssistantSettings, get_ai_assistant_settings
 from backend.features.ai_assistant.answer_generation import AnswerGenerationContext, generate_answer
+from backend.features.ai_assistant.claude_connection_request_processing import process_connection_request
 from backend.features.ai_assistant.investigation_query_repository import build_investigation_tables
 from backend.features.ai_assistant.models import AiMessageStatus
 from backend.features.ai_assistant.database_signals import (
+    CONNECTION_REQUEST_SIGNAL_CHANNEL,
     QUESTION_SIGNAL_CHANNEL,
     PostgresqlSignalListener,
     build_postgresql_connection_string,
@@ -51,6 +53,10 @@ logger = logging.getLogger("ia_worker")
 QUEUE_FALLBACK_POLL_INTERVAL_SECONDS = 2.0
 HEARTBEAT_INTERVAL_SECONDS = 5.0
 SHUTDOWN_GRACE_PERIOD_SECONDS = 30.0
+# Copie du jeton demandée à la main : plus patiente que la copie automatique, car le script Windows peut devoir relancer
+# Claude Code pour renouveler la session.
+MANUAL_TOKEN_SYNCHRONIZATION_WAIT_SECONDS = 45.0
+INTERRUPTED_CONNECTION_REQUEST_MESSAGE = "Demande interrompue : le service de l'assistant IA a redémarré. Recommencez."
 HEARTBEAT_FILE_PATH = Path("/tmp/ia_worker_heartbeat")
 # Montré à l'utilisateur : langage simple. La consigne technique (« claude setup-token », CLAUDE_CODE_OAUTH_TOKEN dans
 # le .env, relance d'ia_worker) est écrite au démarrage dans les journaux du worker et dans docs/technical.
@@ -67,11 +73,13 @@ class AssistantWorker:
         reader_session_factory: sessionmaker[Session],
         claude_client: ClaudeCodeAnswerClient | None,
         question_signal_listener: PostgresqlSignalListener | None = None,
+        token_synchronization_source: DevelopmentTokenFileSource | None = None,
     ) -> None:
         self._settings = settings
         self._writer_session_factory = writer_session_factory
         self._claude_client = claude_client
         self._question_signal_listener = question_signal_listener
+        self._token_synchronization_source = token_synchronization_source
         self._answer_context = (
             AnswerGenerationContext(
                 writer_session_factory=writer_session_factory,
@@ -87,6 +95,9 @@ class AssistantWorker:
             max_workers=max(settings.ai_assistant_concurrent_answers, 1), thread_name_prefix="reponse_ia"
         )
         self._running_answers: set[Future] = set()
+        # Fil séparé : une copie du jeton peut attendre 45 s, sans retarder les réponses aux analystes.
+        self._connection_request_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="demande_connexion")
+        self._running_connection_request: Future | None = None
         self._last_heartbeat_at = 0.0
         self.stop_requested = threading.Event()
 
@@ -95,6 +106,9 @@ class AssistantWorker:
         now = datetime.now(UTC)
         with self._writer_session_factory() as writer_session:
             failed_count = repository.fail_answers_left_in_progress(writer_session, now + timedelta(seconds=1), now)
+            claude_connection_repository.fail_unfinished_connection_requests(
+                writer_session, now + timedelta(seconds=1), now, INTERRUPTED_CONNECTION_REQUEST_MESSAGE
+            )
             writer_session.commit()
         if failed_count:
             logger.warning("%s réponse(s) interrompue(s) par l'arrêt précédent marquée(s) en erreur.", failed_count)
@@ -103,6 +117,7 @@ class AssistantWorker:
     def run_one_iteration(self) -> int:
         """Signe de vie si besoin, puis lance autant de réponses en attente que de places libres. Retourne le nombre lancé."""
         self._send_heartbeat_if_due()
+        self._start_waiting_connection_request()
         self._running_answers = {future for future in self._running_answers if not future.done()}
         started_count = 0
         while len(self._running_answers) < max(self._settings.ai_assistant_concurrent_answers, 1):
@@ -128,6 +143,26 @@ class AssistantWorker:
             started_count += 1
         return started_count
 
+    def _start_waiting_connection_request(self) -> None:
+        """Lance la demande d'un administrateur (test, copie du jeton), une seule à la fois."""
+        if self._running_connection_request is not None and not self._running_connection_request.done():
+            return
+        with self._writer_session_factory() as writer_session:
+            connection_request = claude_connection_repository.claim_oldest_waiting_connection_request(
+                writer_session, datetime.now(UTC)
+            )
+            request_id = connection_request.id if connection_request is not None else None
+            writer_session.commit()
+        if request_id is not None:
+            self._running_connection_request = self._connection_request_executor.submit(
+                process_connection_request,
+                request_id,
+                self._writer_session_factory,
+                self._claude_client,
+                self._token_synchronization_source,
+                self._settings,
+            )
+
     def wait_for_running_answers(self, timeout_seconds: float) -> None:
         deadline = time.monotonic() + timeout_seconds
         for future in list(self._running_answers):
@@ -139,6 +174,7 @@ class AssistantWorker:
             except Exception:
                 logger.exception("Une réponse s'est terminée par une erreur pendant l'arrêt du worker.")
         self._executor.shutdown(wait=False, cancel_futures=True)
+        self._connection_request_executor.shutdown(wait=False, cancel_futures=True)
 
     def run_forever(self) -> None:
         # Base pas encore prête ou comptes IA sans mot de passe : on réessaie au lieu de quitter (le conteneur reste
@@ -181,14 +217,21 @@ class AssistantWorker:
             return
         received_signals = self._question_signal_listener.wait_for_signals(timeout_seconds)
         if received_signals:
-            logger.info("Signal reçu : %s nouvelle(s) question(s) à traiter.", len(received_signals))
+            logger.info("Signal reçu : %s nouvelle(s) demande(s) à traiter.", len(received_signals))
 
     def _send_heartbeat_if_due(self) -> None:
         if time.monotonic() - self._last_heartbeat_at < HEARTBEAT_INTERVAL_SECONDS:
             return
         with self._writer_session_factory() as writer_session:
             repository.save_service_state(
-                writer_session, datetime.now(UTC), self._claude_client is not None, self._settings.ai_assistant_model
+                writer_session,
+                datetime.now(UTC),
+                self._claude_client is not None,
+                self._settings.ai_assistant_model,
+                can_synchronize_token=self._token_synchronization_source is not None,
+                token_expiration=(
+                    self._token_synchronization_source.read_expiration() if self._token_synchronization_source else None
+                ),
             )
             writer_session.commit()
         self._last_heartbeat_at = time.monotonic()
@@ -213,7 +256,20 @@ def create_assistant_worker_from_settings(settings: AiAssistantSettings) -> Assi
         sessionmaker(bind=writer_engine, expire_on_commit=False),
         sessionmaker(bind=reader_engine, expire_on_commit=False),
         claude_client,
-        PostgresqlSignalListener(signal_connection_string, (QUESTION_SIGNAL_CHANNEL,)) if signal_connection_string else None,
+        PostgresqlSignalListener(signal_connection_string, (QUESTION_SIGNAL_CHANNEL, CONNECTION_REQUEST_SIGNAL_CHANNEL))
+        if signal_connection_string
+        else None,
+        create_token_synchronization_source(settings),
+    )
+
+
+def create_token_synchronization_source(settings: AiAssistantSettings) -> DevelopmentTokenFileSource | None:
+    """Source à recopier à la demande, ou None avec un jeton fixe (production)."""
+    if not settings.uses_development_token_sync:
+        return None
+    return DevelopmentTokenFileSource(
+        Path(settings.claude_code_dev_token_sync_directory.strip()),
+        refresh_wait_seconds=MANUAL_TOKEN_SYNCHRONIZATION_WAIT_SECONDS,
     )
 
 

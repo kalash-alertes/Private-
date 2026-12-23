@@ -276,6 +276,7 @@ Correspondance pages ↔ fichiers :
 | `/parametres/playbooks…` | `playbooks_pages.py` | `playbooks.html`, `playbook_form.html` |
 | `/parametres/journal-audit` | `settings_audit_journal_page.py` | `settings_audit_journal.html` |
 | `/parametres/utilisateurs` (administrateurs) | `settings_users_page.py` | `settings_users.html` |
+| `/parametres/acces-claude` (administrateurs) | `settings_claude_access_page.py` | `settings_claude_access.html` |
 | `/connexion` | `sign_in_page.py` | `sign_in.html` |
 
 ### 4.6 `db/migrations/` — l'histoire du schéma

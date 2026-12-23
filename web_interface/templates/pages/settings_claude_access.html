@@ -1,0 +1,60 @@
+{# Paramètres > Accès à Claude (administrateurs). Les boutons sont gérés par static/js/claude_access_page.js. #}
+{% extends "layouts/application_layout.html" %}
+
+{% block page_stylesheets %}
+  <link rel="stylesheet" href="/static/css/settings.css">
+  <link rel="stylesheet" href="/static/css/claude_access.css">
+{% endblock %}
+
+{% block page_body %}
+  {% include "partials/settings_tabs.html" %}
+
+  <div class="claude-access" id="claude-access">
+    <section class="panel settings-panel" aria-labelledby="claude-state-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="claude-state-title">Abonnement Claude</h2>
+          <p>{% if claude_access.est_claude_code_configure %}Clé configurée sur le serveur{% if claude_access.modele %} · modèle {{ claude_access.modele }}{% endif %}{% else %}Aucune clé configurée sur le serveur.{% endif %}</p>
+        </div>
+        <span class="claude-service-state{% if claude_access.est_worker_actif %} is-active{% endif %}">{{ "Service en marche" if claude_access.est_worker_actif else "Service arrêté" }}</span>
+      </div>
+    </section>
+
+    <section class="panel settings-panel" aria-labelledby="claude-test-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="claude-test-title">Tester la connexion</h2>
+          <p>Envoie une vraie petite question à Claude et affiche sa réponse.</p>
+        </div>
+        <button class="button button-primary" type="button" id="claude-test-button">Lancer le test</button>
+      </div>
+      <div class="claude-test-result" id="claude-test-result" role="status" aria-live="polite" hidden>
+        <span class="claude-test-symbol" aria-hidden="true"></span>
+        <div class="claude-test-body">
+          <strong class="claude-test-title"></strong>
+          <p class="claude-test-subtitle"></p>
+          <dl class="claude-test-facts"></dl>
+        </div>
+      </div>
+      <div class="claude-custom-test">
+        <button class="button button-secondary" type="button" id="claude-custom-toggle" aria-expanded="false" aria-controls="claude-custom-form">Message personnalisé</button>
+        <form class="claude-custom-form" id="claude-custom-form" hidden>
+          <label class="field-label">Message à envoyer à Claude<input id="claude-custom-message" type="text" maxlength="{{ maximum_message_length }}" autocomplete="off" required></label>
+          <button class="button button-primary" type="submit" id="claude-custom-send">Envoyer</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel settings-panel" aria-labelledby="claude-token-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="claude-token-title">Clé Claude Code</h2>
+          <p id="claude-token-expiration">{% if not claude_access.cle_synchronisable %}{{ "Ce serveur utilise une clé fixe : il n'y a rien à synchroniser." if claude_access.est_claude_code_configure else "Aucune clé à synchroniser." }}{% elif claude_access.expiration_cle %}Expire le {{ claude_access.expiration_cle | display_datetime }}{% else %}Aucune clé copiée pour l'instant.{% endif %}</p>
+        </div>
+        <button class="button button-primary" type="button" id="claude-synchronize-button"{% if not claude_access.cle_synchronisable %} disabled{% endif %}>Synchroniser la clé</button>
+      </div>
+      <p class="claude-synchronize-status" id="claude-synchronize-status" role="status" hidden></p>
+    </section>
+  </div>
+  <script src="/static/js/claude_access_page.js" defer></script>
+{% endblock %}

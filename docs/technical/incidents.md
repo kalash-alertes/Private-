@@ -11,7 +11,7 @@ Toutes les routes sont sous `/api` (la racine sert l'interface web).
 
 | Méthode | Route | Corps | Réponse / erreurs |
 |---|---|---|---|
-| POST | `/api/incidents` | `{"log_id": uuid, "titre"?: str, "categorie"?: str}` | 201 détail ; 404 log absent ; 409 log déjà lié à un incident |
+| POST | `/api/incidents` | `{"log_id": uuid, "titre"?: str, "categorie"?: str, "criticite_actuelle"?: str, "assigne_a"?: str}` | 201 détail ; 404 log absent ; 409 log déjà lié à un incident |
 | GET | `/api/incidents?vue=en_cours\|traites&recherche=&statut=&criticite_actuelle=&faux_positif=&assigne_a=&categorie=&playbook_id=&log_id=&limit=&offset=` | — | page de lignes de liste, plus récents d'abord |
 | GET | `/api/incidents/{id}` | — | détail (+ `criticite_source`, `alertes`) ; 404 |
 | PUT | `/api/incidents/{id}/statut` | `{"statut": ...}` | détail ; 404 |
@@ -20,6 +20,8 @@ Toutes les routes sont sous `/api` (la racine sert l'interface web).
 | PUT | `/api/incidents/{id}/categorie` | `{"categorie": str}` | détail ; 404 ; 409 si clôturé |
 | PUT | `/api/incidents/{id}/faux-positif` | `{"faux_positif": bool, "justification": str?}` | détail ; 404 ; 409 si clôturé ; 422 si justification manquante |
 | PUT | `/api/incidents/{id}/assignation` | `{"assigne_a": str \| null}` | détail ; 404 ; 409 si clôturé |
+| PUT | `/api/incidents/{id}/conclusion` | `{"conclusion": str \| null}` (10 000 caractères au plus) | détail ; 404 ; 409 si clôturé |
+| GET | `/api/incidents/rapport?incident=&incident=` | — | rapport (voir plus bas) ; 404 ; 422 si vide, plus de 50 incidents ou incident encore ouvert |
 | GET | `/api/incidents/{id}/playbook` | — | playbook + état de chaque étape (`playbook: null` s'il n'y en a pas) ; 404 |
 | PUT | `/api/incidents/{id}/playbook` | `{"playbook_id": uuid \| null}` | détail ; 404 (incident ou playbook) ; 409 si clôturé |
 | PUT | `/api/incidents/{id}/playbook/etapes/{etape_id}` | `{"realisee": bool, "realisee_par"?: str}` | playbook de l'incident ; 404 étape hors playbook ; 422 sans playbook ; 409 si clôturé |
@@ -39,6 +41,37 @@ plan d'aide-mémoire. Le formulaire transmet `terminee=oui|non` et, facultativem
 vérifiée par le service `incident_response_checklist.py`, datée et auditée lorsqu'elle modifie effectivement l'état.
 Une tâche d'un autre incident est refusée ; un incident clôturé reste en lecture seule.
 
+### Création depuis l'interface (`web_interface/pages/incident_creation_page.py`)
+
+- Étape 1, `/incidents/nouveau` : toutes les alertes, paginées par 15, onglets par type et filtre de sévérité. Une alerte
+  déjà liée à un incident reste listée, avec un lien vers celui-ci.
+- Étape 2, `/incidents/nouveau?alerte={id}` : formulaire prérempli. La catégorie est une **liste** (type de l'alerte +
+  catégories des playbooks) car le playbook est retrouvé par égalité exacte. Le responsable est choisi parmi les comptes ;
+  la valeur enregistrée est l'identifiant (`nom_utilisateur`). L'API accepte toujours du texte libre.
+- Alerte ayant déjà un incident (y compris créé entre-temps) : redirection vers cet incident, `incident_deja_existant`.
+  Alerte inconnue : 404 en GET ; en POST, retour à l'étape 1 (422). Autre refus : 422, saisie conservée.
+- L'événement d'audit de création porte l'auteur (depuis l'interface) et les valeurs choisies.
+
+### Rapport de fin de traitement (`incident_report.py`, migration `0010`)
+
+`build_incident_report(session, incident_ids)` rassemble, pour 1 à 50 incidents **résolus ou clôturés**, triés par
+référence : dates (alerte, création, prise en charge, traitement, clôture), sévérité d'origine et finale, délai, événement
+de l'alerte (`source_logs.describe_source_log_events`), faux positif et justification, conclusion, étapes du playbook
+(réalisées ou non) avec leur source, aide-mémoire, chronologie complète du journal d'audit. Avec plusieurs incidents :
+nombre de faux positifs, de délais dépassés, durée moyenne.
+
+- Rien n'est déduit ni complété : une conclusion absente est signalée comme absente.
+- `prise_en_charge_le` : premier changement vers un statut autre que `nouveau`, lu dans le journal d'audit.
+- `incidents.conclusion` (texte facultatif, jamais vide) : rédigée par l'analyste, verrouillée quand l'incident est clôturé.
+  Le journal d'audit note qu'elle a changé, sans recopier le texte.
+- Les fonctions `change_incident_*` reçoivent `acteur`. L'interface y met le compte connecté ; une étape cochée sans nom
+  est attribuée au compte connecté. Les changements antérieurs au 23/12/2026 n'ont pas d'auteur : le rapport affiche
+  « Auteur non enregistré ». L'API JSON ne transmet pas encore l'auteur.
+- PROVISOIRE : généré à la demande, non archivé. Un incident rouvert puis modifié donne un rapport différent.
+- Page : `/incidents/rapport` (`web_interface/pages/incident_report_page.py`). Le PDF est fait par le navigateur
+  (`window.print()`, règles `@media print` de `incident_report.css`) : pas de bibliothèque PDF à ajouter à l'image Docker,
+  qui s'installe sans Internet.
+
 ### Suppression d'un incident (migration `0008`)
 
 - Interface : zone « Supprimer l'incident » de la fiche, avec une **glissière** (`static/js/slide_to_confirm.js`) :
@@ -56,7 +89,7 @@ Une tâche d'un autre incident est refusée ; un incident clôturé reste en lec
 
 **Définitives (cadrage)**
 - Un incident naît d'un log existant ; `UNIQUE(log_id)` : un incident maximum par log (V1).
-- `criticite_actuelle` initialisée avec `logs.criticite_source` ; la criticité source n'est jamais modifiée.
+- `criticite_actuelle` initialisée avec `logs.criticite_source`, sauf si une autre est choisie à la création ; la criticité source n'est jamais modifiée.
 - Faux positif ⇒ justification non vide (schéma + CHECK en base).
 
 **Choix d'implémentation (cohérence des données)**
@@ -73,7 +106,8 @@ Une tâche d'un autre incident est refusée ; un incident clôturé reste en lec
 **Ajoutées avec les Paramètres**
 - Référence séquentielle `numero_reference` (UNIQUE, max + 1 dans le SAVEPOINT ; collision concurrente ⇒ nouvel essai,
   5 au maximum) affichée `INC-000001`.
-- Titre et catégorie : fournis à la création ou déduits du log (`Alerte <type>`, `<type>`), modifiables.
+- Titre et catégorie : fournis à la création ou déduits du log, modifiables. Titre par défaut : l'événement nommé par le
+  log (`suggest_incident_title`, coupé à 255 caractères), sinon `Alerte <type>` ; catégorie par défaut : `<type>`.
 - Playbook : à la création, celui de la catégorie (s'il existe) est attribué ; changer la catégorie ne change pas le
   playbook. L'avancement d'un autre playbook est conservé en base mais ne compte pas.
 - `traite_le` : renseigné en devenant résolu/clôturé, conservé de résolu à clôturé, effacé à la réouverture (CHECK).
@@ -89,7 +123,7 @@ Une tâche d'un autre incident est refusée ; un incident clôturé reste en lec
 - Toutes les transitions de statut sont autorisées (aucun graphe défini dans le cadrage).
 - Un incident clôturé est en lecture seule (criticité, faux positif, attribution, titre, catégorie, playbook, étapes
   ⇒ 409) : il faut le rouvrir.
-  But : le contenu d'un incident clôturé (base du futur rapport) ne change pas silencieusement.
+  But : le contenu d'un incident clôturé (base du rapport) ne change pas silencieusement.
 - Valeurs de statut (`nouveau`, `en_cours`, `en_attente`, `resolu`, `cloture`) et de criticité (`information`, `faible`,
   `moyenne`, `haute`, `critique`) : à confirmer ; tout changement = migration (contraintes CHECK).
 - `assigne_a` : identifiant libre en attendant le mécanisme d'authentification (aucune vérification que la personne existe).

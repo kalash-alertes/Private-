@@ -1,0 +1,66 @@
+{% extends "layouts/application_layout.html" %}
+{% from "partials/display_macros.html" import severity_pill %}
+
+{% block page_stylesheets %}<link rel="stylesheet" href="/static/css/incidents.css">{% endblock %}
+
+{% block heading_actions %}
+  <a class="button button-secondary" href="/incidents/nouveau">{{ icon("arrow_left", 16) }} Changer d'alerte</a>
+{% endblock %}
+
+{% block page_body %}
+  <div class="incident-creation-column">
+    <section class="panel" aria-labelledby="origin-alert-title">
+      <div class="panel-header">
+        <div><h2 id="origin-alert-title">Alerte d'origine</h2><p>{{ event_description.titre or alert.type }}</p></div>
+        <a class="text-button" href="/alertes/{{ alert.id }}" target="_blank" rel="noopener">Voir le log {{ icon("arrow_up_right", 14) }}</a>
+      </div>
+      <dl class="fact-list">
+        <div><dt>Sévérité d'origine</dt><dd>{{ severity_pill(alert.criticite_source) }}</dd></div>
+        <div><dt>Date</dt><dd>{{ alert.date_evenement | display_datetime }}</dd></div>
+        {% for detail in event_description.precisions %}
+          <div><dt>{{ detail.libelle }}</dt><dd>{{ detail.valeur }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+
+    <form class="panel incident-creation-form" method="post" action="/incidents">
+      <input type="hidden" name="log_id" value="{{ alert.id }}">
+      <label class="field-label">
+        Titre
+        <input name="titre" value="{{ form_values.titre }}" maxlength="255" required>
+      </label>
+      <label class="field-label">
+        Catégorie et plan de réponse
+        <select name="categorie">
+          {% for option in category_options %}
+            <option value="{{ option.category }}" {% if option.category == form_values.categorie %}selected{% endif %}>{{ option.category }} — {{ option.playbook_name or "aucun playbook" }}{% if option.is_alert_type %} (type de l'alerte){% endif %}</option>
+          {% endfor %}
+        </select>
+        <span class="field-help">Le playbook indiqué sera ajouté à l'incident.</span>
+      </label>
+      <div class="incident-creation-pair">
+        <label class="field-label">
+          Sévérité
+          <select name="criticite_actuelle">
+            {% for criticality in criticality_levels %}
+              <option value="{{ criticality.value }}" {% if criticality.value == form_values.criticite_actuelle %}selected{% endif %}>{{ criticality | criticality_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field-label">
+          Responsable
+          <select name="assigne_a">
+            <option value="">Non assigné</option>
+            {% for option in assignee_options %}
+              <option value="{{ option.value }}" {% if option.value == form_values.assigne_a %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <a class="button button-secondary" href="/incidents">Annuler</a>
+        <button type="submit" class="button button-primary">{{ icon("plus", 16) }} Créer l'incident</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

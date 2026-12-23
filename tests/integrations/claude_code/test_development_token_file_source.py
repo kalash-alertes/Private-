@@ -52,3 +52,20 @@ def test_refused_token_asks_for_a_new_copy(tmp_path) -> None:
     DevelopmentTokenFileSource(tmp_path).report_authentication_failure()
 
     assert "refusé" in (tmp_path / REFRESH_REQUEST_FILE_NAME).read_text()
+
+
+def test_manual_synchronization_explains_a_silent_script(tmp_path) -> None:
+    write_token(tmp_path, "jeton-synthetique-valide", expires_in_seconds=3600)
+    token_source = DevelopmentTokenFileSource(tmp_path, refresh_wait_seconds=0.05, poll_interval_seconds=0.01)
+
+    assert "ne répond pas" in token_source.synchronize_now()
+
+
+def test_manual_synchronization_without_shared_directory_is_explained(tmp_path) -> None:
+    assert "pas accessible" in DevelopmentTokenFileSource(tmp_path / "absent").synchronize_now()
+
+
+def test_expiration_date_is_read_in_utc_or_unknown(tmp_path) -> None:
+    assert DevelopmentTokenFileSource(tmp_path).read_expiration() is None
+    write_token(tmp_path, "jeton-synthetique", expires_in_seconds=3600)
+    assert DevelopmentTokenFileSource(tmp_path).read_expiration().utcoffset().total_seconds() == 0

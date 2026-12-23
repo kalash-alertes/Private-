@@ -2,6 +2,8 @@
 
 Canaux (charge utile : identifiant du message de réponse) :
 - QUESTION_SIGNAL_CHANNEL : nouvelle question à traiter (écouté par le worker, qui lance Claude Code) ;
+- CONNECTION_REQUEST_SIGNAL_CHANNEL : test de Claude ou copie du jeton demandé par un administrateur (migration 0009,
+  écouté par le worker) ;
 - FRAGMENT_SIGNAL_CHANNEL : nouveau morceau de réponse (écouté par l'interface) ;
 - ANSWER_FINISHED_SIGNAL_CHANNEL : Claude a fini, réponse complète disponible (écouté par l'interface).
 
@@ -18,6 +20,7 @@ from sqlalchemy import make_url
 logger = logging.getLogger(__name__)
 
 QUESTION_SIGNAL_CHANNEL = "ia_nouvelle_question"
+CONNECTION_REQUEST_SIGNAL_CHANNEL = "ia_demande_connexion"
 FRAGMENT_SIGNAL_CHANNEL = "ia_fragment"
 ANSWER_FINISHED_SIGNAL_CHANNEL = "ia_reponse_terminee"
 RECONNECTION_DELAY_SECONDS = 5.0

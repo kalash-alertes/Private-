@@ -29,10 +29,10 @@ adaptés au clavier et au mobile. Elle tourne dans le conteneur Docker `frontend
 
 ## Pages
 
-`/` tableau de bord · `/incidents` (onglets En cours / Traités) · `/incidents/{id}` (playbook de l'incident + actions)
+`/` tableau de bord · `/incidents` (onglets En cours / Traités) · `/incidents/nouveau` (création en deux étapes) · `/incidents/{id}` (playbook de l'incident + actions) · `/incidents/rapport` (rapport à enregistrer en PDF)
 · `/alertes` · `/alertes/{source_log_id}` (champs originaux conservés, en lecture seule) · `/logs-bruts` (flux en direct)
 · `/journaux` (imports) · `/parametres/reponse-incidents` · `/parametres/playbooks` ·
-`/parametres/journal-audit` · `/parametres/utilisateurs` (toute la section Paramètres : administrateurs) ·
+`/parametres/journal-audit` · `/parametres/utilisateurs` · `/parametres/acces-claude` (toute la section Paramètres : administrateurs) ·
 `/connexion` (seule page publique).
 
 ## Principes
@@ -92,7 +92,7 @@ dans `static/css/dark_theme.css` (bouton `templates/partials/application_theme_t
 
 Toutes les pages sauf `/connexion` demandent une session (`authentication.py`, `require_signed_in_user` posé sur
 chaque routeur de `PAGE_ROUTERS`). Toute la section Paramètres (`ADMINISTRATOR_PAGE_ROUTERS` : réponse aux incidents,
-playbooks, journal d'audit, utilisateurs) exige le rôle administrateur (`require_administrator`) : un analyste reçoit
+playbooks, journal d'audit, utilisateurs, accès à Claude) exige le rôle administrateur (`require_administrator`) : un analyste reçoit
 403, même en tapant l'adresse, et ne voit pas ces entrées dans le menu.
 Doc : [docs/technical/user_accounts.md](../docs/technical/user_accounts.md).
 

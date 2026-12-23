@@ -73,6 +73,15 @@ def test_writer_role_writes_only_assistant_tables(ai_role_engines):
 
     assert_statement_refused(writer_engine, "SELECT count(*) FROM public.logs")
     assert_statement_refused(writer_engine, "SELECT count(*) FROM incidents")
+    # Demandes de la page Accès à Claude : le worker les lit et les termine, sans pouvoir en créer ni en supprimer.
+    with writer_engine.begin() as connection:
+        connection.execute(text("UPDATE ia_demandes_connexion SET modele = 'x' WHERE false"))
+    assert_statement_refused(writer_engine, "DELETE FROM ia_demandes_connexion")
+    assert_statement_refused(
+        writer_engine,
+        "INSERT INTO ia_demandes_connexion (id, type, statut, demande_par) "
+        "VALUES (gen_random_uuid(), 'synchronisation_cle', 'en_attente', 'x')",
+    )
     assert_statement_refused(writer_engine, "DELETE FROM ia_messages")
     assert_statement_refused(writer_engine, "DELETE FROM ia_fragments_message")
     assert_statement_refused(writer_engine, "INSERT INTO ia_conversations (id, identifiant_utilisateur, titre) VALUES (gen_random_uuid(), 'x', 'x')")

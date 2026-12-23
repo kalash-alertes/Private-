@@ -28,6 +28,9 @@
   --surface-raised: #ffffff;
   --shadow-panel: 0 1px 2px #11221a0a, 0 8px 24px #11221a0d;
   --radius-panel: 16px;
+  --form-surface: #dfeae3;
+  --form-surface-nested: #d3e1d8;
+  --form-border: #bfd0c5;
   color-scheme: light;
 }
 

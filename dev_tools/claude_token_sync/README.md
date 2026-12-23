@@ -15,6 +15,8 @@ Avec ce mécanisme, plus rien à faire :
 3. Le script voit le signal, recopie le jeton à jour et efface le signal. Si le jeton de Windows a lui-même expiré, il
    lance une petite commande `claude -p` pour que Claude Code renouvelle sa session.
 
+Pour recopier le jeton sans attendre : **Paramètres > Accès à Claude > Synchroniser la clé**.
+
 Le jeton n'est jamais affiché ni écrit dans un journal.
 
 ## Mise en route

@@ -9,13 +9,19 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, computed_field, m
 
 from backend.core.criticality import CriticalityLevel
 from backend.core.utc_datetime_types import StoredUtcDatetime
+from backend.features.audit_journal.schemas import AuditEventRead
 from backend.features.incidents.models import IncidentStatus, OPEN_INCIDENT_STATUSES, format_incident_reference
+from backend.features.source_logs.schemas import SourceLogEventDescription
 
 MAXIMUM_JUSTIFICATION_LENGTH = 5000
+MAXIMUM_CONCLUSION_LENGTH = 10000
 
 AssigneeIdentifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 JustificationText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAXIMUM_JUSTIFICATION_LENGTH)
+]
+ConclusionText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAXIMUM_CONCLUSION_LENGTH)
 ]
 IncidentShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 
@@ -28,13 +34,16 @@ class IncidentListView(StrEnum):
 
 
 class IncidentCreationRequest(BaseModel):
-    """`titre` et `categorie` sont facultatifs : par défaut, ils sont déduits du type du log."""
+    """Seul `log_id` est obligatoire. Par défaut : titre et catégorie déduits du log, criticité source du log, personne
+    d'assigné."""
 
     model_config = ConfigDict(extra="forbid")
 
     log_id: UUID
     titre: IncidentShortText | None = None
     categorie: IncidentShortText | None = None
+    criticite_actuelle: CriticalityLevel | None = None
+    assigne_a: AssigneeIdentifier | None = None
 
 
 class IncidentStatusChangeRequest(BaseModel):
@@ -78,6 +87,14 @@ class IncidentFalsePositiveQualificationRequest(BaseModel):
         if self.faux_positif and self.justification is None:
             raise ValueError("une justification non vide est obligatoire pour déclarer un faux positif")
         return self
+
+
+class IncidentConclusionChangeRequest(BaseModel):
+    """`conclusion=null` efface la conclusion."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    conclusion: ConclusionText | None
 
 
 class IncidentAssignmentRequest(BaseModel):
@@ -141,6 +158,7 @@ class IncidentRead(BaseModel):
     criticite_actuelle: CriticalityLevel
     faux_positif: bool
     justification: str | None
+    conclusion: str | None
     assigne_a: str | None
     playbook_id: UUID | None
     created_at: StoredUtcDatetime
@@ -227,6 +245,31 @@ class IncidentPlaybookRead(BaseModel):
     incident_id: UUID
     reference: str
     playbook: IncidentPlaybookProgressRead | None
+
+
+class IncidentReportEntryRead(BaseModel):
+    """Un incident dans un rapport : ce qui a été constaté, fait et décidé, sans rien déduire de plus."""
+
+    incident: IncidentDetailRead
+    # Événement raconté par l'alerte d'origine (titre None si le log ne le nomme pas).
+    evenement: SourceLogEventDescription
+    # Premier passage à un statut autre que « nouveau » ; None si le journal d'audit n'en a pas la trace.
+    prise_en_charge_le: datetime | None
+    duree_traitement_minutes: float | None
+    playbook: IncidentPlaybookProgressRead | None
+    checklist: list[IncidentResponseChecklistItemRead]
+    # Du plus ancien au plus récent.
+    chronologie: list[AuditEventRead]
+
+
+class IncidentReportRead(BaseModel):
+    """Rapport sur un ou plusieurs incidents traités, dans l'ordre de leur référence."""
+
+    genere_le: datetime
+    incidents: list[IncidentReportEntryRead]
+    nombre_faux_positifs: int
+    nombre_delais_depasses: int
+    duree_moyenne_traitement_minutes: float | None
 
 
 class AutomaticEscalationResultRead(BaseModel):

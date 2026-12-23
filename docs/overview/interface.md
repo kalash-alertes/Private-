@@ -34,7 +34,7 @@ s'inspire de deux maquettes de tableau de bord choisies par l'équipe, sans chan
 - **votre nom et votre rôle** en bas du menu, avec le bouton de déconnexion juste à côté ;
 - la **photo de forêt d'origine** en fond, derrière le menu et le contenu (les cartes restent opaques, donc nettes).
 
-Les **champs où l'on peut écrire sont blancs**, avec un cadre bien visible ; un champ qu'on ne peut pas modifier est
+Les **champs où l'on peut écrire sont blancs**, posés sur un fond vert pâle pour qu'on les voie tout de suite ; un champ qu'on ne peut pas modifier est
 gris, avec un cadre en pointillés. Chaque champ de mot de passe (connexion, comptes) a un **œil** à droite pour
 afficher ce qu'on a tapé. Le menu n'a plus que deux parties : **Espace de travail** (qui inclut l'assistant IA et les
 playbooks) et **Administration**.
@@ -52,11 +52,13 @@ gris-vert clair : on voit d'un coup d'œil qui parle.
 |---|---|
 | **Tableau de bord** | Tout le résumé de l'application, rangé en rubriques : **Incidents** (ouverts, en retard, traités, temps moyen, répartition par sévérité, incidents récents) puis **Alertes et logs** (alertes à traiter, compteurs par niveau, activité des 7 derniers jours, répartition circulaire). Un petit guide repliable rappelle les 4 étapes du travail. Chaque carte ouvre la bonne liste. |
 | **Incidents** | Deux onglets : **En cours** et **Traités**. Pour chaque incident : référence, sévérité, titre, catégorie, statut, alertes, avancement du plan, délai (respecté ou dépassé), responsable, dernière mise à jour. Recherche et filtres. |
+| **Nouvel incident** | Deux étapes : choisir l'alerte (rangées par type, filtre de sévérité), puis vérifier le formulaire prérempli et créer. Le plan de réponse de chaque catégorie est affiché avant de créer. |
 | **Fiche d'un incident** | Un clic sur un incident ouvre **son playbook** et une checklist de réponse de sept points, cochable et mémorisée pour cet incident. À côté : les informations, les actions (statut, sévérité, responsable, faux positif…) et l'historique. La checklist est un aide-mémoire à adapter aux procédures internes. |
-| **Alertes** | Uniquement la liste des alertes, rangée par type (le résumé chiffré est dans le tableau de bord). La liste présente le niveau de chaque alerte ; « Voir le log original » ouvre les champs conservés à la collecte, et un bouton crée l'incident correspondant. Les niveaux « haute » sont regroupés avec les critiques, et les niveaux « information » avec les faibles, sans changer leur niveau source. |
+| **Rapport d'incidents** | Depuis la fiche d'un incident traité, ou en cochant plusieurs incidents dans l'onglet **Traités**. Le document s'enregistre en PDF ou s'imprime. |
+| **Alertes** | Uniquement la liste des alertes, rangée par type (le résumé chiffré est dans le tableau de bord). La liste présente le niveau de chaque alerte ; « Voir le log original » ouvre les champs conservés à la collecte, et un bouton ouvre la création de l'incident, déjà remplie. Les niveaux « haute » sont regroupés avec les critiques, et les niveaux « information » avec les faibles, sans changer leur niveau source. |
 | **Journaux** | L'état de la réception des logs FortiAnalyzer et l'historique des collectes : réussies, échouées, combien d'alertes. La collecte est automatique (toutes les 30 s) : pas de bouton pour la lancer. |
 | **Logs bruts** | Tout ce que FortiAnalyzer envoie, en direct et avant le tri par dangerosité ; un clic déplie un log sur tous ses champs. Pendant qu'on lit (ligne dépliée ou liste défilée), rien ne bouge : les nouveaux logs attendent derrière le bouton « N nouveaux logs · afficher » ([détails](raw_logs_and_reference_playbooks.md)). |
-| **Paramètres** (administrateurs seulement) | **Réponse aux incidents** (délais, escalade, playbooks), **Utilisateurs** (comptes), **Journal d'audit**. |
+| **Paramètres** (administrateurs seulement) | **Réponse aux incidents** (délais, escalade, playbooks), **Utilisateurs** (comptes), **Accès à Claude** (tester Claude, recopier sa clé), **Journal d'audit**. |
 
 ## Le tableau de bord
 
@@ -114,7 +116,7 @@ Un liseré de la même couleur borde le haut de la fenêtre, et le bas du menu r
 
 ## Ce qui manque encore
 
-- Le responsable d'un incident est encore un nom saisi librement (pas encore relié aux comptes de connexion).
+- À la création, le responsable se choisit parmi les comptes ; sur la fiche, c'est encore un nom saisi librement.
 - Les vraies alertes : elles arriveront quand le collecteur FortiAnalyzer sera branché. En attendant, des données de
   démonstration (inventées) peuvent être chargées pour voir les écrans remplis.
 Les rubriques se distinguent par un bandeau coloré, un titre plus grand et une flèche encadrée.

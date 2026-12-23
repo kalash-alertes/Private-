@@ -1,0 +1,56 @@
+{% extends "layouts/application_layout.html" %}
+{% from "partials/display_macros.html" import severity_pill, pagination_footer %}
+
+{% block page_stylesheets %}<link rel="stylesheet" href="/static/css/incidents.css">{% endblock %}
+
+{% block heading_actions %}
+  <a class="button button-secondary" href="/incidents">{{ icon("arrow_left", 16) }} Annuler</a>
+{% endblock %}
+
+{% block page_body %}
+  <nav class="view-tabs" aria-label="Types d'alerte">
+    {% for tab in type_tabs %}
+      <a href="{{ tab.url }}" class="view-tab{% if tab.is_active %} active{% endif %}" {% if tab.is_active %}aria-current="page"{% endif %}>{{ tab.label }} <span class="view-tab-count">{{ tab.total }}</span></a>
+    {% endfor %}
+  </nav>
+
+  <section class="panel incidents-panel">
+    <form class="table-toolbar" method="get" action="/incidents/nouveau">
+      {% if selected_type %}<input type="hidden" name="type_alerte" value="{{ selected_type }}">{% endif %}
+      <div class="table-tools">
+        <label class="filter-control">
+          {{ icon("filter", 14) }}
+          <select name="criticite" aria-label="Filtrer par sévérité">
+            <option value="">Toutes les sévérités</option>
+            {% for criticality in criticality_levels %}
+              <option value="{{ criticality.value }}" {% if selected_criticality == criticality %}selected{% endif %}>{{ criticality | criticality_label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="button button-secondary button-small" type="submit">Filtrer</button>
+      </div>
+    </form>
+
+    <ul class="alert-choice-list">
+      {% for alert in alerts_page.items %}
+        {% set event_description = event_description_by_alert_id.get(alert.id) %}
+        {% set incident_id = incident_id_by_alert_id.get(alert.id) %}
+        <li class="alert-choice">
+          <div class="alert-choice-severity">{{ severity_pill(alert.criticite_source) }}</div>
+          <div class="alert-choice-content">
+            <strong>{{ event_description.titre or alert.type }}</strong>
+            <p>{{ alert.type }} · {{ alert.date_evenement | display_datetime }}{% for detail in event_description.precisions if detail.libelle in ("Utilisateur", "Source", "Destination") %} · {{ detail.libelle }} : {{ detail.valeur }}{% endfor %}</p>
+          </div>
+          {% if incident_id %}
+            <a class="button button-secondary button-small" href="/incidents/{{ incident_id }}">Voir l'incident</a>
+          {% else %}
+            <a class="button button-primary button-small" href="/incidents/nouveau?alerte={{ alert.id }}" aria-label="Choisir l'alerte {{ event_description.titre or alert.type }} du {{ alert.date_evenement | display_datetime }}">Choisir {{ icon("chevron_right", 14) }}</a>
+          {% endif %}
+        </li>
+      {% else %}
+        <li class="empty-state">Aucune alerte à afficher{% if selected_type or selected_criticality %} avec ces filtres{% endif %}.</li>
+      {% endfor %}
+    </ul>
+    {{ pagination_footer(alerts_page, "/incidents/nouveau", filter_query, "alertes") }}
+  </section>
+{% endblock %}

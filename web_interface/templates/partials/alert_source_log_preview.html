@@ -16,6 +16,8 @@
     <a class="button button-primary button-small" href="/alertes/{{ source_log.id }}">{{ icon("file_search", 15) }} Voir dans la page du log</a>
     {% if incident_id %}
       <a class="button button-secondary button-small" href="/incidents/{{ incident_id }}">{{ icon("shield_alert", 15) }} Voir l'incident</a>
+    {% else %}
+      <a class="button button-secondary button-small" href="/incidents/nouveau?alerte={{ source_log.id }}">{{ icon("plus", 15) }} Créer l'incident</a>
     {% endif %}
   </div>
 </div>

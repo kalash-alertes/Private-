@@ -55,6 +55,7 @@ class Incident(DatabaseModelBase):
         CheckConstraint("traite_le IS NULL OR traite_le >= created_at", name="traite_le_not_before_created_at"),
         # Non assigné = NULL, jamais une chaîne vide (sinon deux façons d'exprimer la même chose).
         CheckConstraint("assigne_a IS NULL OR assigne_a <> ''", name="assigne_a_not_blank"),
+        CheckConstraint("conclusion IS NULL OR conclusion <> ''", name="conclusion_not_blank"),
         CheckConstraint("titre <> ''", name="titre_not_blank"),
         CheckConstraint("categorie <> ''", name="categorie_not_blank"),
         CheckConstraint("numero_reference >= 1", name="numero_reference_positive"),
@@ -78,6 +79,8 @@ class Incident(DatabaseModelBase):
     criticite_actuelle: Mapped[str] = mapped_column(String(32))
     faux_positif: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     justification: Mapped[str | None] = mapped_column(Text)
+    # Résultat du traitement et recommandations, écrits par l'analyste et repris dans le rapport. NULL = pas encore rédigée.
+    conclusion: Mapped[str | None] = mapped_column(Text)
     # Texte libre pour l'instant : le type dépendra du futur mécanisme d'authentification (pas de table utilisateurs en V1).
     assigne_a: Mapped[str | None] = mapped_column(String(255))
     # Plan de réponse suivi. SET NULL : supprimer un playbook détache les incidents au lieu de bloquer la suppression.

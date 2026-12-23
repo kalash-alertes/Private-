@@ -5,6 +5,7 @@
 
 {% block heading_actions %}
   <a class="button button-secondary" href="/incidents?vue={{ 'en_cours' if incident.est_ouvert else 'traites' }}">{{ icon("arrow_left", 16) }} Retour aux incidents</a>
+  {% if not incident.est_ouvert %}<a class="button button-primary" href="/incidents/rapport?incident={{ incident.id }}">{{ icon("file_text", 16) }} Rapport</a>{% endif %}
 {% endblock %}
 
 {% block page_body %}
@@ -62,7 +63,7 @@
                     <button class="button button-secondary button-small" type="submit">Annuler</button>
                   {% else %}
                     <input type="hidden" name="realisee" value="oui">
-                    <input type="text" name="realisee_par" maxlength="255" placeholder="Par (facultatif)" aria-label="Réalisée par" class="compact-input">
+                    <input type="text" name="realisee_par" maxlength="255" placeholder="Par : moi" aria-label="Réalisée par (vide : vous)" class="compact-input">
                     <button class="button button-primary button-small" type="submit">{{ icon("circle_check", 14) }} Fait</button>
                   {% endif %}
                 </form>
@@ -108,7 +109,7 @@
                   {% if checklist_item.terminee_le %}<small>Terminée le {{ checklist_item.terminee_le | display_datetime }}{% if checklist_item.terminee_par %} par {{ checklist_item.terminee_par }}{% endif %}</small>{% endif %}
                 </div>
                 <div class="response-checklist-actions">
-                  <input type="text" name="terminee_par" maxlength="255" placeholder="Par (facultatif)" aria-label="Action réalisée par" class="compact-input">
+                  <input type="text" name="terminee_par" maxlength="255" placeholder="Par : moi" aria-label="Action réalisée par (vide : vous)" class="compact-input">
                   <button class="button button-secondary button-small" type="submit">Enregistrer</button>
                 </div>
               </form>
@@ -116,6 +117,23 @@
           </li>
         {% endfor %}
       </ol>
+    </section>
+
+    <section class="panel incident-conclusion-panel" aria-labelledby="conclusion-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="conclusion-title">Conclusion et recommandations</h2>
+          <p>{% if incident.est_ouvert %}Reprises dans le rapport, disponible quand l'incident est résolu ou clôturé.{% else %}Reprises dans le rapport.{% endif %}</p>
+        </div>
+      </div>
+      {% if is_closed %}
+        <p class="incident-conclusion-text">{{ incident.conclusion or "Aucune conclusion rédigée. Rouvrez l'incident pour en ajouter une." }}</p>
+      {% else %}
+        <form method="post" action="/incidents/{{ incident.id }}/conclusion" class="incident-conclusion-form">
+          <textarea name="conclusion" rows="5" maxlength="10000" aria-labelledby="conclusion-title" placeholder="Ce qui a été constaté, le résultat du traitement, ce qu'il faut améliorer...">{{ incident.conclusion or "" }}</textarea>
+          <button class="button button-primary" type="submit">{{ icon("save", 15) }} Enregistrer la conclusion</button>
+        </form>
+      {% endif %}
     </section>
     </div>
 
@@ -227,7 +245,7 @@
         <div class="panel-header"><div><h2>Historique</h2><p>Derniers événements de cet incident</p></div></div>
         <ul class="history-list">
           {% for audit_event in incident_history.items %}
-            <li><span>{{ audit_event.description }}</span><small>{{ audit_event.date_evenement | display_datetime }} · {{ audit_event.acteur or "Système" }}</small></li>
+            <li><span>{{ audit_event | incident_audit_event }}</span><small>{{ audit_event.date_evenement | display_datetime }} · {{ audit_event | incident_audit_actor }}</small></li>
           {% else %}
             <li><span class="muted-text">Aucun événement.</span></li>
           {% endfor %}
